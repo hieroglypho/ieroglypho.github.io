@@ -28,8 +28,18 @@ const store = {
         try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
         catch (_) { return fallback; }
     },
-    set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) { /* ignore */ } }
+    set(key, val) {
+        try {
+            const s = JSON.stringify(val);
+            if (localStorage.getItem(key) === s) return;
+            localStorage.setItem(key, s);
+            if (SYNC_KEY.test(key)) syncLater(key);   // learning state: members' copy follows (progress sync below)
+        } catch (_) { /* ignore */ }
+    }
 };
+/* The localStorage keys that are learning state, synced for signed-in members. Device settings
+ * (hq-tts-rate, hq-news-seen, hq-sync) stay on the device. Same list as course-worker/src/progress.js. */
+const SYNC_KEY = /^hq-(progress-class-\d{2}|classes|best-[A-Za-z0-9-]{1,60}|time-[A-Za-z0-9-]{1,60}|srs|srs-cards|portfolio)$/;
 
 /* ------------------------------------------------------------ helpers -- */
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -221,7 +231,30 @@ function done(activityId) {
     if (!s.has(activityId)) { s.add(activityId); store.set(progressKey(), [...s]); track('done', { a: activityId }); }
     refreshProgress();
 }
+let lastCount = null;   // refreshProgress: the count this page last saw
 function register(activityId, card) { registered.add(activityId); card.dataset.activity = activityId; }
+
+/* Personal bests, kept per class: hq-best-<class>-<id> for scores (higher is
+ * better), hq-time-<class>-<id> for match times (lower is better). Until
+ * 2026-11-28 they were keyed by activity id alone (hq-best-<id>), so all 31
+ * sprints shared one best. A class with no own key yet starts from that old
+ * shared value, if plausible(old) says it is the same kind of number (one id,
+ * 'ask', was a match in one class and a quiz in others). Activities are built
+ * before initClass() sets CLASS_ID, so the class also comes from the path.  */
+const PAGE_CLASS = (location.pathname.match(/\/(class-\d+)(?:\/|$)/) || [])[1] || null;
+function bestStore(kind, id, plausible = () => true) {
+    const key = () => { const cls = CLASS_ID || PAGE_CLASS; return 'hq-' + kind + '-' + (cls ? cls + '-' : '') + id; };
+    return {
+        get() {
+            const k = key(), v = store.get(k, null);
+            if (typeof v === 'number') return v;
+            const old = store.get('hq-best-' + id, null);
+            if (typeof old === 'number' && old > 0 && plausible(old)) { store.set(k, old); return old; }
+            return 0;
+        },
+        set(v) { store.set(key(), v); }
+    };
+}
 function refreshProgress() {
     const s = doneSet();
     const total = registered.size || 1;
@@ -239,9 +272,19 @@ function refreshProgress() {
         const acts = sec ? [...sec.querySelectorAll('.activity[data-activity]')] : [];
         li.classList.toggle('done', acts.length > 0 && acts.every(a => s.has(a.dataset.activity)));
     });
-    const summary = store.get('hq-classes', {});
-    summary[CLASS_ID] = { done: n, total: registered.size };
-    store.set('hq-classes', summary);
+    // The home page's summary. Written with the time (progress sync keeps each class's newest entry),
+    // and only when this page's own count changes: never just because a sync brought another
+    // device's entry, or two devices that disagree (another version of the page, a clock that is
+    // off) would rewrite it back and forth.
+    const count = n + '/' + registered.size;
+    if (count !== lastCount) {
+        lastCount = count;
+        const summary = store.get('hq-classes', {}), cur = summary[CLASS_ID];
+        if (!cur || cur.done !== n || cur.total !== registered.size) {
+            summary[CLASS_ID] = { done: n, total: registered.size, at: Date.now() };
+            store.set('hq-classes', summary);
+        }
+    }
     const fin = $('#finish'); if (fin) fin.hidden = n < registered.size;
     refreshParts(s);
 }
@@ -354,6 +397,107 @@ function dueCount() {
     return srsDue(Object.keys(reg).map(id => ({ id }))).length;
 }
 
+/* ------------------------------------------------------ progress sync -- *
+ * Signed-in members' learning state follows them to every device (SYNC-PLAN.md). One POST
+ * to the course Worker syncs both ways: the page sends its copy, the Worker merges it with
+ * the saved one (course-worker/src/progress.js: unions, best of both, the newest card state)
+ * and returns the result, which is written back here.
+ *   Who: a members' class page (Class 6+, served to members only) always syncs and sets the
+ *   flag hq-sync; other pages sync only while that flag is set, and a 401 (not or no longer
+ *   a member) clears it. So free students make no calls at all.
+ *   When: on page load (the whole copy), ~2 s after any change (only the keys changed), and
+ *   when the page is hidden or closed (keepalive). Offline or on errors nothing happens: the
+ *   local copy stays as it is and the next sync catches up. A lesson never waits for it.
+ * After a sync that changed something, a class page redraws its progress, the class menu
+ * and any activity still on its start screen; the home and review pages reload if the
+ * learner hasn't touched them yet (initPage { reloadOnSync }).                          */
+const SYNC_URL = '/course/api/progress', SYNC_FLAG = 'hq-sync';
+const syncDirty = new Set(), syncHooks = [];
+let syncTimer = null, syncBusy = false, syncAgain = false, syncedOnce = false, pageTouched = false;
+const flag = { get() { try { return localStorage.getItem(SYNC_FLAG) === '1'; } catch (_) { return false; } },
+    set(on) { try { on ? localStorage.setItem(SYNC_FLAG, '1') : localStorage.removeItem(SYNC_FLAG); } catch (_) { /* ignore */ } } };
+const membersClassPage = () => { const cls = CLASS_ID || PAGE_CLASS; return !!cls && Number(cls.slice(6)) > CAT.FREE; };
+function syncOn() {
+    if (location.protocol === 'file:') return false;
+    if (membersClassPage()) { flag.set(true); return true; }
+    if (/[?&]signedin=1\b/.test(location.search)) flag.set(true);   // just signed in with an emailed link
+    return flag.get();
+}
+/* Is progress following this learner across devices? (for the wording on a page) */
+function syncing() { return location.protocol !== 'file:' && (membersClassPage() || flag.get() || /[?&]signedin=1\b/.test(location.search)); }
+/* The members' page, once the Worker says this visitor is a member. */
+function memberSignedIn() { flag.set(true); syncStart(false); }
+function onSynced(fn) { syncHooks.push(fn); }
+function snapshot(keys) {
+    const out = {};
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (SYNC_KEY.test(k) && (!keys || keys.has(k))) out[k] = JSON.parse(localStorage.getItem(k));
+        }
+    } catch (_) { /* ignore */ }
+    return out;
+}
+function syncLater(key) {
+    if (key) syncDirty.add(key);
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncNow(), 2000);
+}
+async function syncNow(keepalive = false) {
+    if (!syncOn()) return;
+    if (syncBusy) { syncAgain = true; return; }
+    clearTimeout(syncTimer);
+    // The first sync of a page sends everything; later ones only what changed since.
+    const keys = syncedOnce ? new Set(syncDirty) : null;
+    if (keys && !keys.size) return;
+    syncDirty.clear();
+    const body = JSON.stringify({ data: snapshot(keys) });
+    syncBusy = true;
+    try {
+        const r = await fetch(SYNC_URL, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' }, body, keepalive: keepalive && body.length < 60000 });
+        if (r.status === 401) { flag.set(false); return; }
+        if (!r.ok) throw new Error('sync ' + r.status);
+        const j = await r.json();
+        syncedOnce = true;
+        if (j && j.data) applySynced(j.data);
+    } catch (_) {
+        if (keys) keys.forEach(k => syncDirty.add(k));   // try these again next time
+    } finally {
+        syncBusy = false;
+        if (syncAgain) { syncAgain = false; syncLater(); }
+    }
+}
+/* Write the merged copy back. A key changed here while the request was out is left alone:
+ * it is still marked changed, goes out with the next sync, and the merge keeps both.     */
+function applySynced(data) {
+    let changed = false;
+    for (const [k, v] of Object.entries(data)) {
+        if (!SYNC_KEY.test(k) || syncDirty.has(k)) continue;
+        try {
+            const s = JSON.stringify(v);
+            if (localStorage.getItem(k) !== s) { localStorage.setItem(k, s); changed = true; }
+        } catch (_) { /* ignore */ }
+    }
+    if (!changed) return;
+    if (CLASS_ID) refreshProgress();
+    syncHooks.forEach(fn => { try { fn(); } catch (_) { /* ignore */ } });
+}
+function syncStart(reloadOnSync) {
+    if (!syncOn()) return;
+    if (reloadOnSync) onSynced(() => {
+        if (pageTouched) return;
+        // at most one reload a minute per tab, whatever happens
+        try { if (Date.now() - Number(sessionStorage.getItem('hq-sync-reload') || 0) < 60000) return; sessionStorage.setItem('hq-sync-reload', String(Date.now())); } catch (_) { return; }
+        location.reload();
+    });
+    ['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { pageTouched = true; }, { once: true, capture: true }));
+    const flush = () => { if (syncDirty.size) syncNow(true); };
+    addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+    syncNow();
+}
+
 /* The class bar: the sticky progress bar of a class page also carries
  * ← previous · "Class N of 30" menu (every class, the course home, the
  * review deck) · next →, and the search button when search is on.          */
@@ -374,24 +518,30 @@ function classBar() {
             'aria-label': `${dir < 0 ? 'Previous' : 'Next'} class: Class ${c.no}, ${c.title}` }, c.open ? txt : txt.replace(String(lab), lab + ' 🔒'));
     };
     const pop = el('div', { class: 'cb-pop' });
-    const due = dueCount();
-    pop.append(el('div', { class: 'cb-top' },
-        el('a', { href: courseUrl('./') }, '⌂ Course home'),
-        el('a', { href: courseUrl('review/') }, '🗂 Review deck' + (due ? ` · ${due} due` : '')),
-        el('a', { href: courseUrl('grammar/') }, '📖 Grammar')));
-    for (const [mod, name] of Object.entries(CAT.MODULES)) {
-        const rows = list.filter(c => c.mod === mod);
-        if (!rows.length) continue;
-        pop.append(el('div', { class: 'cb-mod' }, name),
-            el('ol', { class: 'cb-list' }, rows.map(c => {
-                const st = classStatus(c);
-                const label = [el('span', { class: 'cb-no' }, c.no), el('span', { class: 'cb-t', html: c.title }), st ? el('span', { class: 'cb-st' + (st === '✓' ? ' ok' : '') }, st) : null];
-                const here = c.id === CLASS_ID;
-                return el('li', { class: (here ? 'here' : '') + (c.open ? '' : ' locked') },
-                    c.built && !here ? el('a', { href: c.url, title: c.open ? null : 'Members only' }, label)
-                        : el('span', { 'aria-current': here ? 'page' : null }, label));
-            })));
-    }
+    const fill = () => {
+        const list = classes();
+        const due = dueCount();
+        pop.textContent = '';
+        pop.append(el('div', { class: 'cb-top' },
+            el('a', { href: courseUrl('./') }, '⌂ Course home'),
+            el('a', { href: courseUrl('review/') }, '🗂 Review deck' + (due ? ` · ${due} due` : '')),
+            el('a', { href: courseUrl('grammar/') }, '📖 Grammar')));
+        for (const [mod, name] of Object.entries(CAT.MODULES)) {
+            const rows = list.filter(c => c.mod === mod);
+            if (!rows.length) continue;
+            pop.append(el('div', { class: 'cb-mod' }, name),
+                el('ol', { class: 'cb-list' }, rows.map(c => {
+                    const st = classStatus(c);
+                    const label = [el('span', { class: 'cb-no' }, c.no), el('span', { class: 'cb-t', html: c.title }), st ? el('span', { class: 'cb-st' + (st === '✓' ? ' ok' : '') }, st) : null];
+                    const here = c.id === CLASS_ID;
+                    return el('li', { class: (here ? 'here' : '') + (c.open ? '' : ' locked') },
+                        c.built && !here ? el('a', { href: c.url, title: c.open ? null : 'Members only' }, label)
+                            : el('span', { 'aria-current': here ? 'page' : null }, label));
+                })));
+        }
+    };
+    fill();
+    onSynced(fill);   // ticks and "due" from the other device
     const menu = el('details', { class: 'cb-menu' },
         el('summary', { title: 'All classes' }, el('span', { class: 'cb-long' }, cur.no > CAT.TOTAL ? 'Bonus class' : `Class ${cur.no} of ${CAT.TOTAL}`), el('span', { class: 'cb-short' }, cur.no > CAT.TOTAL ? 'Bonus' : `Class ${cur.no}`)), pop);
     const close = () => { menu.open = false; };
@@ -496,6 +646,7 @@ function searchButton(host) {
 let PAGE_ID = null;
 function initPage(id, opts = {}) {
     PAGE_ID = id;
+    syncStart(opts.reloadOnSync);
     render();
     community();
     if (opts.searchHost) searchButton(opts.searchHost);
@@ -508,6 +659,7 @@ function initPage(id, opts = {}) {
 function initClass(id, opts = {}) {
     CLASS_ID = id;
     TTS_MAX_EG = opts.ttsMaxEgyptian ?? null;
+    syncStart(false);
     render();
     initParts(opts.parts);
     refreshProgress();
@@ -569,8 +721,8 @@ function quiz(host, questions, opts) {
         function finish() {
             const ok = score / qs.length >= pass;
             if (ok) done(opts.id);
-            const best = store.get('hq-best-' + opts.id, 0);
-            if (score > best) store.set('hq-best-' + opts.id, score);
+            const best = bestStore('best', opts.id, old => old <= qs.length);
+            if (score > best.get()) best.set(score);
             body.append(el('p', { html: `<b>${score} / ${qs.length}</b> — ${ok ? 'passed. Well read.' : `you need ${Math.ceil(pass * qs.length)} to pass. Mistakes are where the learning happens: go again.`}` }));
             body.append(el('div', { class: 'row-btns' }, el('button', { class: 'btn ghost', onclick: start }, '↻ Retake (new order)')));
         }
@@ -634,16 +786,20 @@ function classify(host, items, opts) {
 function sprint(host, deck, opts) {
     const body = card(host, opts);
     const secs = opts.seconds || 60;
-    const bestKey = 'hq-best-' + opts.id;
+    const pb = bestStore('best', opts.id);
     const byName = opts.answer === 'name';           // answer with the meaning (deck item .name), not the reading
+    let atLobby = false, lastMsg = null;
+    onSynced(() => { if (atLobby) lobby(lastMsg); });   // a best from another device
     function lobby(msg) {
+        atLobby = true; lastMsg = msg;
         body.textContent = '';
-        const best = store.get(bestKey, 0);
+        const best = pb.get();
         if (msg) body.append(msg);
         body.append(el('div', { class: 'scoreline' }, el('span', { html: `Personal best: <b>${best}</b>` }), el('span', { html: `Target: <b>${opts.target}</b>` }), el('span', { html: `Time: <b>${secs}s</b>` })));
         body.append(el('div', { class: 'row-btns' }, el('button', { class: 'btn', onclick: play }, best ? '▶ Beat your best' : '▶ Start')));
     }
     function play() {
+        atLobby = false;
         let score = 0, streak = 0, left = secs, last = null;
         const misses = [];
         body.textContent = '';
@@ -681,9 +837,9 @@ function sprint(host, deck, opts) {
             stage.append(grid);
         }
         function end() {
-            const best = store.get(bestKey, 0);
+            const best = pb.get();
             const isBest = score > best;
-            if (isBest) store.set(bestKey, score);
+            if (isBest) pb.set(score);
             if (score >= opts.target) done(opts.id);
             const uniq = [...new Set(misses)];
             const msg = el('div', {},
@@ -701,14 +857,18 @@ function sprint(host, deck, opts) {
 function direction(host, groups, opts) {
     const body = card(host, opts);
     const secs = opts.seconds || 40;
-    const bestKey = 'hq-best-' + opts.id;
+    const pb = bestStore('best', opts.id);
+    let atLobby = false, lastMsg = null;
+    onSynced(() => { if (atLobby) lobby(lastMsg); });
     function lobby(msg) {
+        atLobby = true; lastMsg = msg;
         body.textContent = '';
         if (msg) body.append(msg);
-        body.append(el('div', { class: 'scoreline' }, el('span', { html: `Personal best: <b>${store.get(bestKey, 0)}</b>` }), el('span', { html: `Target: <b>${opts.target}</b>` }), el('span', { html: `Keys: <b>←</b> / <b>→</b>` })));
+        body.append(el('div', { class: 'scoreline' }, el('span', { html: `Personal best: <b>${pb.get()}</b>` }), el('span', { html: `Target: <b>${opts.target}</b>` }), el('span', { html: `Keys: <b>←</b> / <b>→</b>` })));
         body.append(el('div', { class: 'row-btns' }, el('button', { class: 'btn', onclick: play }, '▶ Start')));
     }
     function play() {
+        atLobby = false;
         let score = 0, wrong = 0, left = secs, cur = null, lock = false;
         body.textContent = '';
         const timer = el('div', { class: 'timer' }, el('i'));
@@ -741,8 +901,8 @@ function direction(host, groups, opts) {
             clearInterval(tick);
             document.removeEventListener('keydown', key);
             const net = score - wrong;
-            const isBest = net > store.get(bestKey, 0);
-            if (isBest) store.set(bestKey, net);
+            const isBest = net > pb.get();
+            if (isBest) pb.set(net);
             if (net >= opts.target) done(opts.id);
             lobby(el('p', { html: `<b>Time!</b> ${score} right, ${wrong} wrong → net <b>${net}</b>${isBest ? ' — new personal best 🏆' : ''}. ${net >= opts.target ? 'Target reached.' : `Target is ${opts.target} (wrong answers cost a point — no guessing!).`}` }));
         }
@@ -917,9 +1077,16 @@ function flashcards(host, cards, opts) {
     // opts.carryOver: also review the cards met in earlier classes, so one deck
     // (the latest class's) keeps the whole collection on schedule.
     const own = new Set(cards.map(c => c.id));
-    const earlier = opts.carryOver ? Object.entries(reg).filter(([id, c]) => !own.has(id) && c.cls !== opts.classId).map(([id, c]) => ({ id, ...c })) : [];
-    const all = cards.concat(earlier);
+    let earlier = [], all = cards, atLobby = false;
+    const collect = () => {
+        const r = store.get('hq-srs-cards', {});
+        earlier = opts.carryOver ? Object.entries(r).filter(([id, c]) => !own.has(id) && c.cls !== opts.classId).map(([id, c]) => ({ id, ...c })) : [];
+        all = cards.concat(earlier);
+    };
+    onSynced(() => { if (atLobby) lobby(); });   // cards and schedule from another device
     function lobby() {
+        atLobby = true;
+        collect();
         body.textContent = '';
         const due = srsDue(all);
         const waiting = Math.max(0, srsSplit(all).fresh.length - NEW_PER_SESSION);
@@ -931,6 +1098,7 @@ function flashcards(host, cards, opts) {
         body.append(el('div', { class: 'row-btns' }, el('button', { class: 'btn', disabled: !due.length, onclick: () => session(due) }, due.length ? `▶ Review ${due.length} card${due.length > 1 ? 's' : ''}` : 'All caught up — come back tomorrow')));
     }
     function session(queue) {
+        atLobby = false;
         queue = shuffle(queue);
         let i = 0;
         const again = [];
@@ -957,7 +1125,7 @@ function flashcards(host, cards, opts) {
                 const srs = store.get('hq-srs', {});
                 const cur = srs[c.id] || { box: 0 };
                 const box = g === 0 ? 0 : g === 1 ? Math.max(1, cur.box) : Math.min(BOX_DAYS.length - 1, cur.box + 1);
-                srs[c.id] = { box, due: today() + BOX_DAYS[box] };
+                srs[c.id] = { box, due: today() + BOX_DAYS[box], at: Date.now() };   // at: when graded, so progress sync keeps the newest state
                 store.set('hq-srs', srs);
                 if (g === 0) again.push(c);
                 i++; show();
@@ -1003,7 +1171,7 @@ function mission(host, cfg, opts) {
     body.append(el('p', { class: 'desktop-note' }, '💻 The editor works on a desktop or laptop. On a phone, bookmark this mission for later.'));
     const inp = el('input', { class: 'txt', placeholder: 'Paste your share link here', style: 'max-width:100%' });
     const msg = el('div');
-    body.append(el('p', { html: '<b>Hand it in:</b> in the editor, open the <b>≡</b> menu → <b>🔗 Copy share link</b>, then paste it here. It is saved in <a href="../#portfolio">your scroll</a> (this browser only).' }),
+    body.append(el('p', { html: '<b>Hand it in:</b> in the editor, open the <b>≡</b> menu → <b>🔗 Copy share link</b>, then paste it here. It is saved in <a href="../#portfolio">your scroll</a>' + (syncing() ? ', on every device where you are signed in.' : ' (this browser only).') }),
         el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, inp, el('button', { class: 'btn', onclick: () => {
             const v = inp.value.trim();
             if (!/^https?:\/\/\S+(#c=|\/s\/)\S+/.test(v)) { msg.replaceChildren(feedback(false, 'That doesn’t look like a ΙΕΡΟΓΛΥΦΩ share link (it should contain <code>#c=</code> or <code>/s/</code>).')); return; }
@@ -1133,15 +1301,17 @@ function partsHtml(parts) {
 function match(host, pairs, opts) {
     const body = card(host, opts);
     const maxMiss = opts.maxMiss ?? 2;
-    const bestKey = 'hq-best-' + opts.id;
+    const pb = bestStore('time', opts.id, old => old >= pairs.length);   // a time: lower is better
     const keyOf = (p) => p.tr || p.label;
     if (opts.sentences) host.classList.add('sentence-match');   // whole sentences: smaller signs that wrap
+    let updNow = null;
+    onSynced(() => { if (updNow) updNow(); });   // best time from another device
     function play() {
         body.textContent = '';
         let misses = 0, left = pairs.length, sel = null;
         const t0 = Date.now();
         const line = el('div', { class: 'scoreline' });
-        const upd = () => { line.innerHTML = `<span>Matched <b>${pairs.length - left} / ${pairs.length}</b></span><span>Mistakes <b>${misses}</b></span>` + (store.get(bestKey, 0) ? `<span>Best time <b>${store.get(bestKey, 0)}s</b></span>` : ''); };
+        const upd = () => { line.innerHTML = `<span>Matched <b>${pairs.length - left} / ${pairs.length}</b></span><span>Mistakes <b>${misses}</b></span>` + (pb.get() ? `<span>Best time <b>${pb.get()}s</b></span>` : ''); };
         const colA = el('div', { class: 'match-col' }), colB = el('div', { class: 'match-col' });
         const mk = (side, p) => {
             const b = el('button', { class: 'match-btn ' + side, onclick: () => pick(b) });
@@ -1155,7 +1325,7 @@ function match(host, pairs, opts) {
         shuffle(pairs).forEach(p => colB.append(mk('sound', p)));
         const msg = el('div');
         body.append(line, el('div', { class: 'match-board' }, colA, colB), msg);
-        upd();
+        upd(); updNow = upd;
         function pick(b) {
             if (b.disabled) return;
             if (!sel || sel._side === b._side) {
@@ -1179,8 +1349,8 @@ function match(host, pairs, opts) {
             const ok = misses <= maxMiss;
             if (ok) {
                 done(opts.id);
-                const best = store.get(bestKey, 0);
-                if (!best || secs < best) store.set(bestKey, secs);
+                const best = pb.get();
+                if (!best || secs < best) pb.set(secs);
             }
             msg.replaceChildren(feedback(ok, ok ? `All matched in <b>${secs}s</b> with ${misses} mistake${misses === 1 ? '' : 's'}. Play again and beat your time.`
                 : `${misses} mistakes: you need ${maxMiss} or fewer. The second round is always faster.`),
@@ -1538,7 +1708,7 @@ const HAD_COURSE_DATA = (() => {
     } catch (_) { return null; }
 })();
 function whatsNew() {
-    const news = (CAT.NEWS || []).slice().sort((a, b) => b.id - a.id);
+    const news = (CAT.NEWS || []).filter(n => !n.members || syncing()).sort((a, b) => b.id - a.id);
     if (!news.length) return;
     const n = news[0];
     let seen = store.get(NEWS_KEY, null);
@@ -1952,7 +2122,7 @@ document.querySelectorAll('[data-early-access]').forEach(n => {
 
 /* --------------------------------------------------------------- API -- */
 window.HQ = { store, render, hg, glyph, glyphs, allen, normTr, normKey, trMatches, initClass, initPage, done,
-    classes, classStatus, dueCount, courseUrl, openSearch, searchEnabled, PREVIEW, MEMBERS_OPEN, CAT,
+    classes, classStatus, dueCount, courseUrl, syncing, memberSignedIn, openSearch, searchEnabled, PREVIEW, MEMBERS_OPEN, CAT,
     quiz, classify, sprint, direction, order, decipher, rebus, flashcards, mission,
     nameCartouche, match, transcribe, spell, worked, compose, spot, soundParts, srsDue, EDITOR_URL, el, track, community, whatsNew, sayTr, ttsScript, ttsKey, egyptianWords, alphabet, ALPHABET };
 })();

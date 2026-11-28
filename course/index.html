@@ -100,7 +100,7 @@
 
 <section class="step" id="portfolio">
     <h2>Your scroll</h2>
-    <p class="lead">Everything you’ve built in ΙΕΡΟΓΛΥΦΩ missions. It’s stored in this browser only, so keep important links somewhere safe too.</p>
+    <p class="lead" id="scroll-lead">Everything you’ve built in ΙΕΡΟΓΛΥΦΩ missions. It’s stored in this browser only, so keep important links somewhere safe too.</p>
     <div class="activity"><ul class="portfolio" id="scroll"></ul></div>
 </section>
 </main>
@@ -153,6 +153,7 @@ if (started) {
 }
 
 // Portfolio
+if (H.syncing()) document.getElementById('scroll-lead').textContent = 'Everything you’ve built in ΙΕΡΟΓΛΥΦΩ missions. You’re signed in, so it follows you to every device where you sign in.';
 const list = H.store.get('hq-portfolio', []);
 const ul = document.getElementById('scroll');
 if (!list.length) ul.append(el('li', {}, 'Nothing yet. Your first piece is Mission 1 in Class 1.'));
@@ -160,7 +161,7 @@ list.forEach(p => ul.append(el('li', {},
     el('span', {}, '📜'), el('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.title),
     el('span', { class: 'cite' }, new Date(p.at).toLocaleDateString()))));
 
-H.initPage('home', { searchHost: document.getElementById('search-host') });
+H.initPage('home', { searchHost: document.getElementById('search-host'), reloadOnSync: true });
 })();
 </script>
 </body>

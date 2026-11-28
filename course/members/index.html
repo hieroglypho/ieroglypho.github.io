@@ -49,7 +49,7 @@
 
 <section class="step" id="member" hidden>
     <h2>You're a member ✓</h2>
-    <p>Signed in on this device as <b id="member-email"></b>.</p>
+    <p>Signed in on this device as <b id="member-email"></b>. Your progress, review deck and scroll follow you to every device where you sign in.</p>
     <div class="row-btns">
         <a class="btn" id="member-continue" href="../class-06/">Continue to Class 6 →</a>
         <a class="btn ghost" href="../">Course home</a>
@@ -66,7 +66,7 @@
         <li><b>Bonus</b>: the tomb of Queen Nefertari, read from photos of its walls.</li>
         <li>The same kind of class as Module A: a lesson you can listen to, games and drills, missions in the ΙΕΡΟΓΛΥΦΩ editor, a review deck and an exit check.</li>
     </ul>
-    <p><b>One payment, no subscription.</b> <span id="price-line"></span>Your access does not run out. Use it on any device: on a new one, sign in with the email address you paid with.</p>
+    <p><b>One payment, no subscription.</b> <span id="price-line"></span>Your access does not run out. Use it on any device: on a new one, sign in with the email address you paid with, and your progress comes with you.</p>
     <div id="buy-row">
         <label class="consent"><input type="checkbox" id="consent-box"> <span>I want my access to start as soon as I have paid, and I understand that I then lose my 14-day right to cancel (right of withdrawal).</span></label>
         <div class="row-btns">
@@ -87,7 +87,7 @@
         <button class="btn" type="submit">Email me a link</button>
     </form>
     <div id="signin-msg"></div>
-    <p class="lead">Your progress, review deck and scroll are saved in each browser, so they don't move with you to a new device yet.</p>
+    <p class="lead">Once you're signed in, your progress, review deck and scroll come with you: what you did on your other devices shows up here too.</p>
     <p class="lead">A problem with a purchase? Write to us with the contact form at the bottom of the <a href="/TOS.html">Terms &amp; Privacy</a> page.</p>
 </section>
 
@@ -184,6 +184,7 @@ fetch('../api/me', { credentials: 'same-origin', cache: 'no-store' })
         if (!me || !me.member) return;
         $('member-email').textContent = me.email;
         $('member').hidden = false; $('buy').hidden = true; $('signin').hidden = true;
+        HQ.memberSignedIn();   // progress sync on for this browser (course.js)
         if (q.get('class') && !q.get('unlock') && !q.get('signin')) $('notice').hidden = true;
     }).catch(() => {});
 

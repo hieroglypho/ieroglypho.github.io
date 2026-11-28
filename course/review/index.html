@@ -41,7 +41,7 @@
         <b>Your deck is empty.</b> Cards join it when you open a class, starting with <a href="../class-01/">Class 1</a>. Each class adds the signs and words it teaches.
     </div>
     <div id="act-review"></div>
-    <p class="cite" style="white-space:normal">New cards come in 20 at a time, so a long break never leaves you with a mountain. Your deck is saved in this browser only.</p>
+    <p class="cite" style="white-space:normal">New cards come in 20 at a time, so a long break never leaves you with a mountain. <span id="deck-where">Your deck is saved in this browser only.</span></p>
 </section>
 
 <section class="step" id="by-class">
@@ -123,7 +123,8 @@ known.slice().reverse().forEach((c, i) => {
     wl.append(d);
 });
 
-H.initPage('review', { searchHost: document.getElementById('search-host') });
+if (H.syncing()) document.getElementById('deck-where').textContent = 'You’re signed in, so your deck follows you to every device where you sign in.';
+H.initPage('review', { searchHost: document.getElementById('search-host'), reloadOnSync: true });
 })();
 </script>
 </body>

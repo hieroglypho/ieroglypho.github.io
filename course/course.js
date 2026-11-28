@@ -426,7 +426,17 @@ function syncOn() {
 /* Is progress following this learner across devices? (for the wording on a page) */
 function syncing() { return location.protocol !== 'file:' && (membersClassPage() || flag.get() || /[?&]signedin=1\b/.test(location.search)); }
 /* The members' page, once the Worker says this visitor is a member. */
-function memberSignedIn() { flag.set(true); syncStart(false); }
+function memberSignedIn() { flag.set(true); syncStart(false); signOutFooter(); }
+/* Signing out: the Worker clears the cookie (/course/api/signout, then the course home). Any
+ * link to it, here or on the members' page, also ends syncing in this browser at once, so the
+ * next page doesn't still look signed in. Progress stays in this browser. */
+const SIGNOUT_URL = () => courseUrl('api/signout');
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href$="api/signout"]')) flag.set(false); }, true);
+function signOutFooter() {
+    const f = $('footer.site');
+    if (!f || $('.hq-signout', f) || !syncing()) return;
+    f.append(el('span', { class: 'hq-signout' }, ' · Signed in · ', el('a', { href: SIGNOUT_URL() }, 'Sign out')));
+}
 function onSynced(fn) { syncHooks.push(fn); }
 function snapshot(keys) {
     const out = {};
@@ -456,7 +466,7 @@ async function syncNow(keepalive = false) {
     try {
         const r = await fetch(SYNC_URL, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
             headers: { 'Content-Type': 'application/json' }, body, keepalive: keepalive && body.length < 60000 });
-        if (r.status === 401) { flag.set(false); return; }
+        if (r.status === 401) { flag.set(false); document.querySelectorAll('.hq-signout').forEach(x => x.remove()); return; }
         if (!r.ok) throw new Error('sync ' + r.status);
         const j = await r.json();
         syncedOnce = true;
@@ -525,7 +535,8 @@ function classBar() {
         pop.append(el('div', { class: 'cb-top' },
             el('a', { href: courseUrl('./') }, '⌂ Course home'),
             el('a', { href: courseUrl('review/') }, '🗂 Review deck' + (due ? ` · ${due} due` : '')),
-            el('a', { href: courseUrl('grammar/') }, '📖 Grammar')));
+            el('a', { href: courseUrl('grammar/') }, '📖 Grammar'),
+            syncing() ? el('a', { class: 'hq-signout', href: SIGNOUT_URL(), title: 'Sign out of the members’ course on this device' }, '↪ Sign out') : null));
         for (const [mod, name] of Object.entries(CAT.MODULES)) {
             const rows = list.filter(c => c.mod === mod);
             if (!rows.length) continue;
@@ -647,6 +658,7 @@ let PAGE_ID = null;
 function initPage(id, opts = {}) {
     PAGE_ID = id;
     syncStart(opts.reloadOnSync);
+    signOutFooter();
     render();
     community();
     if (opts.searchHost) searchButton(opts.searchHost);
@@ -660,6 +672,7 @@ function initClass(id, opts = {}) {
     CLASS_ID = id;
     TTS_MAX_EG = opts.ttsMaxEgyptian ?? null;
     syncStart(false);
+    signOutFooter();
     render();
     initParts(opts.parts);
     refreshProgress();

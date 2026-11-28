@@ -617,9 +617,9 @@ function finishNext() {
 
 /* ------------------------------------------------------------- search -- *
  * Quick search over every class (words, forms, topics, signs): search.js +
- * the index files in search/ (tools/build-search.mjs). Built but not shown
- * yet: it appears only with HQ_CONFIG.search = true, or in a local preview
- * after opening any course page with ?search (?search=0 turns it off).
+ * the index files in search/ (tools/build-search.mjs). Shown when
+ * HQ_CONFIG.search = true (live since 2026-11-28); with false, a local preview
+ * can still try it after opening any course page with ?search (?search=0 off).
  * search.js is loaded on first use, so pages without search never load it. */
 function searchEnabled() {
     if (CFG.search === true) return true;
@@ -1730,17 +1730,21 @@ function whatsNew() {
         seen = HAD_COURSE_DATA ? 0 : n.id;
     }
     store.set(NEWS_KEY, n.id);
-    if (n.id <= seen) return;
+    // Every note not seen yet, newest first (at most three), so a learner who missed a visit
+    // doesn't lose the older one.
+    const unseen = news.filter(x => x.id > seen).slice(0, 3);
+    if (!unseen.length) return;
 
-    const href = n.link ? courseUrl(n.link) : null;
-    const here = href && new URL(href).pathname === location.pathname;
     let timer = null;
     const close = () => { clearTimeout(timer); box.remove(); };
     const box = el('div', { class: 'news-toast', role: 'status' },
         el('button', { class: 'news-x', type: 'button', 'aria-label': 'Close', onclick: close }, '×'),
         el('p', { class: 'news-head' }, 'New in the course'),
-        el('p', {}, n.text),
-        href && !here ? el('a', { class: 'btn', href }, (n.linkText || 'Have a look') + ' →') : null);
+        ...unseen.flatMap(x => {
+            const href = x.link ? courseUrl(x.link) : null;
+            const here = href && new URL(href).pathname === location.pathname;
+            return [el('p', {}, x.text), href && !here ? el('a', { class: 'btn', href }, (x.linkText || 'Have a look') + ' →') : null];
+        }));
     // Goes by itself after 20 s, but not while the pointer or the keyboard is on it.
     const later = () => { clearTimeout(timer); timer = setTimeout(close, 20000); };
     box.addEventListener('mouseenter', () => clearTimeout(timer));

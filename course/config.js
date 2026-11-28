@@ -32,8 +32,8 @@ window.HQ_CONFIG = {
     // /course/api/early route is deployed with RESEND_API_KEY and MAIL_FROM.
     earlyAccess: false,
 
-    // Quick search (search.js; index built by tools/build-search.mjs). Built but not shown yet:
-    // keep false until it is launched. To try it in a local preview, open any course page with
-    // ?search (?search=0 turns it off again for that tab).
-    search: false
+    // Quick search (search.js; index built by tools/build-search.mjs): the 🔍 button and the / key
+    // on the course home, the review page and every class. Live since 2026-11-28. With false, a
+    // local preview can still try it: open any course page with ?search (?search=0 turns it off).
+    search: true
 };

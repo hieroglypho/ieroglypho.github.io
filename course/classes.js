@@ -24,7 +24,8 @@ window.HQ_CLASSES = {
         { id: 1, date: '2026-11-27', text: '📖 The grammar lookup: every grammar point from the classes on one page, with a “What’s this?” list for the small signs and endings. In a class, it is in the “Class ▾” menu at the top.',
             link: 'grammar/', linkText: 'Open the grammar lookup' },
         // members: true = shown only to signed-in members (course.js syncing())
-        { id: 2, date: '2026-11-28', members: true, text: '🔄 Your progress now follows you: finished activities, best scores, your review deck and your scroll show up on every device where you are signed in.' }
+        { id: 2, date: '2026-11-28', members: true, text: '🔄 Your progress now follows you: finished activities, best scores, your review deck and your scroll show up on every device where you are signed in.' },
+        { id: 3, date: '2026-11-28', text: '🔍 Quick search: find any word, sign or topic from the classes (transliteration, English or a sign code like G17). Use the 🔍 Search button at the top of the page, or the / key.' }
     ],
     // [module, no, title, blurb, folder or null]
     LIST: [

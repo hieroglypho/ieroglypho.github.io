@@ -130,6 +130,23 @@ function setupTranslitPalette() {
     });
 }
 
+// The sign box grows with its text (a long Gardiner code wraps onto more lines), from its
+// starting 60px up to 200px, then scrolls. Before, a code longer than one line pushed the
+// first line out of view. Called on input and whenever the dialog opens or closes.
+function fitGlyphTextInput() {
+    const t = document.getElementById('glyphTextInput');
+    if (!t) return;
+    const cs = getComputedStyle(t);
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const border = cs.boxSizing === 'border-box' ? pad + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) : 0;
+    const min = 60, max = 200;
+    t.style.height = min + 'px';
+    if (!t.value) { t.style.overflowY = 'hidden'; t.scrollTop = 0; return; }   // Chrome would size an empty box to its placeholder
+    const content = t.scrollHeight - pad + border;   // what the text needs, in the box's own sizing
+    t.style.height = Math.min(max, Math.max(min, content)) + 'px';
+    t.style.overflowY = content > max ? 'auto' : 'hidden';
+}
+
 function openGlyphTextDialog() {
     document.getElementById('glyphTextDialog').style.display = 'block';
     document.getElementById('glyphTextOverlay').style.display = 'block';
@@ -150,6 +167,7 @@ function openGlyphTextDialog() {
     // for every way of adding signs); it can still be changed for this text.
     const sizeField = document.getElementById('glyphTextFontSize');
     if (sizeField && typeof paletteDropSize === 'function') sizeField.value = paletteDropSize();
+    fitGlyphTextInput();
     document.getElementById('glyphTextInput').focus();
 }
 
@@ -157,6 +175,7 @@ function closeGlyphTextDialog() {
     document.getElementById('glyphTextDialog').style.display = 'none';
     document.getElementById('glyphTextOverlay').style.display = 'none';
     document.getElementById('glyphTextInput').value = '';
+    fitGlyphTextInput();
     const translit = document.getElementById('threeLineTranslit');
     const translation = document.getElementById('threeLineTranslation');
     if (translit) translit.value = '';
@@ -431,6 +450,7 @@ function initKeyboardAndSearch() {
     if (glyphOverlay) glyphOverlay.addEventListener('click', closeGlyphTextDialog);
     const glyphInput = document.getElementById('glyphTextInput');
     if (glyphInput) {
+        glyphInput.addEventListener('input', fitGlyphTextInput);
         glyphInput.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace') e.stopPropagation();
             if (e.key === 'Enter' && !e.shiftKey) {

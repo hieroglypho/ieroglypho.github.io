@@ -39,6 +39,6 @@ window.HQ_CONFIG = {
 
     // Follow links in the share rows (finish banner, footer), shown only when set:
     // the full address of the channel / profile, e.g. 'https://www.youtube.com/@…'.
-    youtube: '',
+    youtube: 'https://www.youtube.com/@hieroglyphicaorg',
     instagram: ''
 };

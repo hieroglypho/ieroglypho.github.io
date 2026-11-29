@@ -26,6 +26,13 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-11 — a long code in the sign box hid its first line (fixed 2026-11-29)
+The 𓂀… dialog's text box was a fixed 60px tall at 32px text, so a code longer than one line
+(e.g. Ptolemy, `Q3-X1:V4-E23-G17-M17-M17-S29`) wrapped and scrolled its first line out of view.
+Fix: `fitGlyphTextInput()` (glyph-input.js) grows the box with its text from 60px up to 200px,
+then scrolls; an empty box stays at 60px (Chrome would otherwise size it to the placeholder).
+Runs on input and when the dialog opens or closes. Found while recording the first YouTube video.
+
 ### BUG-10 — selecting signs reshuffled the Gardiner bar (fixed 2026-11-24)
 Owner's report: selecting a row (e.g. a duplicated one) lit its codes but also seemed to add them
 among the others. Inside a multi-selection Fabric 5 measures objects relative to the selection

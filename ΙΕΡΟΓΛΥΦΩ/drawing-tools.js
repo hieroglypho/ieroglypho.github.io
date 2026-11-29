@@ -78,44 +78,76 @@ function nextToolOffset(step = 25, wrap = 10) {
     return { dx: idx * step, dy: idx * step };
 }
 
+// Cartouche tool. With signs selected, the ring is fitted round their ink and
+// its tie bar closes the name at its END: on the right for a left-to-right name,
+// on the left for a right-to-left one (most signs facing right; signsReadRtl).
+// With nothing selected, a free-standing ring sized for the "Size of dropped
+// signs" setting, its bar on the right unless the 𓂀… dialog's "Right to left"
+// box is ticked. The ring goes just behind the lowest selected sign, so clicks
+// on the signs still reach them.
 function addCartouche() {
     const off = nextToolOffset();
+    const signs = (canvas.getActiveObjects ? canvas.getActiveObjects() : [])
+        .filter(o => typeof UNI_SIGN_RE !== 'undefined' && ((o.text || '').match(UNI_SIGN_RE) || []).length);
+    let rtl, size, inner;   // inner: the ink area to enclose, canvas coords
+    if (signs.length && typeof signInkBox === 'function') {
+        rtl = typeof signsReadRtl === 'function' && signsReadRtl(signs);
+        const boxes = signs.map(signInkBox);
+        const x0 = Math.min(...boxes.map(b => b.left)), x1 = Math.max(...boxes.map(b => b.left + b.width));
+        const y0 = Math.min(...boxes.map(b => b.top)), y1 = Math.max(...boxes.map(b => b.top + b.height));
+        const sizes = signs.map(o => (o.fontSize || 60) * Math.abs(o.scaleY || 1)).sort((a, b) => a - b);
+        size = sizes[Math.floor(sizes.length / 2)];
+        inner = { x0, x1, y0, y1 };
+    } else {
+        rtl = !!document.getElementById('glyphRtl')?.checked;
+        size = typeof paletteDropSize === 'function' ? paletteDropSize() : 60;
+        const w = size * 4, h = size * 0.75, x = 100 + off.dx, y = 100 + off.dy;
+        inner = { x0: x, x1: x + w, y0: y, y1: y + h };
+    }
+    // Proportions follow the old 600×150 ring (bar 20 wide, corner radius 30),
+    // scaled to the signs, with a little air round the ink.
+    const padX = size * 0.28, padY = size * 0.2;
+    const rectW = inner.x1 - inner.x0 + 2 * padX, rectH = inner.y1 - inner.y0 + 2 * padY;
+    const barW = Math.max(4, rectH * 0.13), gap = barW * 0.45, side = barW / 2 + gap;   // centre of bar beyond the ring
+    const barRight = !rtl;
     var rect = new fabric.Rect({
-        left: 0,
+        left: barRight ? -side / 2 : side / 2,
         top: 0,
         stroke: 'orange',
-        width: 600,
-        height: 150,
+        width: rectW,
+        height: rectH,
         fill: 'transparent',
         strokeWidth: 3,
-        rx: 30,
-        ry: 30,
+        rx: Math.min(rectH / 2, rectH * 0.2),
+        ry: Math.min(rectH / 2, rectH * 0.2),
         originX: 'center',
         originY: 'center'
     });
-
-    var lineOffset = 19;
-    var line = new fabric.Line([0 - rect.width / 2 - lineOffset, -rect.height / 2, 0 - rect.width / 2 - lineOffset, rect.height / 2], {
+    const barX = barRight ? rectW / 2 + side - side / 2 : -rectW / 2 - side + side / 2;
+    var line = new fabric.Line([barX, -rectH / 2, barX, rectH / 2], {
         stroke: 'orange',
-        strokeWidth: 20,
+        strokeWidth: barW,
         selectable: false,
         originX: 'center',
         originY: 'center'
     });
 
-    var cartouche = new fabric.Group([rect, line], {
-        left: 100 + rect.width / 2 + off.dx,
-        top: 100 + rect.height / 2 + off.dy,
-        originX: 'center',
-        originY: 'center'
-    });
+    var cartouche = new fabric.Group([rect, line], { originX: 'center', originY: 'center' });
+    // The group's centre is its bounding box's (ring + bar); place it so the
+    // RING is centred on the signs (rect.left/top are now relative to that centre).
+    cartouche.set({ left: (inner.x0 + inner.x1) / 2 - rect.left, top: (inner.y0 + inner.y1) / 2 - rect.top });
+    cartouche.setCoords();
 
     // Generate unique ID
     cartouche.id = generateUniqueId();
     cartouche.mdcEnclosure = 'C';   // the exports write the signs inside it as a cartouche
 
-    // Add to canvas
+    // Add to canvas: behind the signs it rings, so they stay clickable.
     canvas.add(cartouche);
+    if (signs.length) {
+        const lowest = Math.min(...signs.map(o => canvas.getObjects().indexOf(o)).filter(i => i >= 0));
+        if (Number.isFinite(lowest)) canvas.moveTo(cartouche, lowest);
+    }
 
     // Push to undoHistory instead of history
     pushUndo({

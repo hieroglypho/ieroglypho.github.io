@@ -8,7 +8,11 @@ commit ref.
 
 ## Open
 
-_(none)_
+### BUG-13 — Help still describes the removed "Paste series" box (found 2026-11-29)
+help-content.html, "Getting started" tab, "Pasting a series (MdC)" (around line 324): it sends
+users to "the small Paste series box (lower-left, above the toolbar)" and its "Add Glyphs" button.
+That box is gone; codes now go into the 𓂀… dialog. Rewrite the section for the dialog. Found while
+re-filming the 2024 tutorial, whose narration also mentioned the old bottom-left panel.
 
 ---
 
@@ -25,6 +29,16 @@ re-run it after editing editor assets, before committing._
 ---
 
 ## Fixed
+
+### BUG-12 — Cartouche tool: oversized ring, tie bar at the start of a left-to-right name (fixed 2026-11-29)
+The toolbar's Cartouche always drew a 600×150 ring with its bar on the LEFT, far too big for signs
+at size 60, and on the wrong end of a left-to-right name (the bar closes a name at its end).
+Owner's request. Fix (`addCartouche`, drawing-tools.js): with signs selected, the ring is fitted
+round their ink (`signInkBox`) with a little air, its bar on the right for a left-to-right name
+and on the left for a right-to-left one (`signsReadRtl`); it goes just behind the lowest selected
+sign so the signs stay clickable. With nothing selected: a ring sized for "Size of dropped signs",
+bar on the right unless the 𓂀… dialog's "Right to left" is ticked. Proportions follow the old ring
+(bar 13% of the height). →MdC still reads `<-…->`; save and reopen keep it.
 
 ### BUG-11 — a long code in the sign box hid its first line (fixed 2026-11-29)
 The 𓂀… dialog's text box was a fixed 60px tall at 32px text, so a code longer than one line

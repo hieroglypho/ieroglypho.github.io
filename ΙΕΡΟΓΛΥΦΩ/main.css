@@ -937,20 +937,23 @@ a.tla-link:focus-visible {
     bottom: 20px;
     left: 20px;
     width: fit-content;
-    max-width: calc(100vw - 40px);
+    /* Stop at the palette's left edge (it sits on the right, --palette-w wide,
+       at most 80vw); when the buttons don't fit, they wrap onto a second row
+       instead of running under the dictionary panel. */
+    max-width: calc(100vw - min(var(--palette-w, 400px), 80vw) - 60px);
     background-color: rgba(99, 99, 99, 0.95);
     padding: 4px 6px;
     border-radius: 8px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
     z-index: 1000;
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 4px;
     align-items: center;
 }
 
 #tools .tool-group {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
 }
 
 .tool-group {
@@ -1583,6 +1586,9 @@ time {
     #searchContainer {
         width: var(--palette-w, 300px);
     }
+    #tools {
+        max-width: calc(100vw - min(var(--palette-w, 300px), 80vw) - 60px);
+    }
 }
 
 /* ===========================================================================
@@ -1749,6 +1755,7 @@ time {
        file-menu popup (which opens upward, outside the box). */
     #tools {
         flex-wrap: wrap;
+        max-width: calc(100vw - 40px);   /* the palette is a drawer here, not a column */
     }
 }
 

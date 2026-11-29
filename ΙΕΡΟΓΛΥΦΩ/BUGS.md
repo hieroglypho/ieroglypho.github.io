@@ -30,6 +30,14 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-14 — Bottom toolbar ran under the dictionary panel in windows narrower than ~1400 px (fixed 2026-11-29)
+`#tools` is fixed at the bottom left and was allowed to be `100vw - 40px` wide in one row, so its last
+buttons (canvas colour, help, donate) covered the palette's dictionary box at 1280 px (owner spotted
+it in the episode 02 video). Fix (main.css): on desktop its max width ends at the palette's left edge
+(`100vw - min(--palette-w, 80vw) - 60px`; default palette 400 px, 300 px at ≤1200 px) and the buttons
+wrap onto a second row when they don't fit (the tablet drawer tier, <900 px, keeps the full width).
+Checked at 1920, 1440, 1280, 1100 and 850 px and with the palette dragged to 600 px.
+
 ### BUG-12 — Cartouche tool: oversized ring, tie bar at the start of a left-to-right name (fixed 2026-11-29)
 The toolbar's Cartouche always drew a 600×150 ring with its bar on the LEFT, far too big for signs
 at size 60, and on the wrong end of a left-to-right name (the bar closes a name at its end).

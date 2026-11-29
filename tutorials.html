@@ -509,7 +509,22 @@
             cursor: pointer;
         }
         .watch-btn:hover { background: #a52722; }
-        .yt-embed { width: 100%; aspect-ratio: 16/9; margin-top: 14px; border-radius: 8px; }
+        .yt-embed { width: 100%; aspect-ratio: 16/9; margin-top: 14px; border-radius: 8px; border: 0; display: block; }
+        /* Click-to-play poster: a local image until the viewer starts the video */
+        .yt-poster {
+            position: relative; display: block; width: 100%; aspect-ratio: 16/9; padding: 0;
+            border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; background: #1c2e3f;
+        }
+        .yt-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .yt-poster .yt-play {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            width: 74px; height: 52px; border-radius: 14px; background: #c4302bee;
+            display: flex; align-items: center; justify-content: center; transition: background .15s;
+        }
+        .yt-poster .yt-play::after { content: ''; border-style: solid; border-width: 12px 0 12px 20px; border-color: transparent transparent transparent #fff; margin-left: 4px; }
+        .yt-poster:hover .yt-play, .yt-poster:focus-visible .yt-play { background: #c4302b; }
+        .yt-links { font-size: 14px; color: #888; margin: 10px 0 0; }
+        .yt-links a { color: var(--button-bg); }
 
         .no-results {
             grid-column: 1 / -1;
@@ -541,6 +556,22 @@
                     allowfullscreen></iframe>
             <p>Learn the basics of hieroglyphic writing and how to use the editor
             effectively — then dig into any feature with the task-by-task guides below.</p>
+        </section>
+
+        <!-- Narrated video tutorials (YouTube channel @hieroglyphicaorg) -->
+        <section class="featured" id="videos">
+            <h2><span class="glyph">𓍶</span>Video: write Ptolemy’s name</h2>
+            <button type="button" class="yt-poster" data-yt="hRhrRjTwkVQ"
+                    data-title="Write Ptolemy’s Name in Hieroglyphs"
+                    aria-label="Play the video: Write Ptolemy’s name in hieroglyphs">
+                <img src="assets/tut/yt-ptolemy.jpg" alt="" width="960" height="540" loading="lazy">
+                <span class="yt-play"></span>
+            </button>
+            <p>The royal name that helped crack hieroglyphs, sign by sign: type the
+            Gardiner codes, add the cartouche and save it as a picture, in under a
+            minute and a half.</p>
+            <p class="yt-links"><a href="https://youtube.com/shorts/QZxUvXirp-Y" target="_blank" rel="noopener">Watch the Short</a>
+            · <a href="https://www.youtube.com/@hieroglyphicaorg" target="_blank" rel="noopener">More videos on our YouTube channel</a></p>
         </section>
 
         <p class="divider-label">Feature guides</p>
@@ -583,6 +614,7 @@
                            muted loop playsinline preload="metadata"></video>
                     <p class="demo-cap">Type a royal name, then frame it with the Cartouche tool.</p>
                 </div>
+                <button type="button" class="watch-btn" data-yt="hRhrRjTwkVQ">▶ Watch: write Ptolemy’s name (video)</button>
             </article>
 
             <!-- ============ Card: Serekh (Horus name) ============ -->
@@ -939,14 +971,15 @@
 
             // Lazy YouTube: swap the button for an embed only on click (no
             // third-party load until the viewer asks for it).
-            grid.addEventListener('click', e => {
-                const btn = e.target.closest('.watch-btn');
+            document.addEventListener('click', e => {
+                const btn = e.target.closest('.watch-btn, .yt-poster');
                 if (!btn) return;
                 const id = btn.dataset.yt;
                 const frame = document.createElement('iframe');
                 frame.className = 'yt-embed';
+                if (btn.classList.contains('yt-poster')) frame.style.marginTop = '0';
                 frame.src = 'https://www.youtube.com/embed/' + id + '?autoplay=1';
-                frame.title = 'Tutorial video';
+                frame.title = btn.dataset.title || 'Tutorial video';
                 frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
                 frame.allowFullscreen = true;
                 btn.replaceWith(frame);

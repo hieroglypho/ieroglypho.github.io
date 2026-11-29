@@ -305,6 +305,19 @@ input.txt { font: inherit; padding: 9px 12px; border: 1px solid var(--line); bor
 .finish { text-align: center; background: var(--header-bg); color: #fff; border-radius: 14px; padding: 26px 18px; }
 .finish .hg { color: var(--gold); }
 .finish a.btn { margin-top: 10px; }
+/* Share row (course.js shareRow): in the finish banner and, small, in the footer. Beige tiles,
+   red marks; both places sit on a dark background in light and dark mode alike. */
+.hq-share { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 18px auto 0; max-width: 560px; }
+.hq-share-l { flex-basis: 100%; font-size: 14px; opacity: .85; }
+.hq-share a, .hq-share button, footer.site .hq-share a { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 8px;
+    background: #e6ddc8; color: #c0392b; cursor: pointer; transition: transform .15s ease, background-color .15s ease; }
+.hq-share a:hover, .hq-share button:hover { transform: translateY(-2px); background: #f3ecd9; }
+.hq-share a:focus-visible, .hq-share button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hq-share svg { width: 26px; height: 26px; fill: currentColor; }
+.hq-share.small { gap: 8px; margin-top: 10px; }
+.hq-share.small .hq-share-l { font-size: 12px; opacity: .7; }
+footer.site .hq-share.small a, .hq-share.small button { width: 32px; height: 32px; border-radius: 6px; }
+.hq-share.small svg { width: 19px; height: 19px; }
 .sources { font-size: 14px; color: var(--muted); }
 .sources li { margin: 4px 0; }
 

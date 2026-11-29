@@ -435,7 +435,9 @@ document.addEventListener('click', e => { if (e.target.closest && e.target.close
 function signOutFooter() {
     const f = $('footer.site');
     if (!f || $('.hq-signout', f) || !syncing()) return;
-    f.append(el('span', { class: 'hq-signout' }, ' · Signed in · ', el('a', { href: SIGNOUT_URL() }, 'Sign out')));
+    const span = el('span', { class: 'hq-signout' }, ' · Signed in · ', el('a', { href: SIGNOUT_URL() }, 'Sign out'));
+    const share = $('.hq-share', f);
+    if (share) f.insertBefore(span, share); else f.append(span);
 }
 function onSynced(fn) { syncHooks.push(fn); }
 function snapshot(keys) {
@@ -679,6 +681,7 @@ function initClass(id, opts = {}) {
     classBar();
     sectionLinks();
     finishNext();
+    finishShare();
     community();
     readAloud();
     whatsNew();
@@ -1702,6 +1705,77 @@ function community() {
         });
     });
 }
+
+/* -------------------------------------------------------------- share -- *
+ * A row of share buttons that always points at the course home (the best
+ * landing page; members' classes are locked). Two places only, both quiet:
+ * the finish banner of every class (shown once the class is done, the proud
+ * moment) and the footer of every course page (small icons). Plain links to
+ * each network's share page, so no third-party scripts or cookies. Optional
+ * follow links (YouTube, Instagram) come from config.js when set. A click
+ * counts as an anonymous 'share' event with the network's name.             */
+const SHARE_URL = 'https://www.hieroglyphica.org/course/';
+const SHARE_ICONS = {
+    linkedin: '<path d="M5.5 9h3v9.5h-3zM7 4.3a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5zM10.5 9h2.9v1.3h.04c.4-.76 1.38-1.5 2.84-1.5 3.04 0 3.6 2 3.6 4.6v5.1h-3v-4.5c0-1.08-.02-2.46-1.5-2.46-1.5 0-1.73 1.17-1.73 2.38v4.58h-3z"/>',
+    facebook: '<path d="M13.4 21v-7.6h2.6l.4-3h-3V8.5c0-.87.25-1.46 1.5-1.46h1.6V4.36A21 21 0 0 0 14.2 4.2c-2.3 0-3.9 1.4-3.9 4v2.2H7.7v3h2.6V21z"/>',
+    x: '<path d="M17.2 3.5h2.9l-6.3 7.2 7.4 9.8h-5.8l-4.5-5.9-5.2 5.9H2.8l6.7-7.7-7.1-9.3h5.9l4.1 5.4zm-1 15.3h1.6L7.9 5.1H6.2z"/>',
+    telegram: '<path d="M20.7 4.2 2.9 11.1c-1.2.5-1.2 1.2-.2 1.5l4.6 1.4 1.7 5.3c.2.6.1.9.8.9.5 0 .7-.2 1-.5l2.2-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.5c.3-1.3-.5-1.8-1.8-1.5zM9.4 14.1l8.4-5.3c.4-.3.8-.1.5.2l-7 6.4-.3 3.1z"/>',
+    whatsapp: '<path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5zm0 1.8a7.7 7.7 0 1 1-3.9 14.3l-.3-.2-2.8.8.8-2.7-.2-.3A7.7 7.7 0 0 1 12 4.3zM8.9 7.6c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.3s1 2.7 1.2 2.9c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.5 0 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3l-1.8-.9c-.3-.1-.5-.1-.7.1l-.8 1c-.1.2-.3.2-.6.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5l-.8-2c-.2-.5-.4-.5-.6-.5z"/>',
+    link: '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M10.2 13.8a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.1 1.1M13.8 10.2a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.1-1.1"/>',
+    more: '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3.5v11M8 7.5l4-4 4 4M6 11H5v9.5h14V11h-1"/>',
+    youtube: '<path fill-rule="evenodd" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/>',
+    instagram: '<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.2" cy="6.8" r="1.3"/>'
+};
+function shareRow(text, label, small) {
+    const u = encodeURIComponent(SHARE_URL), t = encodeURIComponent(text);
+    const lab = el('span', { class: 'hq-share-l' }, label);
+    const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SHARE_ICONS[k]}</svg>`;
+    const link = (k, name, href, title) => {
+        const a = el('a', { href, target: '_blank', rel: 'noopener noreferrer', title: title || 'Share on ' + name, 'aria-label': title || 'Share on ' + name, html: icon(k) });
+        a.addEventListener('click', () => track('share', { a: k }));
+        return a;
+    };
+    const row = el('div', { class: 'hq-share' + (small ? ' small' : '') }, lab,
+        link('linkedin', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`),
+        link('facebook', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`),
+        link('x', 'X', `https://x.com/intent/tweet?text=${t}&url=${u}`),
+        link('telegram', 'Telegram', `https://t.me/share/url?url=${u}&text=${t}`),
+        link('whatsapp', 'WhatsApp', `https://wa.me/?text=${encodeURIComponent(text + ' ' + SHARE_URL)}`));
+    const copy = el('button', { type: 'button', title: 'Copy the link', 'aria-label': 'Copy the link to the course', html: icon('link') });
+    copy.addEventListener('click', () => {
+        const ok = () => { lab.textContent = 'Link copied ✓'; setTimeout(() => { lab.textContent = label; }, 2500); };
+        track('share', { a: 'copy' });
+        if (navigator.clipboard) navigator.clipboard.writeText(SHARE_URL).then(ok, () => prompt('Copy this link:', SHARE_URL));
+        else prompt('Copy this link:', SHARE_URL);
+    });
+    row.append(copy);
+    // Phones: the system share sheet (Messages, Signal, email…).
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        const more = el('button', { type: 'button', title: 'More ways to share', 'aria-label': 'More ways to share', html: icon('more') });
+        more.addEventListener('click', () => { track('share', { a: 'more' }); navigator.share({ title: 'Learn to Read Hieroglyphs', text, url: SHARE_URL }).catch(() => {}); });
+        row.append(more);
+    }
+    if (CFG.youtube) row.append(link('youtube', 'YouTube', CFG.youtube, 'ΙΕΡΟΓΛΥΦΩ on YouTube'));
+    if (CFG.instagram) row.append(link('instagram', 'Instagram', CFG.instagram, 'ΙΕΡΟΓΛΥΦΩ on Instagram'));
+    return row;
+}
+/* The finish banner: "Share the course" under its buttons. */
+function finishShare() {
+    const fin = $('#finish');
+    if (!fin || $('.hq-share', fin)) return;
+    const c = classes().find(x => x.id === CLASS_ID);
+    const what = c ? (c.no > CAT.TOTAL ? 'the bonus class' : 'Class ' + c.no) + ' (' + c.title.replace(/<[^>]*>/g, '') + ')' : 'a class';
+    fin.append(shareRow(`I just finished ${what} of “Learn to Read Hieroglyphs”, an online Middle Egyptian course. The first ${CAT.FREE} classes are free:`,
+        'Enjoying it? Share the course with a friend'));
+}
+/* Every course page's footer: small icons. */
+function footerShare() {
+    const f = $('footer.site');
+    if (!f || $('.hq-share', f)) return;
+    f.append(shareRow(`Learn to read Egyptian hieroglyphs: an online Middle Egyptian course, with games, drills and real texts. The first ${CAT.FREE} classes are free.`,
+        'Share the course', true));
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', footerShare); else footerShare();
 
 /* -------------------------------------------------------- what's new -- *
  * classes.js NEWS. The first course page a returning learner opens after a

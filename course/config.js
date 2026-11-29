@@ -35,5 +35,10 @@ window.HQ_CONFIG = {
     // Quick search (search.js; index built by tools/build-search.mjs): the 🔍 button and the / key
     // on the course home, the review page and every class. Live since 2026-11-28. With false, a
     // local preview can still try it: open any course page with ?search (?search=0 turns it off).
-    search: true
+    search: true,
+
+    // Follow links in the share rows (finish banner, footer), shown only when set:
+    // the full address of the channel / profile, e.g. 'https://www.youtube.com/@…'.
+    youtube: '',
+    instagram: ''
 };

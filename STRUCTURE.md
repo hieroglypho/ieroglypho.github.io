@@ -28,7 +28,7 @@ Font Awesome CDN for icons. **None of these pages link `main.css`.**
 | `tutorials.html` | Tutorials. |
 | `TOS.html` | Terms of service / legal. |
 | `mobile.html` | "Desktop only" notice. |
-| `sitemap.xml` | Sitemap (lists content pages + the editor URL). |
+| `sitemap.xml` | Sitemap, written by `node tools/build-sitemap.mjs` from every page's canonical link (pages with `noindex` left out; dates from git). Re-run after adding a page or a course deploy. |
 | `CNAME` | Custom domain (`hieroglyphica.org`). |
 | `dictionary.txt` | Large (~3.8 MB) dictionary data file. |
 | `Hieroglyphica-paper.odt` / `.docx` | Research paper working drafts (gitignored draft excluded). |
@@ -137,7 +137,11 @@ here.** The source lives in the private repo `ieroglypho-courseware` (sibling fo
 - The course has its own stylesheet and scripts and shares no code with the editor. It links
   to the site's pages and the editor with root-relative links (`/about.html`, `/ΙΕΡΟΓΛΥΦΩ/`).
 - The six content pages carry a `COURSE` tab in their nav (`<a href="course/">`), and
-  `sitemap.xml` lists the course home, the five classes and the alphabet page.
+  `sitemap.xml` lists the course home, the five classes, the alphabet, grammar and members' pages.
+- Course page metadata (share tags, JSON-LD, class titles) is written in the courseware repo by
+  `tools/build-seo.mjs`; the share image is `course/og-course.png`. The site's own pages
+  (home, about, dictionary, tutorials, research) have hand-written titles, descriptions and share
+  tags; the home page's JSON-LD names the site (WebSite, Organization) for search results.
 
 ---
 

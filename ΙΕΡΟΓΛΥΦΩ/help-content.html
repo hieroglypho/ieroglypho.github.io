@@ -241,7 +241,7 @@
         }
         .tool-grid .icon {
             display: inline-block;
-            min-width: 2.6em;   /* fits the widest label ("BG", "Page") so text never runs into it */
+            min-width: 3.6em;   /* fits the widest label ("Photo α") so text never runs into it */
             margin-right: 4px;
             white-space: nowrap;
             color: var(--accent);
@@ -463,7 +463,7 @@
                 <div><span class="icon">⌨</span>Text input (incl. transliteration &amp; Coptic)</div>
                 <div><span class="icon glyph-icon">𓂀</span><strong>Hieroglyph input</strong> (highlighted button) — opens the dialog for a text run, individual signs (MdC spatial layout), or a three-line block</div>
                 <div><span class="icon">BG</span>Load a photo to trace; then opens the photo tools</div>
-                <div><span class="icon">BG&nbsp;α</span>Background opacity slider</div>
+                <div><span class="icon">Photo&nbsp;α</span>Fades the tracing photo (works whether or not it is selected or locked; greyed out until you load a photo). Signs are never faded</div>
                 <div><span class="icon">🎨</span>Set the canvas color</div>
             </div>
         </div>
@@ -504,7 +504,7 @@
                     <tr><td class="keys"><kbd>Alt</kbd> + drag</td><td>Move one sign of a group, enclosure or three-line block on its own</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>C</kbd></td><td>Copy selected sign(s)</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>X</kbd></td><td>Cut selected sign(s)</td></tr>
-                    <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Paste with a cascading offset</td></tr>
+                    <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Paste, centred on the empty spot you last clicked (else with a small cascading offset)</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>J</kbd></td><td>Duplicate selection in place</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo last action</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>Y</kbd> &nbsp;or&nbsp; <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd></td><td>Redo</td></tr>
@@ -576,7 +576,7 @@
                 <li><strong>Open JSON…</strong>: load a previously saved workspace.</li>
                 <li><strong>Open JSesh file (.gly)…</strong>: lay a text written in <a href="https://jsesh.qenherkhopeshef.org/" target="_blank" rel="noopener">JSesh</a> out on the canvas, below anything already there (or drop the <code>.gly</code> file on the canvas). Stacks, ligatures, cartouches, colour, shading, brackets, mirrored, turned and resized signs come across; the file's title and notes become a text block above the signs. A text written right to left opens right to left; a text written in columns is laid out in rows (right to left if the file says so). Signs with no Unicode character (JSesh's own additions) show as a dashed box, and a note lists their codes. <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the whole text back off. Sign codes come from Unicode's sign database (Unikemet) and JSesh's Manuel de Codage table (Serge Rosmorduc, public domain).</li>
                 <li><strong>Gardiner signs (Wiki)</strong>: opens the Wikipedia sign list in a new tab.</li>
-                <li><strong>Right-click</strong> the canvas for the editor's own menu: look up or inspect signs, copy as Unicode, copy the image, and the same Save as PNG / SVG / PDF exports.</li>
+                <li><strong>Right-click</strong> the canvas for the editor's own menu: paste copied signs on that spot (<em>Paste here</em>), look up or inspect signs, group them, copy as Unicode, copy the image, and the same Save as PNG / SVG / PDF exports.</li>
             </ul>
 
             <h3>Copy as Unicode text (with layout)</h3>

@@ -87,7 +87,12 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       the single `DOMContentLoaded` dispatcher, color popup, layout/resize/keydown
       lifecycle. Runs last because it wires everything defined above. Also the palette's
       "Size of dropped signs" (`paletteDropSize`, localStorage `hq_drop_size`) and the
-      palette drawer below 900 px.
+      palette drawer below 900 px. Also canvas copy / cut / paste / duplicate
+      (`canvasClipboard`, `stampClone`) and the **paste ghost** (`startPasteGhost`): Ctrl+V
+      and Ctrl+J show a faded copy that follows the pointer, drawn on Fabric's
+      `contextTop` (never added to the canvas); clicks are caught at `canvas.wrapperEl` in
+      the capture phase so Fabric doesn't select under them. Right-click → Paste here
+      (`pasteCanvasClipboard(at)`).
    7b. `gardiner-bar.js` — the "Gardiner:" strip above the canvas: codes in reading order
       (`signsInReadingOrder`), linked both ways with the canvas selection, hidden from
       ≡ or its × (localStorage `hq_gardiner_bar`). Loaded after `editor-init.js`; it only

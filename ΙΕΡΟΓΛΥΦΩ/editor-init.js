@@ -693,8 +693,9 @@ window.addEventListener('beforeunload', function (e) {
 // =============================================================================
 // Canvas copy / cut / paste / duplicate (Ctrl/Cmd + C / X / V / J)
 // =============================================================================
-// Clone the current selection into an in-memory buffer and stamp copies back
-// onto the canvas with a cascading offset. We deliberately do NOT carry over
+// Clone the current selection into an in-memory buffer; Ctrl+V then shows a
+// faded copy that follows the pointer until a click puts it down (see "Paste
+// ghost" below). We deliberately do NOT carry over
 // `id` (every copy is minted a fresh one), `blockId`/`enclosureId` (copies are
 // independent — they don't delete in lockstep with the original three-line
 // block / cartouche), or the lock state. `groupId` IS carried, then swapped for
@@ -703,26 +704,6 @@ window.addEventListener('beforeunload', function (e) {
 // copy keeps its label in the pastedNames ledger and round-trips through
 // save/export.
 let canvasClipboard = null;
-let pasteOffset = 0;
-const PASTE_STEP = 20;   // px each successive paste cascades down-right
-// Paste target: a plain click on empty canvas (not a marquee drag) marks where
-// the next paste lands, centred on that point. Clicking a sign, copying again,
-// or using the point clears it; without one, pastes cascade off the original.
-let pasteAnchor = null;
-let pasteDownAt = null;
-canvas.on('mouse:down', (o) => {
-    const empty = !o.target && !spaceHeld && !canvas.isDrawingMode;
-    pasteDownAt = empty ? canvas.getPointer(o.e) : null;
-    if (!empty) pasteAnchor = null;
-});
-canvas.on('mouse:up', (o) => {
-    const down = pasteDownAt;
-    pasteDownAt = null;
-    if (!down) return;
-    const up = canvas.getPointer(o.e);
-    const moved = Math.hypot(up.x - down.x, up.y - down.y) * (canvas.getZoom() || 1);
-    pasteAnchor = moved <= 4 ? down : null;   // a drag drew a marquee: not a target
-});
 
 // Extra props clone()/toObject() must copy beyond Fabric's defaults. (id and
 // blockId are intentionally absent — they're minted fresh on paste.)
@@ -734,11 +715,8 @@ function copyCanvasSelection() {
     const active = canvas.getActiveObject();
     if (!active || active._pageGuide) return 0;
     const n = canvas.getActiveObjects().length || 1;
-    active.clone((cloned) => {
-        canvasClipboard = cloned;
-        pasteOffset = PASTE_STEP;   // first paste lands offset from the original
-        pasteAnchor = null;         // click where it should go after copying
-    }, CLIPBOARD_PROPS);
+    cancelPasteGhost();
+    active.clone((cloned) => { canvasClipboard = cloned; }, CLIPBOARD_PROPS);
     return n;
 }
 
@@ -812,26 +790,181 @@ function stampClone(clone, dx, dy = dx) {
     return added.length;
 }
 
-// `at` (scene coords): centre the paste there, snapped to the grid like a drag.
-// Defaults to the clicked paste target; none → cascade off the original.
-function pasteCanvasClipboard(at = pasteAnchor) {
-    if (!canvasClipboard) return false;
-    pasteAnchor = null;   // one click, one paste; the next cascades from this one
+// Paste the buffer centred on scene point `at`, snapped to the grid like a
+// drag (right-click → Paste here).
+function pasteCanvasClipboard(at) {
+    if (!canvasClipboard || !at) return false;
+    cancelPasteGhost();
     canvasClipboard.clone((clone) => {
-        if (at) {
-            const c = clone.getCenterPoint();
-            const dx = snapToGrid(clone.left + at.x - c.x) - clone.left;
-            const dy = snapToGrid(clone.top + at.y - c.y) - clone.top;
-            stampClone(clone, dx, dy);
-            canvasClipboard.set({ left: canvasClipboard.left + dx, top: canvasClipboard.top + dy });
-            pasteOffset = PASTE_STEP;
-        } else {
-            stampClone(clone, pasteOffset);
-            pasteOffset += PASTE_STEP;   // cascade repeated pastes off the original
-        }
+        const c = clone.getCenterPoint();
+        stampClone(clone, snapToGrid(clone.left + at.x - c.x) - clone.left,
+                          snapToGrid(clone.top + at.y - c.y) - clone.top);
     }, CLIPBOARD_PROPS);
     return true;
 }
+
+// -----------------------------------------------------------------------------
+// Paste ghost
+// -----------------------------------------------------------------------------
+// Ctrl+V and Ctrl+J don't drop the copy straight away: a faded preview follows
+// the pointer, snapped to the grid, and a click puts it down there. Shift+click
+// puts one down and keeps the preview, to stamp the same signs again. Esc or a
+// right-click cancels; Enter places it where it is shown. On a touch screen
+// (no hover) a tap places it.
+// The preview is drawn on Fabric's top layer (contextTop), never added to the
+// canvas, so autosave, undo, the Gardiner bar and the exports never see it.
+// Clicks are caught at the canvas wrapper in the capture phase, before Fabric
+// would select whatever sits under the pointer. Plain DOM mouse/touch events,
+// so it behaves the same in Chrome, Firefox, Safari and Edge.
+const GHOST_OPACITY = 0.45;
+let pasteGhost = null;   // { source, view, base: {left, top, cx, cy}, at, shown }
+let ghostLastClient = null;   // last pointer position over the canvas, client px
+let ghostFrame = 0;
+
+// Client (window) px → scene coords, through the canvas's CSS size and the
+// current zoom/pan.
+function sceneFromClient(x, y) {
+    const r = canvas.upperCanvasEl.getBoundingClientRect();
+    const px = (x - r.left) * (canvas.getWidth() / (r.width || 1));
+    const py = (y - r.top) * (canvas.getHeight() / (r.height || 1));
+    return fabric.util.transformPoint(new fabric.Point(px, py),
+        fabric.util.invertTransform(canvas.viewportTransform));
+}
+
+// Render straight to the layer: an object off the canvas would cache itself at
+// zoom 1 and look blurry when zoomed in or on a retina screen.
+function ghostNoCache(o) {
+    o.objectCaching = false;
+    if (o._objects) o._objects.forEach(ghostNoCache);
+}
+
+// Centre the preview on scene point `p`, snapped like a drag.
+function moveGhostTo(p) {
+    const g = pasteGhost, b = g.base;
+    g.view.set({ left: snapToGrid(b.left + p.x - b.cx), top: snapToGrid(b.top + p.y - b.cy) });
+    g.at = p;
+}
+
+function drawPasteGhost() {
+    ghostFrame = 0;
+    const ctx = canvas.contextTop;
+    if (!ctx) return;
+    canvas.clearContext(ctx);
+    if (!pasteGhost || !pasteGhost.shown) return;
+    const v = canvas.viewportTransform;
+    ctx.save();
+    ctx.transform(v[0], v[1], v[2], v[3], v[4], v[5]);
+    pasteGhost.view.render(ctx);
+    ctx.restore();
+    canvas.contextTopDirty = true;   // Fabric wipes the layer on its next render
+}
+function scheduleGhostDraw() {
+    if (!ghostFrame) ghostFrame = requestAnimationFrame(drawPasteGhost);
+}
+
+// Start a preview of `source` (the copy buffer, or a snapshot of the selection
+// for Ctrl+J). It starts under the pointer when that is over the canvas, else
+// at the last click / the middle of the view.
+function startPasteGhost(source) {
+    cancelPasteGhost();
+    if (canvas.isDrawingMode) {   // the pencil owns the clicks: paste directly
+        const at = getInsertPoint();
+        source.clone((clone) => {
+            const c = clone.getCenterPoint();
+            stampClone(clone, snapToGrid(clone.left + at.x - c.x) - clone.left,
+                              snapToGrid(clone.top + at.y - c.y) - clone.top);
+        }, CLIPBOARD_PROPS);
+        return;
+    }
+    source.clone((view) => {
+        ghostNoCache(view);
+        view.set({ opacity: GHOST_OPACITY });
+        const c = view.getCenterPoint();
+        pasteGhost = { source, view, base: { left: view.left, top: view.top, cx: c.x, cy: c.y }, at: null, shown: true };
+        moveGhostTo(pointerOverCanvas && ghostLastClient
+            ? sceneFromClient(ghostLastClient.x, ghostLastClient.y) : getInsertPoint());
+        if (pointerOverCanvas) canvas.setCursor('copy');
+        scheduleGhostDraw();
+        showCanvasToast('Click to place · Shift+click to place more · Esc to cancel');
+    }, CLIPBOARD_PROPS);
+}
+
+function placePasteGhost(keep) {
+    const g = pasteGhost;
+    if (!g || !g.at) return;
+    const left = g.view.left, top = g.view.top;
+    g.source.clone((clone) => {
+        clone.set({ left, top });
+        stampClone(clone, 0);
+    }, CLIPBOARD_PROPS);
+    if (!keep) cancelPasteGhost();
+}
+
+function cancelPasteGhost() {
+    if (!pasteGhost) return;
+    pasteGhost = null;
+    if (ghostFrame) { cancelAnimationFrame(ghostFrame); ghostFrame = 0; }
+    drawPasteGhost();   // clears the layer
+    canvas.setCursor(canvas.defaultCursor);
+}
+
+(function initPasteGhost() {
+    const wrap = canvas.wrapperEl;
+    if (!wrap) return;
+    wrap.addEventListener('mousemove', (e) => {
+        ghostLastClient = { x: e.clientX, y: e.clientY };
+        if (!pasteGhost) return;
+        pasteGhost.shown = true;
+        moveGhostTo(sceneFromClient(e.clientX, e.clientY));
+        if (!spaceHeld && !isPanning) canvas.setCursor('copy');   // after Fabric's own cursor
+        scheduleGhostDraw();
+    });
+    wrap.addEventListener('mouseleave', () => {
+        if (!pasteGhost) return;
+        pasteGhost.shown = false;   // nothing hangs at the edge while you're in the palette
+        scheduleGhostDraw();
+    });
+
+    // macOS: Ctrl+click is a right-click.
+    const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || '');
+    wrap.addEventListener('mousedown', (e) => {
+        if (!pasteGhost || spaceHeld) return;   // Space+drag still pans
+        if (canvas.isDrawingMode) { cancelPasteGhost(); return; }
+        if (e.button !== 0 || (isMac && e.ctrlKey)) { cancelPasteGhost(); return; }   // right-click: cancel, menu opens
+        e.preventDefault();
+        e.stopPropagation();   // Fabric never sees it: no selection, no marquee
+        moveGhostTo(sceneFromClient(e.clientX, e.clientY));
+        placePasteGhost(e.shiftKey);
+    }, true);
+    // Two quick Shift+clicks would otherwise reach Fabric as a double-click.
+    wrap.addEventListener('dblclick', (e) => { if (pasteGhost) e.stopPropagation(); }, true);
+
+    // Touch: a one-finger tap places; a second finger (pinch / pan) cancels the
+    // tap and is left to the two-finger handler.
+    let tap = null;
+    wrap.addEventListener('touchstart', (e) => {
+        if (!pasteGhost) return;
+        if (e.touches.length > 1) { tap = null; return; }
+        const t = e.changedTouches[0];
+        tap = { x: t.clientX, y: t.clientY };
+        e.preventDefault();    // no emulated mousedown afterwards
+        e.stopPropagation();   // Fabric doesn't select under the finger
+    }, { capture: true, passive: false });
+    wrap.addEventListener('touchend', (e) => {
+        if (!pasteGhost || !tap || e.touches.length) return;
+        const t = e.changedTouches[0];
+        const moved = Math.abs(t.clientX - tap.x) + Math.abs(t.clientY - tap.y);
+        const at = tap;
+        tap = null;
+        if (moved > 12) return;   // a drag, not a tap
+        e.preventDefault();
+        moveGhostTo(sceneFromClient(at.x, at.y));
+        placePasteGhost(false);
+    }, { capture: true, passive: false });
+
+    // Zoom / pan / any re-render wipes the top layer: draw the preview again.
+    canvas.on('after:render', () => { if (pasteGhost) drawPasteGhost(); });
+})();
 
 // Cut = copy into the buffer, then delete the selection as ONE undo step (a
 // single Ctrl+Z brings it back). Unlike Delete it never sweeps linked siblings:
@@ -854,12 +987,12 @@ function cutCanvasSelection() {
     return true;
 }
 
-// Duplicate in place: clone the live selection directly (without disturbing the
-// copy/paste buffer) and stamp it one step down-right.
+// Duplicate: snapshot the live selection (without disturbing the copy/paste
+// buffer) and place it with the paste ghost.
 function duplicateCanvasSelection() {
     const active = canvas.getActiveObject();
     if (!active || active._pageGuide) return false;
-    active.clone((clone) => { stampClone(clone, PASTE_STEP); }, CLIPBOARD_PROPS);
+    active.clone((snapshot) => { startPasteGhost(snapshot); }, CLIPBOARD_PROPS);
     return true;
 }
 
@@ -949,13 +1082,20 @@ window.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && !isInTextField) {
         if (!canvasClipboard) return;
         e.preventDefault();
-        pasteCanvasClipboard();
+        startPasteGhost(canvasClipboard);
         return;
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j' && !isInTextField) {
         if (!activeObject) return;
         e.preventDefault();
         duplicateCanvasSelection();
+        return;
+    }
+
+    // Paste ghost showing: Esc cancels it, Enter places it where it is shown.
+    if (pasteGhost && !isInTextField && (e.key === 'Escape' || e.key === 'Enter')) {
+        e.preventDefault();
+        if (e.key === 'Escape') cancelPasteGhost(); else placePasteGhost(e.shiftKey);
         return;
     }
 

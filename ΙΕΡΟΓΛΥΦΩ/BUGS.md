@@ -8,11 +8,7 @@ commit ref.
 
 ## Open
 
-### BUG-13 — Help still describes the removed "Paste series" box (found 2026-11-29)
-help-content.html, "Getting started" tab, "Pasting a series (MdC)" (around line 324): it sends
-users to "the small Paste series box (lower-left, above the toolbar)" and its "Add Glyphs" button.
-That box is gone; codes now go into the 𓂀… dialog. Rewrite the section for the dialog. Found while
-re-filming the 2024 tutorial, whose narration also mentioned the old bottom-left panel.
+_(none open)_
 
 ---
 
@@ -29,6 +25,15 @@ re-run it after editing editor assets, before committing._
 ---
 
 ## Fixed
+
+### BUG-13 — Help still describes the removed "Paste series" box (fixed 2026-11-30)
+help-content.html, "Getting started" tab, "Pasting a series (MdC)" (around line 324): it sends
+users to "the small Paste series box (lower-left, above the toolbar)" and its "Add Glyphs" button.
+That box is gone; codes now go into the 𓂀… dialog. Rewrite the section for the dialog. Found while
+re-filming the 2024 tutorial, whose narration also mentioned the old bottom-left panel.
+Fix: the section is now "Typing or pasting a series (MdC)": open the 𓂀… dialog from the toolbar, type
+or paste into its text box, Enter or **Add** (Shift+Enter for a new line); it points on to the dialog's
+three modes. The list of accepted input (codes, raw signs, sound letters, JSesh codes) was still right.
 
 ### BUG-14 — Bottom toolbar ran under the dictionary panel in windows narrower than ~1400 px (fixed 2026-11-29)
 `#tools` is fixed at the bottom left and was allowed to be `100vw - 40px` wide in one row, so its last

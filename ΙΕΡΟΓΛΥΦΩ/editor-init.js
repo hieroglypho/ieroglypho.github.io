@@ -141,22 +141,34 @@ function initBackgroundImage() {
     const opacityValue = document.getElementById('opacityValue');
 
     if (opacitySlider && opacityValue) {
+        // Photo α fades the tracing photo(s) only; signs have no opacity control.
+        // It works whatever is selected (a locked photo can't be selected, and
+        // that's when you trace), and is greyed out while there is no photo.
         opacitySlider.addEventListener('input', function () {
             const opacity = this.value / 100;
-            // Get all image objects from canvas
-            const images = canvas.getObjects().filter(obj => obj.type === 'image');
-
-            // Update opacity for all background images
-            images.forEach(img => {
-                img.set('opacity', opacity);
-            });
-
-            // Update the display value
+            canvas.getObjects().filter(obj => obj.type === 'image')
+                .forEach(img => img.set('opacity', opacity));
             opacityValue.textContent = `${this.value}%`;
-
-            // Render the canvas to show changes
+            canvasModified = true;
             canvas.requestRenderAll();
         });
+
+        // Keep the slider in step with the canvas: enabled only with a photo,
+        // and showing that photo's real opacity (a workspace load, autosave
+        // restore, photo replace or undo can bring one in at any opacity).
+        const syncOpacitySlider = () => {
+            const photos = canvas.getObjects().filter(obj => obj.type === 'image');
+            const has = photos.length > 0;
+            opacitySlider.disabled = !has;
+            opacitySlider.closest('.slider-group')?.classList.toggle('disabled', !has);
+            opacitySlider.title = has ? 'Photo opacity' : 'Load a photo (BG) to fade it';
+            const pct = has ? Math.round((photos[photos.length - 1].opacity ?? 1) * 100) : 100;
+            opacitySlider.value = pct;
+            opacityValue.textContent = `${pct}%`;
+        };
+        canvas.on('object:added', (e) => { if (e.target?.type === 'image') syncOpacitySlider(); });
+        canvas.on('object:removed', (e) => { if (e.target?.type === 'image') syncOpacitySlider(); });
+        syncOpacitySlider();
     }
     const bgImageInput = document.getElementById('bgImageInput');
 
@@ -325,10 +337,21 @@ function initCanvasContextMenu() {
     // The glyph under the cursor when the menu opened, so "What does this say?"
     // can read the right-clicked sign even when nothing is selected.
     let ctxTarget = null;
+    let ctxPoint = null;
 
     workspace.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         try { ctxTarget = canvas.findTarget(e); } catch (_) { ctxTarget = null; }
+        // Group / Ungroup only show when they would do something.
+        const sel = groupableSelection();
+        const canGroup = sel.length > 1;
+        const canUngroup = sel.some(o => o.groupId);
+        menu.querySelector('[data-action="group"]').hidden = !canGroup;
+        menu.querySelector('[data-action="ungroup"]').hidden = !canUngroup;
+        document.getElementById('ctxGroupHr').hidden = !(canGroup || canUngroup);
+        // Paste here: only with something copied, landing on the right-clicked point.
+        ctxPoint = canvas.getPointer(e);
+        menu.querySelector('[data-action="paste"]').hidden = !canvasClipboard;
         open(e.clientX, e.clientY);
     });
 
@@ -376,6 +399,9 @@ function initCanvasContextMenu() {
                 if (typeof copySelectionAsUnicode === 'function') copySelectionAsUnicode(active.length ? active : null);
                 break;
             }
+            case 'paste':   pasteCanvasClipboard(ctxPoint); break;
+            case 'group':   groupSelection();   break;
+            case 'ungroup': ungroupSelection(); break;
             case 'copy': copyCanvasImage(); break;
             case 'png':  saveToPNG();       break;
             case 'svg':  saveToSVG();       break;
@@ -671,16 +697,36 @@ window.addEventListener('beforeunload', function (e) {
 // onto the canvas with a cascading offset. We deliberately do NOT carry over
 // `id` (every copy is minted a fresh one), `blockId`/`enclosureId` (copies are
 // independent — they don't delete in lockstep with the original three-line
-// block / cartouche), or the lock state. `characterKey` IS preserved so the
+// block / cartouche), or the lock state. `groupId` IS carried, then swapped for
+// a fresh one per group on paste: the copy of a group is a group of its own.
+// `characterKey` IS preserved so the
 // copy keeps its label in the pastedNames ledger and round-trips through
 // save/export.
 let canvasClipboard = null;
 let pasteOffset = 0;
 const PASTE_STEP = 20;   // px each successive paste cascades down-right
+// Paste target: a plain click on empty canvas (not a marquee drag) marks where
+// the next paste lands, centred on that point. Clicking a sign, copying again,
+// or using the point clears it; without one, pastes cascade off the original.
+let pasteAnchor = null;
+let pasteDownAt = null;
+canvas.on('mouse:down', (o) => {
+    const empty = !o.target && !spaceHeld && !canvas.isDrawingMode;
+    pasteDownAt = empty ? canvas.getPointer(o.e) : null;
+    if (!empty) pasteAnchor = null;
+});
+canvas.on('mouse:up', (o) => {
+    const down = pasteDownAt;
+    pasteDownAt = null;
+    if (!down) return;
+    const up = canvas.getPointer(o.e);
+    const moved = Math.hypot(up.x - down.x, up.y - down.y) * (canvas.getZoom() || 1);
+    pasteAnchor = moved <= 4 ? down : null;   // a drag drew a marquee: not a target
+});
 
 // Extra props clone()/toObject() must copy beyond Fabric's defaults. (id and
 // blockId are intentionally absent — they're minted fresh on paste.)
-const CLIPBOARD_PROPS = ['characterKey', 'fontFamily', 'mdcEnclosure', 'mdcBracket', 'mdcBracketSide'];
+const CLIPBOARD_PROPS = ['characterKey', 'fontFamily', 'mdcEnclosure', 'mdcBracket', 'mdcBracketSide', 'groupId'];
 
 // Copy the selection into the buffer. Returns the sign count (0 = nothing
 // copyable) so callers can show their own toast / decide whether to proceed.
@@ -691,6 +737,7 @@ function copyCanvasSelection() {
     active.clone((cloned) => {
         canvasClipboard = cloned;
         pasteOffset = PASTE_STEP;   // first paste lands offset from the original
+        pasteAnchor = null;         // click where it should go after copying
     }, CLIPBOARD_PROPS);
     return n;
 }
@@ -708,12 +755,12 @@ function addPastedNameSpan(obj) {
 }
 
 // Stamp one freshly-cloned object (a single sign, or an activeSelection wrapping
-// several) onto the canvas at `+off` px, wiring up fresh ids, ledger spans, and
-// a single coalesced undo step, then selecting the result. Shared by paste and
-// duplicate.
-function stampClone(clone, off) {
+// several) onto the canvas shifted by (dx, dy) px, wiring up fresh ids, ledger
+// spans, and a single coalesced undo step, then selecting the result. Shared by
+// paste and duplicate.
+function stampClone(clone, dx, dy = dx) {
     canvas.discardActiveObject();
-    clone.set({ left: clone.left + off, top: clone.top + off, evented: true });
+    clone.set({ left: clone.left + dx, top: clone.top + dy, evented: true });
 
     let added = [];
     let selection = clone;
@@ -736,6 +783,18 @@ function stampClone(clone, off) {
         added.push(clone);
     }
 
+    // Copies of a group form a new group (never joining the original's), and a
+    // lone copy of one member isn't grouped with anything.
+    const newGroupIds = new Map();
+    added.forEach((o) => { if (o.groupId) newGroupIds.set(o.groupId, (newGroupIds.get(o.groupId) || 0) + 1); });
+    newGroupIds.forEach((n, old) => newGroupIds.set(old,
+        n > 1 ? `grp_${Date.now()}_${Math.floor(Math.random() * 9999)}` : null));
+    added.forEach((o) => {
+        if (!o.groupId) return;
+        const fresh = newGroupIds.get(o.groupId);
+        if (fresh) o.groupId = fresh; else delete o.groupId;
+    });
+
     // Ledger spans + one coalesced undo step: a single Ctrl+Z removes the whole
     // stamp, and redo restores the names via restoreObject.
     const actions = [];
@@ -753,18 +812,30 @@ function stampClone(clone, off) {
     return added.length;
 }
 
-function pasteCanvasClipboard() {
+// `at` (scene coords): centre the paste there, snapped to the grid like a drag.
+// Defaults to the clicked paste target; none → cascade off the original.
+function pasteCanvasClipboard(at = pasteAnchor) {
     if (!canvasClipboard) return false;
+    pasteAnchor = null;   // one click, one paste; the next cascades from this one
     canvasClipboard.clone((clone) => {
-        stampClone(clone, pasteOffset);
-        pasteOffset += PASTE_STEP;   // cascade repeated pastes off the original
+        if (at) {
+            const c = clone.getCenterPoint();
+            const dx = snapToGrid(clone.left + at.x - c.x) - clone.left;
+            const dy = snapToGrid(clone.top + at.y - c.y) - clone.top;
+            stampClone(clone, dx, dy);
+            canvasClipboard.set({ left: canvasClipboard.left + dx, top: canvasClipboard.top + dy });
+            pasteOffset = PASTE_STEP;
+        } else {
+            stampClone(clone, pasteOffset);
+            pasteOffset += PASTE_STEP;   // cascade repeated pastes off the original
+        }
     }, CLIPBOARD_PROPS);
     return true;
 }
 
-// Cut = copy into the buffer, then delete the selection as ONE undo step
-// (mirrors the Delete/Backspace handler so a cut block sweeps its siblings and
-// a single Ctrl+Z brings it back).
+// Cut = copy into the buffer, then delete the selection as ONE undo step (a
+// single Ctrl+Z brings it back). Unlike Delete it never sweeps linked siblings:
+// it removes exactly what it copied, so the paste gives everything back.
 function cutCanvasSelection() {
     const n = copyCanvasSelection();
     if (!n) return false;
@@ -773,9 +844,9 @@ function cutCanvasSelection() {
     const actions = [];
     if (activeGroup.length) {
         canvas.discardActiveObject();
-        activeGroup.forEach(o => collectDeletion(o, actions));
+        activeGroup.forEach(o => collectDeletion(o, actions, true));
     } else if (activeObject) {
-        collectDeletion(activeObject, actions);
+        collectDeletion(activeObject, actions, true);
     }
     recordBatch(actions);
     canvas.requestRenderAll();
@@ -844,6 +915,14 @@ window.addEventListener('keydown', function (e) {
         const sel = window.getSelection && window.getSelection();
         if (sel && sel.rangeCount) sel.removeAllRanges();   // belt-and-braces vs. drag ghost
         selectAllOnCanvas();
+        return;
+    }
+
+    // Group / ungroup (Ctrl/Cmd+G, Ctrl/Cmd+Shift+G). Outside text fields only;
+    // overrides the browser's "find next".
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g' && !isInTextField) {
+        e.preventDefault();
+        if (e.shiftKey) ungroupSelection(); else groupSelection();
         return;
     }
 
@@ -1008,18 +1087,20 @@ window.addEventListener('keydown', function (e) {
     }
 
     // Delete objects (Delete/Backspace) — coalesce the whole selection (and any
-    // swept block siblings) into ONE undo step so a single Ctrl+Z brings it back.
+    // swept group / enclosure / block siblings) into ONE undo step so a single
+    // Ctrl+Z brings it back. Alt+Delete removes only the selected objects.
     if (!isInTextField && (e.key === 'Delete' || e.key === 'Backspace')) {
         e.preventDefault();
+        const solo = e.altKey;
         const actions = [];
         if (activeGroup.length) {
             // Discard the selection FIRST: inside an ActiveSelection each child's
             // left/top is group-relative, so Fabric must restore absolute coords
             // before we snapshot them — otherwise undo drops them at the top-left.
             canvas.discardActiveObject();
-            activeGroup.forEach(o => collectDeletion(o, actions));
+            activeGroup.forEach(o => collectDeletion(o, actions, solo));
         } else if (activeObject) {
-            collectDeletion(activeObject, actions);
+            collectDeletion(activeObject, actions, solo);
         }
         recordBatch(actions);
         canvas.requestRenderAll();

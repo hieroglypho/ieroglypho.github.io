@@ -1332,6 +1332,10 @@ a.tla-link:focus-visible {
     font-family: monospace;
 }
 
+/* Photo α with no photo on the canvas: greyed out (see initBackgroundImage). */
+.slider-group.disabled { opacity: 0.4; }
+.slider-group.disabled .compact-slider { cursor: not-allowed; }
+
 /* Save As buttons and submenu */
 .workspace-actions {
     display: flex;

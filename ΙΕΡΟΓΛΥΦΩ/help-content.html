@@ -241,7 +241,7 @@
         }
         .tool-grid .icon {
             display: inline-block;
-            min-width: 2.6em;   /* fits the widest label ("BG α", "Page") so text never runs into it */
+            min-width: 2.6em;   /* fits the widest label ("BG", "Page") so text never runs into it */
             margin-right: 4px;
             white-space: nowrap;
             color: var(--accent);
@@ -478,10 +478,12 @@
                 <li><strong>Select:</strong> click a glyph or shape. Drag to move; drag a corner to scale; drag the top handle to rotate.</li>
                 <li><strong>Click the ink, not the box:</strong> selection hit-tests against the sign's actual pixels, so when two glyphs sit close together you grab the one your cursor is <em>on</em> — no more fighting their oversized bounding boxes.</li>
                 <li><strong>Multi-select:</strong> <kbd>Shift</kbd> + click, or marquee-drag an empty area. <kbd>Ctrl</kbd> + <kbd>A</kbd> selects everything on the canvas; <kbd>Esc</kbd> deselects.</li>
-                <li><strong>Copy / paste:</strong> <kbd>Ctrl</kbd> + <kbd>C</kbd> then <kbd>Ctrl</kbd> + <kbd>V</kbd> stamps a copy with a small offset (repeat to cascade); <kbd>Ctrl</kbd> + <kbd>J</kbd> duplicates in place; <kbd>Ctrl</kbd> + <kbd>X</kbd> cuts.</li>
+                <li><strong>Copy / paste:</strong> <kbd>Ctrl</kbd> + <kbd>C</kbd>, click an empty spot on the canvas, then <kbd>Ctrl</kbd> + <kbd>V</kbd>: the copy lands centred on that spot (or right-click a spot → <em>Paste here</em>). Without a click it lands with a small offset from the original (repeat to cascade); <kbd>Ctrl</kbd> + <kbd>J</kbd> duplicates in place; <kbd>Ctrl</kbd> + <kbd>X</kbd> cuts.</li>
                 <li><strong>Fine move:</strong> select, then use arrow keys (hold <kbd>Shift</kbd> for 1px steps).</li>
                 <li><strong>Edit text:</strong> double-click a text object.</li>
-                <li><strong>Pan canvas:</strong> hold the <kbd>Space</kbd> bar and drag (<kbd>Alt</kbd> + drag also works).</li>
+                <li><strong>Group:</strong> select two or more signs and press <kbd>Ctrl</kbd> + <kbd>G</kbd> (or right-click → <em>Group</em>). Dragging, mirroring or deleting any one of them then acts on the whole group, yet each sign can still be selected, resized or recoloured on its own. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> ungroups. A copy of a group pastes as a new group.</li>
+                <li><strong>One sign out of a set:</strong> groups, MdC enclosures (serekh, ḥwt, frame) and three-line blocks move as one. <kbd>Alt</kbd> + drag moves just the sign you grab; <kbd>Alt</kbd> + <kbd>Delete</kbd> removes just the selected sign(s).</li>
+                <li><strong>Pan canvas:</strong> hold the <kbd>Space</kbd> bar and drag.</li>
                 <li><strong>Zoom:</strong> mouse wheel over the canvas.</li>
             </ul>
 
@@ -495,7 +497,11 @@
                     <tr><td class="keys"><kbd>Shift</kbd> + arrow</td><td>Fine move by 1&nbsp;px</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>A</kbd></td><td>Select all objects on the canvas</td></tr>
                     <tr><td class="keys"><kbd>Esc</kbd></td><td>Deselect</td></tr>
-                    <tr><td class="keys"><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Remove selection</td></tr>
+                    <tr><td class="keys"><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Remove selection (with the rest of its group, enclosure or three-line block)</td></tr>
+                    <tr><td class="keys"><kbd>Alt</kbd> + <kbd>Delete</kbd></td><td>Remove only the selected sign(s), leaving the rest of their set</td></tr>
+                    <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>Group the selection (it drags, mirrors and deletes as one)</td></tr>
+                    <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Ungroup</td></tr>
+                    <tr><td class="keys"><kbd>Alt</kbd> + drag</td><td>Move one sign of a group, enclosure or three-line block on its own</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>C</kbd></td><td>Copy selected sign(s)</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>X</kbd></td><td>Cut selected sign(s)</td></tr>
                     <tr><td class="keys"><kbd>Ctrl</kbd> + <kbd>V</kbd></td><td>Paste with a cascading offset</td></tr>
@@ -515,7 +521,7 @@
                     <tr><td class="keys"><kbd>M</kbd></td><td>Copy selection as MdC code (also the <strong>→MdC</strong> toolbar button)</td></tr>
                     <tr><td class="keys"><kbd>U</kbd></td><td>Copy selection as Unicode text with layout (also in the right-click menu)</td></tr>
                     <tr><td class="keys"><kbd>F</kbd></td><td>Fit all content in the window (zoom to show every sign)</td></tr>
-                    <tr><td class="keys"><kbd>Space</kbd> + drag</td><td>Pan canvas (<kbd>Alt</kbd> + drag also works)</td></tr>
+                    <tr><td class="keys"><kbd>Space</kbd> + drag</td><td>Pan canvas</td></tr>
                 </tbody>
             </table>
             <p><em>Alignment keys also operate on multi-selections.</em></p>
@@ -607,7 +613,7 @@
                 <li><strong>Place it:</strong> drag the photo and its corner handles to move and size it, or use <strong>⤢ Fit to view</strong>.</li>
                 <li><strong>Straighten it:</strong> <strong>📐 Straighten…</strong>, then click two points along a line that should be level or upright, such as a register line or the edge of a column. The photo turns so that line lies on the grid, without moving the part you clicked. For fine turns use the slider or <strong>−</strong> / <strong>+</strong> (half a degree); <strong>⟲ 90°</strong> / <strong>⟳ 90°</strong> fix a sideways photo; <strong>↺ 0°</strong> undoes all turning. Ctrl+Z undoes each step.</li>
                 <li><strong>Lock it:</strong> <strong>🔒 Lock</strong> makes the photo ignore the mouse, so you can place, move and drag-select signs on top of it without grabbing the photo. Unlock to move it again.</li>
-                <li><strong>BG α</strong> sets its opacity; <strong>👁 Hide</strong> hides it to check your tracing.</li>
+                <li><strong>Photo α</strong> sets its opacity; <strong>👁 Hide</strong> hides it to check your tracing.</li>
                 <li><strong>Exports:</strong> untick <strong>Include photo…</strong> to save PNG, PDF, SVG and copied images with your signs only. A hidden photo is never exported. Share links never carry the photo; <em>Save workspace</em> files always do.</li>
                 <li><strong>Replace…</strong> loads another photo in the same place, size and angle; <strong>Remove</strong> takes it away (Ctrl+Z brings it back).</li>
             </ul>

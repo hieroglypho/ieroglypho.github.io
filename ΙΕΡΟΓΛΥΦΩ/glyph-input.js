@@ -240,7 +240,8 @@ async function addGlyphsFromDialog() {
 //   blockRow — 'glyphs' | 'translit' | 'translation'
 // Linkage:
 //   - object:moving propagates the delta to all siblings with the same blockId
-//   - collectDeletion sweeps siblings before removing the target
+//   - collectDeletion sweeps siblings before removing the target (unless
+//     solo: Alt+Delete, Cut); Alt+drag moves one row alone
 // Persistence:
 //   - saveWorkspace toJSON include list contains blockId + blockRow so reload
 //     reconstitutes the linkage automatically (Fabric copies through unknowns).
@@ -331,13 +332,15 @@ async function addThreeLineBlock(glyphsRaw, translit, translation, glyphSize) {
     canvas.requestRenderAll();
 }
 
-// A soft link key shared by objects that move / delete together but stay
-// individually selectable and editable (NO fabric grouping): three-line blocks
-// (`blockId`) and MdC enclosures (`enclosureId`). The two namespaces are
-// prefix-distinct, so one generic key cannot cross-match a block with an
-// enclosure.
+// A soft link key shared by objects that move and delete together but stay
+// individually selectable and editable (NO fabric grouping): user groups
+// (`groupId`, Ctrl+G), three-line blocks (`blockId`) and MdC enclosures
+// (`enclosureId`). The namespaces are prefix-distinct, so one generic key cannot cross-match. A user
+// group wins over the other two: grouping a block or enclosure takes it in
+// whole (see groupSelection), and ungrouping just clears groupId, so the old
+// link shows through again with nothing to restore.
 function objLinkKey(obj) {
-    return obj ? (obj.blockId || obj.enclosureId || null) : null;
+    return obj ? (obj.groupId || obj.blockId || obj.enclosureId || null) : null;
 }
 
 function getBlockSiblings(obj) {
@@ -349,7 +352,8 @@ function getBlockSiblings(obj) {
 // Wires drag propagation: moving any row moves all siblings by the same delta.
 // Uses _lastLeft/_lastTop on the dragged object as a per-frame anchor; we reset
 // these on mouse:down so the first frame of the next drag starts from a clean
-// reference point.
+// reference point. Alt+drag moves just the grabbed member (`_soloDrag`), e.g.
+// to nudge one sign inside a serekh or a group without ungrouping it.
 function initBlockLinkage() {
     let suppress = false;
 
@@ -358,12 +362,13 @@ function initBlockLinkage() {
         if (obj && objLinkKey(obj)) {
             obj._lastLeft = obj.left;
             obj._lastTop = obj.top;
+            obj._soloDrag = !!(opt.e && opt.e.altKey);
         }
     });
 
     canvas.on('object:moving', (e) => {
         const obj = e.target;
-        if (!obj || !objLinkKey(obj) || suppress) return;
+        if (!obj || !objLinkKey(obj) || suppress || obj._soloDrag) return;
         if (obj._lastLeft == null) {
             obj._lastLeft = obj.left;
             obj._lastTop = obj.top;

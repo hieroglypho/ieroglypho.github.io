@@ -12,9 +12,10 @@
 // =============================================================================
 // Mouse handlers (drag, marquee, pan, zoom)
 // =============================================================================
-// Pan: hold the space bar (or Alt) and drag. While space is held over the
-// canvas, Fabric neither selects nor moves objects (skipTargetFind) and the
-// cursor is a hand. Space is only taken when the pointer is over the canvas
+// Pan: hold the space bar and drag. (Alt+drag used to pan too; it now moves
+// one member of a group / enclosure / block on its own — see initBlockLinkage.)
+// While space is held over the canvas, Fabric neither selects nor moves
+// objects (skipTargetFind) and the cursor is a hand. Space is only taken when the pointer is over the canvas
 // and no text field has focus, so typing a space and pressing a focused
 // button still work.
 let spaceHeld = false;
@@ -68,8 +69,8 @@ canvas.on('mouse:down', function (options) {
         x: pointer.x,
         y: pointer.y
     };
-    if (spaceHeld || options.e.altKey) {
-        // Start panning (space bar or Alt held)
+    if (spaceHeld) {
+        // Start panning (space bar held)
         isPanning = true;
         lastPosX = options.e.clientX;
         lastPosY = options.e.clientY;
@@ -190,7 +191,7 @@ function fitCanvasToContent() {
 // =============================================================================
 // Fabric 5's optional gesture module isn't in the CDN build, so we drive the
 // viewport straight off native touch events, reusing the same maths as the
-// wheel-zoom and Alt-drag-pan above. We act ONLY on two-finger touches; a single
+// wheel-zoom and space-drag-pan above. We act ONLY on two-finger touches; a single
 // finger is left untouched so Fabric's own tap-to-select and one-finger drag
 // keep working. Listeners sit on the wrapper in the CAPTURE phase and
 // stopPropagation on a two-finger event, so Fabric's handlers (bound to the
@@ -315,16 +316,32 @@ canvas.on('mouse:dblclick', function (options) {
 canvas.on('object:moving', function (options) {
     const obj = options.target;
     if (obj && initialMoveState === null) {
-        if (obj.type !== 'activeSelection') {
+        // By the first 'moving' event the object has already taken its first
+        // step, so its start position comes from the drag transform (reading
+        // obj.left here made undo stop one step short of where the drag began).
+        const orig = (options.transform && options.transform.original) || obj;
+        const linked = obj.type !== 'activeSelection' && !obj._soloDrag
+            && typeof getBlockSiblings === 'function' ? getBlockSiblings(obj) : [];
+        if (linked.length) {
+            // Dragging one member of a group / enclosure / block moves them all
+            // (initBlockLinkage), so undo must put them all back. The siblings
+            // haven't moved yet (this handler runs before the linkage's).
+            const snap = (o, l, t) => ({ id: o.id, left: l, top: t, scaleX: o.scaleX,
+                scaleY: o.scaleY, angle: o.angle, flipX: o.flipX, flipY: o.flipY });
+            initialMoveState = { type: 'snapshot', objects: [
+                snap(obj, orig.left, orig.top),
+                ...linked.map(s => snap(s, s.left, s.top)) ] };
+        } else if (obj.type !== 'activeSelection') {
             initialMoveState = {
                 type: 'single',
                 id: obj.id,
-                state: obj.toJSON(['left', 'top', 'angle', 'scaleX', 'scaleY'])
+                state: { ...obj.toJSON(['left', 'top', 'angle', 'scaleX', 'scaleY']),
+                         left: orig.left, top: orig.top }
             };
         } else {
             // For groups, store the relative positions of objects
-            const groupLeft = obj.left;
-            const groupTop = obj.top;
+            const groupLeft = orig.left;
+            const groupTop = orig.top;
 
             initialMoveState = {
                 type: 'group',
@@ -518,6 +535,19 @@ function revertAction(action) {
             restoreObject(action.object, action.id);
             return { type: 'add', id: action.id, object: action.object };
 
+        case 'link': {
+            // Group / ungroup: `changes` holds each object's groupId to put back.
+            // The inverse holds the values it had just before.
+            const inverse = [];
+            action.changes.forEach(c => {
+                const o = canvas.getObjects().find(x => x.id === c.id);
+                if (!o) return;
+                inverse.push({ id: c.id, groupId: o.groupId || null });
+                if (c.groupId) o.groupId = c.groupId; else delete o.groupId;
+            });
+            return { type: 'link', changes: inverse };
+        }
+
         case 'modify': {
             if (!['rotation', 'scaling', 'moving'].includes(action.actionType)) return null;
             // Capture where the objects are NOW (before we move them) so the
@@ -698,23 +728,23 @@ function groupUndo(fn) {
     }
 }
 
-// Remove an object (sweeping any three-line block siblings) and append the
-// resulting 'delete' sub-actions to `actions`. Does NOT touch the undo stack —
-// the caller coalesces everything into one step via recordBatch, so a
-// multi-select delete (or a swept block) undoes in a single Ctrl+Z.
-function collectDeletion(obj, actions) {
+// Remove an object and append the resulting 'delete' sub-actions to `actions`.
+// Does NOT touch the undo stack — the caller coalesces everything into one step
+// via recordBatch, so a multi-select delete (or a swept set) undoes in a single
+// Ctrl+Z. A member of a soft-linked set (group, enclosure, three-line block)
+// takes its siblings with it, unless `solo`: Alt+Delete, and Cut (which must
+// remove only what it copied), delete just the object itself.
+function collectDeletion(obj, actions, solo = false) {
     if (!obj || obj._pageGuide) return;   // never delete the page guide
-    // Soft-linked set (three-line block OR MdC enclosure): deleting any member
-    // deletes its siblings too. Guard against re-entry so the sweep doesn't loop
-    // forever when called per-sibling.
-    if ((obj.blockId || obj.enclosureId) && !obj._blockSweeping) {
+    if (actions.some(a => a.id === obj.id)) return;   // already swept in
+    if (!solo) {
         const siblings = getBlockSiblings(obj);
         if (siblings.length) {
-            obj._blockSweeping = true;
-            siblings.forEach(s => {
-                s._blockSweeping = true;
-                collectDeletion(s, actions);
-            });
+            // Record this object first so the siblings' recursion skips it.
+            actions.push({ type: 'delete', id: obj.id, object: obj.toObject(UNDO_PROPS) });
+            removeCharacterFromCanvas(obj);
+            siblings.forEach(s => collectDeletion(s, actions, true));
+            return;
         }
     }
 
@@ -730,6 +760,57 @@ function storeAndRemoveCharacter(obj) {
     const actions = [];
     collectDeletion(obj, actions);
     recordBatch(actions);
+}
+
+// =============================================================================
+// Group / Ungroup (Ctrl+G / Ctrl+Shift+G, right-click menu)
+// =============================================================================
+// A group is a soft link (a shared groupId, see objLinkKey), not a fabric.Group:
+// the signs drag, mirror and delete as one, but each stays selectable and
+// editable on its own (Alt+drag moves just one, Alt+Delete removes just the
+// selection).
+
+function groupableSelection() {
+    return canvas.getActiveObjects().filter(o => !o._pageGuide && o.selectable !== false);
+}
+
+function selectObjects(objs) {
+    canvas.discardActiveObject();
+    if (objs.length) canvas.setActiveObject(objs.length === 1
+        ? objs[0] : new fabric.ActiveSelection(objs, { canvas }));
+    canvas.requestRenderAll();
+}
+
+function groupSelection() {
+    const picked = groupableSelection();
+    // Take in every member of anything already linked (a block, an enclosure,
+    // an earlier group): grouping half a serekh would otherwise split it, since
+    // the grouped half would answer to groupId and the rest to enclosureId.
+    const set = new Set(picked);
+    picked.forEach(o => getBlockSiblings(o).forEach(s => set.add(s)));
+    const objs = [...set];
+    if (objs.length < 2) { showCanvasToast('Select two or more signs to group'); return false; }
+    const groupId = `grp_${Date.now()}_${Math.floor(Math.random() * 9999)}`;
+    const changes = objs.map(o => ({ id: o.id, groupId: o.groupId || null }));
+    objs.forEach(o => { o.groupId = groupId; });
+    pushUndo({ type: 'link', changes });
+    canvasModified = true;
+    selectObjects(objs);
+    showCanvasToast(`Grouped ${objs.length} objects`);
+    return true;
+}
+
+function ungroupSelection() {
+    const ids = new Set(groupableSelection().map(o => o.groupId).filter(Boolean));
+    if (!ids.size) { showCanvasToast('Nothing grouped in the selection'); return false; }
+    const objs = canvas.getObjects().filter(o => ids.has(o.groupId));
+    const changes = objs.map(o => ({ id: o.id, groupId: o.groupId }));
+    objs.forEach(o => { delete o.groupId; });
+    pushUndo({ type: 'link', changes });
+    canvasModified = true;
+    selectObjects(objs);
+    showCanvasToast(ids.size > 1 ? `Ungrouped ${ids.size} groups` : 'Ungrouped');
+    return true;
 }
 // =============================================================================
 // Mirror + alignment
@@ -763,12 +844,13 @@ function mirrorTextObject() {
         canvas.discardActiveObject();
         initialSelection.forEach(normalizeFlip);
 
-        // Expand to whole soft-linked enclosures so mirroring any member — even
-        // just the frame — mirrors the unit. Three-line blocks are left alone
-        // (flipping Latin transliteration would be wrong).
+        // Expand to whole soft-linked enclosures and user groups so mirroring
+        // any member — even just the frame — mirrors the unit. Three-line block
+        // rows are never pulled in (flipping Latin transliteration would be
+        // wrong), even when their block sits inside a group.
         const set = new Set(initialSelection);
         initialSelection.forEach(o => {
-            if (o.enclosureId) getBlockSiblings(o).forEach(s => set.add(s));
+            if (o.enclosureId || o.groupId) getBlockSiblings(o).forEach(s => { if (!s.blockId) set.add(s); });
         });
         const objects = [...set];
 

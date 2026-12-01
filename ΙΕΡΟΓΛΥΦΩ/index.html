@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=c2c964ff">
+    <link rel="stylesheet" href="main.css?v=90b16ffa">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -239,13 +239,13 @@
                     <button data-photo="replace" title="Load another photo in the same place, size and angle">Replace…</button>
                     <button data-photo="remove" title="Remove the photo (undo brings it back)">Remove</button>
                 </div>
-                <p class="photo-tip">Place and size the photo, straighten it, then lock it and trace. Opacity: the BG α slider. Share links never include the photo.</p>
+                <p class="photo-tip">Place and size the photo, straighten it, then lock it and trace. Opacity: the Photo α slider. Share links never include the photo.</p>
             </div>
         </div>
         <!-- Background Controls -->
         <div class="slider-controls">
             <div class="slider-group">
-                <label class="slider-label" title="Background Opacity" for="bgOpacity">BG α:</label>
+                <label class="slider-label" title="Photo opacity" for="bgOpacity">Photo α:</label>
                 <input type="range" id="bgOpacity" min="0" max="100" value="100" class="compact-slider">
                 <span class="slider-value" id="opacityValue">100%</span>
             </div>
@@ -275,9 +275,13 @@
 
     <!-- Right-click context menu for the canvas. Hidden until shown via JS. -->
     <div id="canvasCtxMenu" class="canvas-ctx-menu hidden">
+        <button data-action="paste" title="Paste the copied signs centred on this spot. Or click an empty spot and press Ctrl+V." hidden>📋 Paste here</button>
         <button data-action="identify">𓂀 What does this say?</button>
         <button data-action="inspect">𓏞 Inspect / Convert</button>
         <button data-action="resize">𓂁 Set size…</button>
+        <hr class="ctx-divider" id="ctxGroupHr" hidden>
+        <button data-action="group" title="Keep the selected signs together: they drag and mirror as one (Alt+drag moves one alone). Shortcut: Ctrl+G" hidden>🔗 Group</button>
+        <button data-action="ungroup" title="Let the signs of the selected group(s) move separately again. Shortcut: Ctrl+Shift+G" hidden>✂️ Ungroup</button>
         <button data-action="unicode" title="Copy the selection (or the whole canvas) as Unicode text that keeps the stacking (shortcut: u)">𓏛 Copy as Unicode (with layout)</button>
         <!-- Authoring only: revealed by dict-author.js when served from localhost. -->
         <button data-action="dict-add" id="ctxDictAdd" hidden>💾 Save to dictionary</button>
@@ -292,7 +296,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=0a935aee" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=04055c43" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- About overlay (reuses the .help-overlay backdrop; body-level) -->
@@ -508,17 +512,17 @@
              links. See share-worker/README.md. -->
         <script>window.SHARE_API = 'https://hieroglyphica-share.linguaaegypta.workers.dev';</script>
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
-        <script defer src="editor-core.js?v=c1209e34"></script>
-        <script defer src="canvas-interactions.js?v=a1be1648"></script>
+        <script defer src="editor-core.js?v=36d96d62"></script>
+        <script defer src="canvas-interactions.js?v=4c4d524c"></script>
         <script defer src="workspace.js?v=085cb022"></script>
         <script defer src="export.js?v=80cc5ffe"></script>
         <script defer src="pdf-export.js?v=cdba4d68"></script>
         <script defer src="drawing-tools.js?v=ede3ab2f"></script>
-        <script defer src="glyph-input.js?v=f70117f5"></script>
+        <script defer src="glyph-input.js?v=93dbed7d"></script>
         <script defer src="photo-trace.js?v=2d26e813"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
-        <script defer src="editor-init.js?v=da058251"></script>
+        <script defer src="editor-init.js?v=93280274"></script>
         <script defer src="gardiner-bar.js?v=f2fcc64f"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>
         <script defer src="word-finder.js?v=042fa74c"></script>

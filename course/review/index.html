@@ -57,7 +57,7 @@
     <h2>Today's session</h2>
     <p class="lead">Look at the front, say the sound and meaning out loud, then flip. Be honest with yourself: cards you find hard come back sooner.</p>
     <div id="empty" class="callout tip" hidden>
-        <b>Your deck is empty.</b> Cards join it when you open a class, starting with <a href="../class-01/">Class 1</a>. Each class adds the signs and words it teaches.
+        <b>Your deck is empty.</b> A class’s cards join it once you finish that class’s flashcard deck, starting with <a href="../class-01/">Class 1</a>. Each class adds the signs and words it teaches.
     </div>
     <div id="act-review"></div>
     <p class="cite" style="white-space:normal">New cards come in 20 at a time, so a long break never leaves you with a mountain. <span id="deck-where">Your deck is saved in this browser only.</span></p>
@@ -90,7 +90,7 @@
 <script>
 (function () {
 const H = HQ, el = H.el;
-const reg = H.store.get('hq-srs-cards', {});
+const reg = H.metCards();   // cards of the classes whose own deck is finished
 const ids = Object.keys(reg);
 const byClass = new Map();          // class-NN -> [card]
 for (const id of ids) {
@@ -101,7 +101,7 @@ for (const id of ids) {
 const LIST = H.classes();
 const known = LIST.filter(c => byClass.has(c.id));
 
-// The deck: every registered card (the class decks' carryOver, without a class of its own).
+// The deck: every card met so far (the class decks' carryOver, without a class of its own).
 if (!ids.length) document.getElementById('empty').hidden = false;
 else H.flashcards(document.getElementById('act-review'), [], { id: 'review', classId: 'review', carryOver: true,
     tag: 'Drill', tagClass: 'drill', title: `Review deck · ${known.length === 1 ? 'Class ' + known[0].no : known.length + ' classes'}` });

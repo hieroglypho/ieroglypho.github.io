@@ -393,8 +393,7 @@ function classStatus(c) {
 }
 /* Review cards due now across every class met so far (same rule as the decks). */
 function dueCount() {
-    const reg = store.get('hq-srs-cards', {});
-    return srsDue(Object.keys(reg).map(id => ({ id }))).length;
+    return srsDue(Object.keys(metCards()).map(id => ({ id }))).length;
 }
 
 /* ------------------------------------------------------ progress sync -- *
@@ -1084,6 +1083,22 @@ function srsDue(allCards, newCap = NEW_PER_SESSION) {
     const { reviews, fresh } = srsSplit(allCards);
     return reviews.concat(fresh.slice(0, newCap));
 }
+/* The shared pile (course home, review page, a later class's carryOver): the cards of the
+ * registry (hq-srs-cards) whose class's own deck the learner has finished at least once
+ * ('cards' in hq-progress-<class>). Opening a class page registers its cards, so a page only
+ * looked at must not hand its cards out; until its deck is finished a class's cards live in that
+ * deck only. A grade alone is not enough: until 2026-12-03 the shared decks mixed in cards of
+ * classes only opened, so learners graded cards they had never been taught (those grades stay
+ * and come back as reviews in their own class). Returns {id: card} like the registry.          */
+function metCards() {
+    const reg = store.get('hq-srs-cards', {}), deckDone = {};
+    const out = {};
+    for (const [id, c] of Object.entries(reg)) {
+        if (!(c.cls in deckDone)) deckDone[c.cls] = store.get('hq-progress-' + c.cls, []).includes('cards');
+        if (deckDone[c.cls]) out[id] = c;
+    }
+    return out;
+}
 function flashcards(host, cards, opts) {
     const body = card(host, opts);
     // remember this class's cards for the course home
@@ -1095,8 +1110,7 @@ function flashcards(host, cards, opts) {
     const own = new Set(cards.map(c => c.id));
     let earlier = [], all = cards, atLobby = false;
     const collect = () => {
-        const r = store.get('hq-srs-cards', {});
-        earlier = opts.carryOver ? Object.entries(r).filter(([id, c]) => !own.has(id) && c.cls !== opts.classId).map(([id, c]) => ({ id, ...c })) : [];
+        earlier = opts.carryOver ? Object.entries(metCards()).filter(([id, c]) => !own.has(id) && c.cls !== opts.classId).map(([id, c]) => ({ id, ...c })) : [];
         all = cards.concat(earlier);
     };
     onSynced(() => { if (atLobby) lobby(); });   // cards and schedule from another device
@@ -1112,6 +1126,11 @@ function flashcards(host, cards, opts) {
             earlier.length ? el('span', { html: `incl. <b>${earlier.length}</b> from earlier classes` }) : null));
         if (waiting) body.append(el('p', { class: 'how' }, `New cards come in ${NEW_PER_SESSION} at a time. ${waiting} more wait${waiting > 1 ? '' : 's'} for your next session${waiting > NEW_PER_SESSION ? 's' : ''}.`));
         body.append(el('div', { class: 'row-btns' }, el('button', { class: 'btn', disabled: !due.length, onclick: () => session(due) }, due.length ? `▶ Review ${due.length} card${due.length > 1 ? 's' : ''}` : 'All caught up — come back tomorrow')));
+        // Every card of this class already graded and none due (e.g. met through the shared deck
+        // before 2026-12-03): there is no session to finish, so count the deck as done, or the
+        // class could never reach 100% and its cards never join the shared pile (metCards).
+        // Deferred: a class page builds its activities before initClass() names the class.
+        if (!due.length && cards.length && cards.every(c => srs[c.id])) setTimeout(() => done(opts.id));
     }
     function session(queue) {
         atLobby = false;
@@ -2213,7 +2232,7 @@ document.querySelectorAll('[data-early-access]').forEach(n => {
 
 /* --------------------------------------------------------------- API -- */
 window.HQ = { store, render, hg, glyph, glyphs, allen, normTr, normKey, trMatches, initClass, initPage, done,
-    classes, classStatus, dueCount, courseUrl, syncing, memberSignedIn, openSearch, searchEnabled, PREVIEW, MEMBERS_OPEN, CAT,
+    classes, classStatus, dueCount, metCards, courseUrl, syncing, memberSignedIn, openSearch, searchEnabled, PREVIEW, MEMBERS_OPEN, CAT,
     quiz, classify, sprint, direction, order, decipher, rebus, flashcards, mission,
     nameCartouche, match, transcribe, spell, worked, compose, spot, soundParts, srsDue, EDITOR_URL, el, track, community, whatsNew, sayTr, ttsScript, ttsKey, egyptianWords, alphabet, ALPHABET };
 })();

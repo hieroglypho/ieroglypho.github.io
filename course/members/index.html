@@ -103,12 +103,18 @@
 
 <section class="step" id="signin">
     <h2>Already a member?</h2>
-    <p>On a new device, or after clearing your browser, enter the email address you paid with. We'll send you a link that signs you in on this device.</p>
+    <p>On a new device, or after clearing your browser, enter the email address you paid with. We'll send you a link and a code that sign you in on this device.</p>
     <form id="signin-form" class="email-row">
         <input type="email" name="email" required autocomplete="email" placeholder="you@example.com" aria-label="Email address">
         <button class="btn" type="submit">Email me a link</button>
     </form>
     <div id="signin-msg"></div>
+    <form id="code-form" class="email-row" hidden>
+        <label for="code-input" style="flex-basis:100%">Got the email? Type the 6-digit code here (handy if the link opened inside your mail app):</label>
+        <input id="code-input" name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123 456" style="flex:0 1 9em;min-width:0;padding:10px 12px;font:inherit;letter-spacing:2px;border:1px solid var(--line);border-radius:8px">
+        <button class="btn" type="submit">Sign in</button>
+    </form>
+    <div id="code-msg"></div>
     <p class="lead">Once you're signed in, your progress, review deck and scroll come with you: what you did on your other devices shows up here too.</p>
     <p class="lead">A problem with a purchase? Write to us with the contact form at the bottom of the <a href="/TOS.html">Terms &amp; Privacy</a> page.</p>
 </section>
@@ -220,12 +226,45 @@ $('signin-form').addEventListener('submit', async (e) => {
     try {
         const r = await fetch('../api/signin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
         const d = await r.json().catch(() => ({}));
-        msg = d.ok ? `If <b>${HQ.el('span', {}, email).innerHTML}</b> bought the course, a sign-in link is on its way. It works for one hour. Check your spam folder if it doesn’t arrive in a few minutes.`
+        msg = d.ok ? `If <b>${HQ.el('span', {}, email).innerHTML}</b> bought the course, a sign-in link and code are on their way. They work for one hour. Check your spam folder if the email doesn’t arrive in a few minutes.`
             : d.error === 'email' ? 'That doesn’t look like an email address.'
             : 'Sign-in by email isn’t available right now. Please write to us with the contact form on the Terms page.';
         $('signin-msg').replaceChildren(HQ.el('div', { class: 'feedback show ' + (d.ok ? 'ok' : 'no'), html: msg }));
+        if (d.ok) codeBox(true);
     } catch (_) {
         $('signin-msg').replaceChildren(HQ.el('div', { class: 'feedback show no' }, 'Couldn’t reach the server. Check your connection and try again.'));
+    }
+    btn.disabled = false;
+});
+
+// Sign-in code: the email's code works only in this browser (the Worker set a cookie when it was
+// asked for). The box comes back if the phone reloads this tab while the reader is in the mail app.
+function codeBox(asked) {
+    try { if (asked) sessionStorage.setItem('hq-signin-asked', String(Date.now())); } catch (_) { /* ignore */ }
+    $('code-form').hidden = false;
+    if (asked) $('code-input').focus({ preventScroll: true });
+}
+try { if (Date.now() - Number(sessionStorage.getItem('hq-signin-asked') || 0) < 3600e3 && !$('signin').hidden) codeBox(false); } catch (_) { /* ignore */ }
+$('code-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button');
+    const say = (text, good) => $('code-msg').replaceChildren(HQ.el('div', { class: 'feedback show ' + (good ? 'ok' : 'no') }, text));
+    btn.disabled = true;
+    try {
+        const r = await fetch('../api/signin-code', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: $('code-input').value }) });
+        const d = await r.json().catch(() => ({}));
+        if (d.ok) {
+            try { sessionStorage.removeItem('hq-signin-asked'); } catch (_) { /* ignore */ }
+            say('Signed in. Opening the course…', true);
+            location.href = '../?signedin=1';
+            return;
+        }
+        say(d.error === 'code' && d.left > 0 ? `That code isn’t right. ${d.left} ${d.left > 1 ? 'tries' : 'try'} left.`
+            : d.error === 'code' && d.left === undefined ? 'The code has 6 digits.'
+            : 'That code no longer works here. A code works only in the browser where you asked for the email, for one hour, and for 5 tries. Ask for a new email above.');
+    } catch (_) {
+        say('Couldn’t reach the server. Check your connection and try again.');
     }
     btn.disabled = false;
 });

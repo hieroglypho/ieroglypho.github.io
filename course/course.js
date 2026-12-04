@@ -413,6 +413,21 @@ function dueCount() {
 const SYNC_URL = '/course/api/progress', SYNC_FLAG = 'hq-sync';
 const syncDirty = new Set(), syncHooks = [];
 let syncTimer = null, syncBusy = false, syncAgain = false, syncedOnce = false, pageTouched = false;
+/* Opened from the emailed sign-in link (/course/?signedin=1): this device may have no progress
+ * yet, so the page must not offer "Start Class 1" from its empty copy. It waits for the first
+ * sync, then reloads once, without the ?signedin=1, showing the merged progress: always, even
+ * if the learner has already touched the page (a touch used to cancel the reload). */
+const JUST_SIGNED_IN = location.protocol !== 'file:' && /[?&]signedin=1\b/.test(location.search);
+let signInDone = false;
+function afterSignIn() {
+    if (!JUST_SIGNED_IN || signInDone) return;
+    signInDone = true;
+    try {
+        const q = location.search.replace(/[?&]signedin=1\b/, '').replace(/^&/, '?');
+        history.replaceState(history.state, '', location.pathname + q + location.hash);
+    } catch (_) { /* ignore */ }
+    location.reload();
+}
 const flag = { get() { try { return localStorage.getItem(SYNC_FLAG) === '1'; } catch (_) { return false; } },
     set(on) { try { on ? localStorage.setItem(SYNC_FLAG, '1') : localStorage.removeItem(SYNC_FLAG); } catch (_) { /* ignore */ } } };
 const membersClassPage = () => { const cls = CLASS_ID || PAGE_CLASS; return !!cls && Number(cls.slice(6)) > CAT.FREE; };
@@ -476,6 +491,7 @@ async function syncNow(keepalive = false) {
         if (keys) keys.forEach(k => syncDirty.add(k));   // try these again next time
     } finally {
         syncBusy = false;
+        if (!keys) afterSignIn();   // the first, whole-copy sync is over (or failed): show its result
         if (syncAgain) { syncAgain = false; syncLater(); }
     }
 }
@@ -496,8 +512,9 @@ function applySynced(data) {
 }
 function syncStart(reloadOnSync) {
     if (!syncOn()) return;
+    if (JUST_SIGNED_IN) setTimeout(afterSignIn, 10000);   // a hung request must not leave the page waiting
     if (reloadOnSync) onSynced(() => {
-        if (pageTouched) return;
+        if (pageTouched || JUST_SIGNED_IN) return;   // just signed in: afterSignIn reloads
         // at most one reload a minute per tab, whatever happens
         try { if (Date.now() - Number(sessionStorage.getItem('hq-sync-reload') || 0) < 60000) return; sessionStorage.setItem('hq-sync-reload', String(Date.now())); } catch (_) { return; }
         location.reload();
@@ -2232,7 +2249,7 @@ document.querySelectorAll('[data-early-access]').forEach(n => {
 
 /* --------------------------------------------------------------- API -- */
 window.HQ = { store, render, hg, glyph, glyphs, allen, normTr, normKey, trMatches, initClass, initPage, done,
-    classes, classStatus, dueCount, metCards, courseUrl, syncing, memberSignedIn, openSearch, searchEnabled, PREVIEW, MEMBERS_OPEN, CAT,
+    classes, classStatus, dueCount, metCards, courseUrl, syncing, JUST_SIGNED_IN, memberSignedIn, openSearch, searchEnabled, PREVIEW, MEMBERS_OPEN, CAT,
     quiz, classify, sprint, direction, order, decipher, rebus, flashcards, mission,
     nameCartouche, match, transcribe, spell, worked, compose, spot, soundParts, srsDue, EDITOR_URL, el, track, community, whatsNew, sayTr, ttsScript, ttsKey, egyptianWords, alphabet, ALPHABET };
 })();

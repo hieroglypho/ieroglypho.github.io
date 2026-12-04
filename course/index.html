@@ -198,7 +198,12 @@ const next = LIST.find(c => c.open && (!c.total || c.done < c.total));
 const started = LIST.some(c => c.total);
 const review = document.getElementById('review-text');
 if (review) review.textContent = due ? `${due} card${due > 1 ? 's' : ''} due now (about ${Math.max(1, Math.round(due * 0.25))} min).` : started ? 'Nothing due right now: nice.' : 'Your cards collect here as you go through the classes.';
-if (started) {
+if (H.JUST_SIGNED_IN) {
+    // Opened from the emailed sign-in link: this device's copy may be empty or old. The page reloads
+    // with the progress from the other devices in a moment (course.js afterSignIn).
+    document.getElementById('today-text').textContent = 'Signed in. Fetching your progress from your other devices…';
+    document.getElementById('today-btn').style.display = 'none';
+} else if (started) {
     const parts = [];
     if (due) parts.push(`<b>${due}</b> review card${due > 1 ? 's' : ''} due (about ${Math.max(1, Math.round(due * 0.25))} min)`);
     else parts.push('No review cards due: nice.');

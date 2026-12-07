@@ -1219,9 +1219,10 @@ function portfolioAdd(title, url) {
 // A hand-in must be a ΙΕΡΟΓΛΥΦΩ share link: the editor's own long link (#c=) on our
 // sites, or a short /s/ link from the share Worker. Returns the parsed URL, or null.
 const SHARE_HOSTS = ['www.hieroglyphica.org', 'hieroglyphica.org', 'ieroglypho.github.io'];
-// The share Worker's address: must match window.SHARE_API in the site's
-// ΙΕΡΟΓΛΥΦΩ/index.html. If the Worker moves, add the new host here (keep the old one
-// while its links still resolve) — see the site's share-worker/README.md, "Moving".
+// Short links: since 2026-12-06 the share Worker answers on www.hieroglyphica.org/s/
+// (window.SHARE_API in the site's ΙΕΡΟΓΛΥΦΩ/index.html), already in SHARE_HOSTS.
+// The old workers.dev host stays for links made before then — see the site's
+// share-worker/README.md.
 const SHORT_HOSTS = ['hieroglyphica-share.linguaaegypta.workers.dev', ...SHARE_HOSTS];
 function shareLinkURL(v) {
     let u;

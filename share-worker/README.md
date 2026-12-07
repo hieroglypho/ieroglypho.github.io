@@ -49,6 +49,19 @@ Add a route so links read `hieroglyphica.org/s/Ab3kQ` instead of `*.workers.dev`
    `hieroglyphica.org/` for the POST (or keep POSTing to the workers.dev origin).
 3. Set `window.SHARE_API = 'https://hieroglyphica.org'`.
 
+## Moving the Worker (new account or address)
+
+Every short link ever handed out lives in this Worker's KV store under its
+current address, so a move is a checklist, not a redeploy:
+
+1. Copy all KV entries to the new namespace (or keep the old Worker running).
+2. Keep the old address answering `/s/:id` (redirect or proxy) so old links work.
+3. Update `window.SHARE_API` in `ΙΕΡΟΓΛΥΦΩ/index.html`.
+4. Update `SHORT_HOSTS` in the courseware's `course/course.js` (the course's
+   hand-in box accepts short links only from listed hosts; links on our own
+   domains, e.g. `www.hieroglyphica.org/s/…`, are accepted already), then
+   deploy the free classes and the members' build.
+
 ## Notes
 
 - The Worker only accepts URLs that start with the live editor origins and

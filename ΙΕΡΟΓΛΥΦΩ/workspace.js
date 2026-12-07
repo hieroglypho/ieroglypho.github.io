@@ -544,6 +544,42 @@ async function shareWorkspace() {
     }
 }
 
+// A share link is written by whoever made it, and the editor's own links never
+// carry images (buildShareLink drops them). A crafted one could still hold an image
+// or pattern pointing at another site, and opening it would make the visitor's
+// browser fetch that file (revealing their IP to that server). So, for share links
+// only, remove anything with a `src`/`source` that is not a data: URL or on this
+// site: from object lists, and as a property (backgroundImage, overlayImage,
+// clipPath, a pattern fill/stroke, the old workspace.backgroundImage).
+function stripOutsideImages(data) {
+    const outside = v => {
+        if (!v || typeof v !== 'object') return false;
+        for (const k of ['src', 'source']) {
+            if (typeof v[k] !== 'string') continue;
+            if (/^data:/i.test(v[k])) continue;
+            try { if (new URL(v[k], location.href).origin === location.origin) continue; } catch (_) {}
+            return true;
+        }
+        return false;
+    };
+    let removed = 0;
+    const walk = node => {
+        if (Array.isArray(node)) {
+            for (let i = node.length - 1; i >= 0; i--) {
+                if (outside(node[i])) { node.splice(i, 1); removed++; } else walk(node[i]);
+            }
+        } else if (node && typeof node === 'object') {
+            for (const k of Object.keys(node)) {
+                if (outside(node[k])) { delete node[k]; removed++; } else walk(node[k]);
+            }
+        }
+    };
+    if (outside(data)) return {};
+    walk(data);
+    if (removed) console.warn(`Share link: left out ${removed} outside image(s)`);
+    return data;
+}
+
 // On load: if the URL carries a #c=… composition, open it (and strip the hash so
 // a later reload falls back to normal autosave behaviour). Returns true if it
 // handled a link, so the caller can skip the autosave-restore banner.
@@ -552,7 +588,7 @@ function loadFromShareLink() {
     if (!m) return false;
     unpackString(decodeURIComponent(m[1]))
         .then(json => {
-            applyWorkspace(JSON.parse(json));     // a freshly opened share is clean until edited
+            applyWorkspace(stripOutsideImages(JSON.parse(json)));   // a freshly opened share is clean until edited
             history.replaceState(null, '', location.pathname);
             showToast('Opened a shared composition — edit away.');
         })

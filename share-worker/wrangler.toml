@@ -2,12 +2,19 @@ name = "hieroglyphica-share"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
 
+# Served on our own domain, so short links survive any future account move:
+#   POST https://www.hieroglyphica.org/s/      → {id, url}
+#   GET  https://www.hieroglyphica.org/s/<id>  → 302 to the composition
+# Account: mazzon@ (same as the course Worker and the hieroglyphica.org zone).
+routes = [{ pattern = "www.hieroglyphica.org/s/*", zone_name = "hieroglyphica.org" }]
+workers_dev = false
+
 # KV namespace that stores  id → long composition URL.
 # Create it once with:  wrangler kv namespace create LINKS
 # then paste the printed id below.
 [[kv_namespaces]]
 binding = "LINKS"
-id = "f806e5284331403f97ff3904bee6f084"
+id = "10678aa0a02c4a78aff3f719e03c478d"
 
 # Rate limit for NEW short links, per visitor IP (repeat shares of the same
 # composition are free: they reuse the existing link). period must be 10 or 60.

@@ -1,58 +1,45 @@
 # ΙΕΡΟΓΛΥΦΩ share shortener (Cloudflare Worker)
 
 Turns the editor's long `…/#c=<packed>` share URLs into short, permanent ones
-like `https://hieroglyphica-share.<you>.workers.dev/s/Ab3kQ`.
+like `https://www.hieroglyphica.org/s/Ab3kQ12`.
 
-- `POST /` `{ "url": "https://…/#c=…" }` → `{ "id", "url" }`
+- `POST /s/` `{ "url": "https://…/#c=…" }` → `{ "id", "url" }`
 - `GET /s/:id` → **302 redirect** to the stored long URL (the editor opens it
   exactly like a pasted `#c=` link, so no editor loading code changes)
 
 Storage is a KV namespace (`LINKS`); entries never expire.
 
-## One-time deploy
+## Where it lives
 
-You need a (free) Cloudflare account and the Wrangler CLI:
+- **Account:** mazzon@'s Cloudflare account (same as the course Worker and the
+  `hieroglyphica.org` zone), since 2026-12-06.
+- **Address:** route `www.hieroglyphica.org/s/*` (see `wrangler.toml`);
+  `workers_dev = false`. The site has nothing of its own under `/s/`.
+- **Editor:** `window.SHARE_API = 'https://www.hieroglyphica.org/s'` in
+  `ΙΕΡΟΓΛΥΦΩ/index.html`. Leave it empty and the editor falls back to the long
+  in-URL link — nothing breaks.
+
+**Old links:** before 2026-12-06 the Worker ran in another account as
+`hieroglyphica-share.linguaaegypta.workers.dev` (KV `f806e528…`). That account
+can't be reached any more, so its links were not copied; the old Worker keeps
+answering them for as long as that account exists. The course still accepts
+that host (`SHORT_HOSTS` in courseware `course/course.js`).
+
+## Deploy
 
 ```bash
-npm install -g wrangler        # or: npx wrangler ...
 cd share-worker
-wrangler login                 # opens a browser to authorise
-
-# 1) create the KV store, then paste the printed id into wrangler.toml
-wrangler kv namespace create LINKS
-
-# 2) deploy
-wrangler deploy
+npx wrangler whoami            # must show mazzon@'s account
+npx wrangler deploy --dry-run
+npx wrangler deploy
 ```
-
-`wrangler deploy` prints your Worker URL, e.g.
-`https://hieroglyphica-share.<you>.workers.dev`.
-
-## Point the editor at it
-
-In `ΙΕΡΟΓΛΥΦΩ/index.html`, set the global before the editor scripts load:
-
-```html
-<script>window.SHARE_API = 'https://hieroglyphica-share.<you>.workers.dev';</script>
-```
-
-(There's a commented placeholder there already.) Leave it unset/empty and the
-editor simply falls back to the long in-URL link — nothing breaks.
-
-## Optional: serve short links from your own domain
-
-Add a route so links read `hieroglyphica.org/s/Ab3kQ` instead of `*.workers.dev`:
-
-1. In the Cloudflare dashboard, add `hieroglyphica.org` as a zone (or use an
-   existing one).
-2. Add a Worker route: `hieroglyphica.org/s/*` → this Worker, and also
-   `hieroglyphica.org/` for the POST (or keep POSTing to the workers.dev origin).
-3. Set `window.SHARE_API = 'https://hieroglyphica.org'`.
 
 ## Moving the Worker (new account or address)
 
 Every short link ever handed out lives in this Worker's KV store under its
-current address, so a move is a checklist, not a redeploy:
+current address, so a move is a checklist, not a redeploy. Since links are on
+our own domain, a move to another account only needs step 1 (copy the KV
+entries, e.g. `wrangler kv bulk get/put`) and the route re-created there:
 
 1. Copy all KV entries to the new namespace (or keep the old Worker running).
 2. Keep the old address answering `/s/:id` (redirect or proxy) so old links work.

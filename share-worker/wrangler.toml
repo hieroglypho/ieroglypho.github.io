@@ -8,3 +8,11 @@ compatibility_date = "2024-11-01"
 [[kv_namespaces]]
 binding = "LINKS"
 id = "f806e5284331403f97ff3904bee6f084"
+
+# Rate limit for NEW short links, per visitor IP (repeat shares of the same
+# composition are free: they reuse the existing link). period must be 10 or 60.
+# Counting is per Cloudflare location and approximate, which is fine here.
+[[ratelimits]]
+name = "SHARE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }

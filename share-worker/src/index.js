@@ -11,6 +11,15 @@
  * the browser follows /s/:id straight to the `#c=` URL it already understands.
  *
  * Storage is a KV namespace bound as `LINKS`. Entries are permanent.
+ *
+ * Dedup: a new link's id comes from a SHA-256 of the long URL, so sharing the same
+ * composition again returns the same short link and writes nothing. Ids made before
+ * this (7 random characters) keep working; hash ids are 8 characters, and if one is
+ * ever taken by a different URL the next slice of the same hash is tried.
+ *
+ * Rate limit: only a request that would write a NEW entry counts, per visitor IP,
+ * via the `SHARE_LIMIT` binding (wrangler.toml). Over the limit → 429, and the
+ * editor falls back to the full #c= link, so the user still gets a working link.
  */
 
 const ALLOWED_ORIGINS = [
@@ -29,11 +38,19 @@ const SITE_PREFIXES = [
 const MAX_LEN = 96 * 1024;            // generous ceiling; rejects abuse blobs
 const ID_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-function newId(n = 7) {
-    const bytes = crypto.getRandomValues(new Uint8Array(n));
+const HASH_ID_LEN = 8;
+
+// Candidate ids for a URL: consecutive 8-character slices of its SHA-256 in base 62.
+// Always the same list for the same URL, so a repeat share finds its existing entry.
+async function hashIds(target) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(target)));
+    let n = 0n;
+    for (const b of digest) n = (n << 8n) | BigInt(b);
     let s = '';
-    for (const b of bytes) s += ID_ALPHABET[b % ID_ALPHABET.length];
-    return s;
+    while (n > 0n) { s += ID_ALPHABET[Number(n % 62n)]; n /= 62n; }
+    const ids = [];
+    for (let i = 0; i + HASH_ID_LEN <= s.length; i += HASH_ID_LEN) ids.push(s.slice(i, i + HASH_ID_LEN));
+    return ids;                                   // 5 candidates
 }
 
 function corsHeaders(origin) {
@@ -74,11 +91,29 @@ export default {
             }
             if (target.length > MAX_LEN) return json({ error: 'too large' }, 413, origin);
 
-            let id = newId();
-            for (let i = 0; i < 5 && (await env.LINKS.get(id)) !== null; i++) id = newId();
-            await env.LINKS.put(id, target);          // permanent (no expiration)
+            for (const id of await hashIds(target)) {
+                const have = await env.LINKS.get(id);
+                if (have === target) return json({ id, url: url.origin + '/s/' + id }, 200, origin);
+                if (have !== null) continue;          // taken by another URL (practically never)
 
-            return json({ id, url: url.origin + '/s/' + id }, 200, origin);
+                // A new entry: count it against this visitor's limit before writing.
+                if (env.SHARE_LIMIT) {
+                    const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+                    const { success } = await env.SHARE_LIMIT.limit({ key: ip });
+                    if (!success) {
+                        const r = json({ error: 'too many new links, try again in a minute' }, 429, origin);
+                        r.headers.set('Retry-After', '60');
+                        return r;
+                    }
+                }
+                try {
+                    await env.LINKS.put(id, target);  // permanent (no expiration)
+                } catch {
+                    return json({ error: 'store busy' }, 503, origin);   // editor falls back to the long link
+                }
+                return json({ id, url: url.origin + '/s/' + id }, 200, origin);
+            }
+            return json({ error: 'no free id' }, 503, origin);
         }
 
         // Resolve a short link → redirect to the stored composition URL.

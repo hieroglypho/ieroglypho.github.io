@@ -54,5 +54,11 @@ Add a route so links read `hieroglyphica.org/s/Ab3kQ` instead of `*.workers.dev`
 - The Worker only accepts URLs that start with the live editor origins and
   contain `#c=` (see `ALLOWED_ORIGINS` / `SITE_PREFIXES` in `src/index.js`), and
   caps size at 96 KB — keep those lists in sync with where the editor is hosted.
-- Free tier limits (100k reads/day, 1k writes/day, 1 GB) are far beyond this
-  use; entries are tiny.
+- **Dedup:** a new link's id is taken from a SHA-256 of the long URL (8
+  characters), so sharing the same composition again returns the same short
+  link and writes nothing. Old 7-character random ids keep working.
+- **Rate limit:** at most 20 *new* links per minute per visitor IP (the
+  `SHARE_LIMIT` binding in `wrangler.toml`; repeats don't count). Over the limit
+  the Worker answers 429 and the editor quietly uses the full `#c=` link.
+- Free tier KV limits: 100k reads/day, 1k writes/day, 1 GB. Each new link is one
+  write; a repeat share is reads only.

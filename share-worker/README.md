@@ -60,5 +60,9 @@ Add a route so links read `hieroglyphica.org/s/Ab3kQ` instead of `*.workers.dev`
 - **Rate limit:** at most 20 *new* links per minute per visitor IP (the
   `SHARE_LIMIT` binding in `wrangler.toml`; repeats don't count). Over the limit
   the Worker answers 429 and the editor quietly uses the full `#c=` link.
+- **Daily cap:** at most `DAILY_NEW_PER_IP` (50) new links per visitor IP per
+  UTC day, counted by the `DailyCap` Durable Object (one tiny instance per IP,
+  deleted by an alarm after midnight). Over it → 429, same fallback. If the
+  counter can't be reached the Worker answers 503 rather than write unchecked.
 - Free tier KV limits: 100k reads/day, 1k writes/day, 1 GB. Each new link is one
   write; a repeat share is reads only.

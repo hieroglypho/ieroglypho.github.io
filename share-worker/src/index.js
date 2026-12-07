@@ -17,10 +17,38 @@
  * this (7 random characters) keep working; hash ids are 8 characters, and if one is
  * ever taken by a different URL the next slice of the same hash is tried.
  *
- * Rate limit: only a request that would write a NEW entry counts, per visitor IP,
- * via the `SHARE_LIMIT` binding (wrangler.toml). Over the limit → 429, and the
- * editor falls back to the full #c= link, so the user still gets a working link.
+ * Limits: only a request that would write a NEW entry counts, per visitor IP:
+ *   - per minute: the `SHARE_LIMIT` rate-limit binding (wrangler.toml);
+ *   - per UTC day: `DAILY_NEW_PER_IP` (wrangler.toml [vars]), counted in a small
+ *     Durable Object per IP (`DailyCap` below) that wipes itself after the day.
+ * Over either limit → 429, and the editor falls back to the full #c= link, so the
+ * user still gets a working link. If the day counter can't be reached the Worker
+ * refuses too (503): the KV write allowance is what these limits protect.
  */
+
+import { DurableObject } from 'cloudflare:workers';
+
+const utcDay = () => new Date().toISOString().slice(0, 10);
+
+// One instance per visitor IP (named by the IP). Stores only { day, n }; an alarm at
+// the next UTC midnight deletes it, so idle IPs leave nothing behind.
+export class DailyCap extends DurableObject {
+    // Count one new link if today's total is under `limit`. Returns true if allowed.
+    async take(limit) {
+        const day = utcDay();
+        let rec = await this.ctx.storage.get('rec');
+        if (!rec || rec.day !== day) rec = { day, n: 0 };
+        if (rec.n >= limit) return false;
+        rec.n++;
+        await this.ctx.storage.put('rec', rec);
+        if (rec.n === 1) {
+            const midnight = new Date(day + 'T00:00:00Z').getTime() + 86400000;
+            await this.ctx.storage.setAlarm(midnight + 60000);
+        }
+        return true;
+    }
+    async alarm() { await this.ctx.storage.deleteAll(); }
+}
 
 const ALLOWED_ORIGINS = [
     'https://www.hieroglyphica.org',
@@ -96,15 +124,25 @@ export default {
                 if (have === target) return json({ id, url: url.origin + '/s/' + id }, 200, origin);
                 if (have !== null) continue;          // taken by another URL (practically never)
 
-                // A new entry: count it against this visitor's limit before writing.
+                // A new entry: count it against this visitor's limits before writing.
+                const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
                 if (env.SHARE_LIMIT) {
-                    const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
                     const { success } = await env.SHARE_LIMIT.limit({ key: ip });
                     if (!success) {
                         const r = json({ error: 'too many new links, try again in a minute' }, 429, origin);
                         r.headers.set('Retry-After', '60');
                         return r;
                     }
+                }
+                if (env.DAILY_CAP) {
+                    const limit = parseInt(env.DAILY_NEW_PER_IP, 10) || 50;
+                    let ok;
+                    try {
+                        ok = await env.DAILY_CAP.get(env.DAILY_CAP.idFromName(ip)).take(limit);
+                    } catch {
+                        return json({ error: 'limit check unavailable' }, 503, origin);
+                    }
+                    if (!ok) return json({ error: 'daily limit for new links reached' }, 429, origin);
                 }
                 try {
                     await env.LINKS.put(id, target);  // permanent (no expiration)

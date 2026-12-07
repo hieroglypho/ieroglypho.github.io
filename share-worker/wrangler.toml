@@ -16,3 +16,16 @@ id = "f806e5284331403f97ff3904bee6f084"
 name = "SHARE_LIMIT"
 namespace_id = "1001"
 simple = { limit = 20, period = 60 }
+
+# Daily cap on NEW short links per visitor IP (UTC day), counted by the DailyCap
+# Durable Object (SQLite-backed: available on the Workers Free plan).
+[vars]
+DAILY_NEW_PER_IP = "50"
+
+[[durable_objects.bindings]]
+name = "DAILY_CAP"
+class_name = "DailyCap"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCap"]

@@ -223,7 +223,7 @@ const list = H.store.get('hq-portfolio', []);
 const ul = document.getElementById('scroll');
 if (!list.length) ul.append(el('li', {}, 'Nothing yet. Your first piece is Mission 1 in Class 1.'));
 list.forEach(p => ul.append(el('li', {},
-    el('span', {}, '📜'), el('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.title),
+    el('span', {}, '📜'), /^https?:\/\//i.test(p.url) ? el('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.title) : el('span', {}, p.title),
     el('span', { class: 'cite' }, new Date(p.at).toLocaleDateString()))));
 
 H.initPage('home', { searchHost: document.getElementById('search-host'), reloadOnSync: true });

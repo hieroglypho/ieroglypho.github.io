@@ -1216,6 +1216,22 @@ function portfolioAdd(title, url) {
     list.unshift({ title, url, at: Date.now() });
     store.set('hq-portfolio', list.slice(0, 100));
 }
+// A hand-in must be a ΙΕΡΟΓΛΥΦΩ share link: the editor's own long link (#c=) on our
+// sites, or a short /s/ link from the share Worker. Returns the parsed URL, or null.
+const SHARE_HOSTS = ['www.hieroglyphica.org', 'hieroglyphica.org', 'ieroglypho.github.io'];
+// The share Worker's address: must match window.SHARE_API in the site's
+// ΙΕΡΟΓΛΥΦΩ/index.html. If the Worker moves, add the new host here (keep the old one
+// while its links still resolve) — see the site's share-worker/README.md, "Moving".
+const SHORT_HOSTS = ['hieroglyphica-share.linguaaegypta.workers.dev', ...SHARE_HOSTS];
+function shareLinkURL(v) {
+    let u;
+    try { u = new URL(v); } catch (_) { return null; }
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && u.hostname === location.hostname;
+    if (u.protocol !== 'https:' && !(local && u.protocol === 'http:')) return null;
+    if ((SHARE_HOSTS.includes(u.hostname) || local) && /^#c=./.test(u.hash)) return u;
+    if ((SHORT_HOSTS.includes(u.hostname) || local) && /^\/s\/[0-9A-Za-z]+$/.test(u.pathname) && !u.search && !u.hash) return u;
+    return null;
+}
 function mission(host, cfg, opts) {
     const body = card(host, { ...opts, tag: opts.tag || 'Editor mission', tagClass: 'editor' });
     if (cfg.mdc) body.append(editorStrip(cfg.mdc));
@@ -1225,11 +1241,15 @@ function mission(host, cfg, opts) {
     const msg = el('div');
     body.append(el('p', { html: '<b>Hand it in:</b> in the editor, open the <b>≡</b> menu → <b>🔗 Copy share link</b>, then paste it here. It is saved in <a href="../#portfolio">your scroll</a>' + (syncing() ? ', on every device where you are signed in.' : ' (this browser only).') }),
         el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, inp, el('button', { class: 'btn', onclick: () => {
-            const v = inp.value.trim();
-            if (!/^https?:\/\/\S+(#c=|\/s\/)\S+/.test(v)) { msg.replaceChildren(feedback(false, 'That doesn’t look like a ΙΕΡΟΓΛΥΦΩ share link (it should contain <code>#c=</code> or <code>/s/</code>).')); return; }
+            const u = shareLinkURL(inp.value.trim());
+            if (!u) { msg.replaceChildren(feedback(false, 'That doesn’t look like a ΙΕΡΟΓΛΥΦΩ share link. In the editor, use <b>≡</b> → <b>🔗 Copy share link</b> and paste exactly what it copies.')); return; }
+            const v = u.href;
             portfolioAdd(opts.title, v);
             done(opts.id);
-            msg.replaceChildren(feedback(true, `Saved to your scroll. ${cfg.after || ''} <a href="${v}" target="_blank" rel="noopener">Open it</a>`));
+            // The link is the learner's paste: add it as an element, never as HTML.
+            const fb = feedback(true, `Saved to your scroll. ${cfg.after || ''} `);
+            fb.append(el('a', { href: v, target: '_blank', rel: 'noopener' }, 'Open it'));
+            msg.replaceChildren(fb);
             inp.value = '';
         } }, 'Save')), msg);
     if (cfg.checks) {

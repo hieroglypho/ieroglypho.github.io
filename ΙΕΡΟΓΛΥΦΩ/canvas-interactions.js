@@ -1006,15 +1006,22 @@ function alignObjects(direction = 'horizontal') {
         const rowRight = r => Math.max(...r.map(i => i.ext.right));
         const target = Math.max(...rows.map(rowRight));
         rows.forEach(r => { const d = target - rowRight(r); r.forEach(i => moveX(i, d)); });
-    } else if (direction === 'top') {
-        const target = Math.min(...items.map(i => i.ext.top));
-        items.forEach(i => moveY(i, target - i.ext.top));
-    } else if (direction === 'bottom') {
-        const target = Math.max(...items.map(i => i.ext.bottom));
-        items.forEach(i => moveY(i, target - i.ext.bottom));
-    } else { // 'horizontal' — align on a common vertical centre (visible ink)
-        const target = items.reduce((s, i) => s + (i.ext.top + i.ext.bottom) / 2, 0) / items.length;
-        items.forEach(i => moveY(i, target - (i.ext.top + i.ext.bottom) / 2));
+    } else {
+        // T / B / H move quadrats, not single signs: signs stacked one above
+        // the other (D21:N35) keep their stack, and the quadrat's top, bottom
+        // or middle is what lines up. A quadrat = signs of one line whose ink
+        // overlaps side to side.
+        const units = [];
+        clusterRows(items, i => i.ext).forEach(row =>
+            units.push(...clusterRows(row, i => ({ top: i.ext.left, bottom: i.ext.right }))));
+        const top = u => Math.min(...u.map(i => i.ext.top));
+        const bottom = u => Math.max(...u.map(i => i.ext.bottom));
+        const mid = u => (top(u) + bottom(u)) / 2;
+        const edge = direction === 'top' ? top : direction === 'bottom' ? bottom : mid;
+        const target = direction === 'top' ? Math.min(...units.map(top))
+            : direction === 'bottom' ? Math.max(...units.map(bottom))
+            : units.reduce((s, u) => s + mid(u), 0) / units.length;   // 'horizontal': common middle
+        units.forEach(u => { const d = target - edge(u); u.forEach(i => moveY(i, d)); });
     }
 
     recordBatch(undoActions);

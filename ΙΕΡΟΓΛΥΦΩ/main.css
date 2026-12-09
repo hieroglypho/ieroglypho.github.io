@@ -1791,6 +1791,89 @@ time {
 }
 .canvas-ctx-menu button:hover { background: #2f2f2f; color: #fff; }
 .canvas-ctx-menu .ctx-divider { border: 0; border-top: 1px solid #444; margin: 4px 0; }
+/* Shortcut key shown at the right of a menu row. */
+.canvas-ctx-menu button { display: flex; align-items: center; gap: 18px; }
+.canvas-ctx-menu .ctx-key {
+    margin-left: auto;
+    color: #8f8f8f;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.canvas-ctx-menu button:hover .ctx-key { color: #c9a227; }
+.canvas-ctx-menu button:disabled { color: #666; cursor: default; background: transparent; }
+.canvas-ctx-menu button:disabled .ctx-key { color: #555; }
+/* Arrange submenu: beside its row, on hover or after a click/tap. */
+.ctx-sub { position: relative; display: flex; flex-direction: column; }
+.ctx-sub .ctx-submenu {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: -5px;
+    min-width: 230px;
+}
+.ctx-sub:hover > .ctx-submenu,
+.ctx-sub.open > .ctx-submenu { display: flex; }
+.ctx-sub.flip .ctx-submenu { left: auto; right: 100%; }
+.ctx-sub:hover > .ctx-sub-open,
+.ctx-sub.open > .ctx-sub-open { background: #2f2f2f; color: #fff; }
+
+/* Shortcut card (? key): four groups side by side, a glance not a manual. */
+.shortcut-card {
+    position: relative;
+    width: min(940px, 94vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 22px 26px 16px;
+    background: #1a1a1a;
+    color: #e8e8e8;
+    border: 1px solid #3a3a3a;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.shortcut-card h2 { margin: 0 0 14px; font-size: 19px; font-weight: 600; }
+.shortcut-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 14px 40px;
+}
+.shortcut-groups h3 {
+    margin: 4px 0 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #c9a227;
+}
+.shortcut-groups dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 5px 12px;
+    margin: 0;
+    font-size: 13px;
+}
+.shortcut-groups dt { text-align: right; white-space: nowrap; color: #aaa; }
+.shortcut-groups dd { margin: 0; }
+.shortcut-groups kbd,
+.canvas-ctx-menu kbd {
+    display: inline-block;
+    min-width: 1.1em;
+    padding: 1px 5px;
+    border: 1px solid #555;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: #262626;
+    color: #f0f0f0;
+    font: 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    text-align: center;
+}
+.shortcut-foot { margin: 14px 0 0; font-size: 12px; color: #999; }
+
+/* Shapes button: its menu opens upwards like the file menu. */
+.shapes-wrap { position: relative; display: inline-flex; }
+#tools .shapes-wrap .save-menu { min-width: 180px; }
+#tools .shapes-wrap .save-menu button { justify-content: flex-start; }
+#tools .shapes-wrap .save-menu button::before { width: 1.6em; }
 
 /* Brief confirmation toast for clipboard copy etc. */
 #canvasToast {

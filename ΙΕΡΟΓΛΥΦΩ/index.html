@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=9be936e8">
+    <link rel="stylesheet" href="main.css?v=211e5e7f">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -197,17 +197,24 @@
         </div>
         <div class="tool-group">
             <button onclick="addCartouche()" title="Add a Cartouche">Cartouche</button>
-            <button onclick="addLine()" title="Add a Line">──</button>
-            <button onclick="addArrow()" title="Add an Arrow">→</button>
-            <button onclick="addCustomRect()" title="Add a Rectangle">▭</button>
-            <button onclick="addCircle()" title="Add a Circle">◯</button>
-            <button onclick="addPencilLine()" title="Add a Freehand Line">✎</button>
-            <button onclick="addSquareBracket()" title="Add a bracket pair [ ] (drag each to enclose text)">[ ]</button>
+            <!-- Shapes: one button, the tools in a menu above it (initShapesMenu). -->
+            <div class="shapes-wrap">
+                <button id="shapesBtn" title="Lines, arrows, frames, freehand, brackets" aria-haspopup="true" aria-expanded="false">◯ Shapes ▴</button>
+                <div id="shapesMenu" class="save-menu hidden" role="menu">
+                    <button data-icon="──" onclick="addLine()">Line</button>
+                    <button data-icon="→" onclick="addArrow()">Arrow</button>
+                    <button data-icon="▭" onclick="addCustomRect()">Rectangle</button>
+                    <button data-icon="◯" onclick="addCircle()">Circle</button>
+                    <button data-icon="✎" onclick="addPencilLine()">Freehand line</button>
+                    <button data-icon="[ ]" onclick="addSquareBracket()" title="Drag each bracket to enclose text">Bracket pair [ ]</button>
+                </div>
+            </div>
             <button onclick="addSpeechBubble()" title="Add a Speech Bubble">💬</button>
             <button id="pageGuideBtn" onclick="cyclePageGuide()" title="Page guide (US-Letter): hidden — click for portrait">Page</button>
 
             <input type="file" id="bgImageInput" accept="image/*" class="hidden-input">
             <button title="Enter text" onclick="openKeyboard()">⌨</button>
+            <button id="shortcutsBtn" title="Keyboard shortcuts (?)" onclick="toggleShortcutCard()">?</button>
             <button id="glyphWidgetBtn" title="Add hieroglyphs (text run, individual signs, or three-line block)" onclick="openGlyphTextDialog()">𓂀…</button>
             <button title="Copy the selected signs as Manuel de Codage (MdC) code (shortcut: m)" onclick="exportSelectionToMdC()">→MdC</button>
             <button id="bgBtn" onclick="onBgButton(event)"
@@ -275,14 +282,29 @@
 
     <!-- Right-click context menu for the canvas. Hidden until shown via JS. -->
     <div id="canvasCtxMenu" class="canvas-ctx-menu hidden">
-        <button data-action="paste" title="Paste the copied signs centred on this spot. (Ctrl+V: a faded copy follows the mouse; click to place it.)" hidden>📋 Paste here</button>
+        <button data-action="paste" title="Paste the copied signs centred on this spot. (Ctrl+V: a faded copy follows the mouse; click to place it.)" hidden>📋 Paste here<span class="ctx-key">Ctrl+V</span></button>
         <button data-action="identify">𓂀 What does this say?</button>
         <button data-action="inspect">𓏞 Inspect / Convert</button>
         <button data-action="resize">𓂁 Set size…</button>
-        <hr class="ctx-divider" id="ctxGroupHr" hidden>
-        <button data-action="group" title="Keep the selected signs together: they drag and mirror as one (Alt+drag moves one alone). Shortcut: Ctrl+G" hidden>🔗 Group</button>
-        <button data-action="ungroup" title="Let the signs of the selected group(s) move separately again. Shortcut: Ctrl+Shift+G" hidden>✂️ Ungroup</button>
-        <button data-action="unicode" title="Copy the selection (or the whole canvas) as Unicode text that keeps the stacking (shortcut: u)">𓏛 Copy as Unicode (with layout)</button>
+        <div class="ctx-sub" id="ctxArrange">
+            <button class="ctx-sub-open" type="button">⇔ Arrange<span class="ctx-key">▸</span></button>
+            <div class="canvas-ctx-menu ctx-submenu">
+                <button data-action="align-top">Align tops<span class="ctx-key">T</span></button>
+                <button data-action="align-horizontal">Align middles<span class="ctx-key">H</span></button>
+                <button data-action="align-bottom">Align bottoms<span class="ctx-key">B</span></button>
+                <button data-action="align-left">Align lefts, line by line<span class="ctx-key">L</span></button>
+                <button data-action="align-right">Align rights, line by line<span class="ctx-key">Shift+L</span></button>
+                <button data-action="center">Centre lines<span class="ctx-key">C</span></button>
+                <button data-action="distribute">Distribute evenly<span class="ctx-key">Ctrl+D</span></button>
+                <hr class="ctx-divider">
+                <button data-action="mirror">Mirror<span class="ctx-key">R</span></button>
+                <button data-action="group" title="Keep the selected signs together: they drag and mirror as one (Alt+drag moves one alone)">🔗 Group<span class="ctx-key">Ctrl+G</span></button>
+                <button data-action="ungroup" title="Let the signs of the selected group(s) move separately again">✂️ Ungroup<span class="ctx-key">Ctrl+Shift+G</span></button>
+                <hr class="ctx-divider">
+                <button data-action="shortcuts">All shortcuts…<span class="ctx-key">?</span></button>
+            </div>
+        </div>
+        <button data-action="unicode" title="Copy the selection (or the whole canvas) as Unicode text that keeps the stacking">𓏛 Copy as Unicode (with layout)<span class="ctx-key">U</span></button>
         <!-- Authoring only: revealed by dict-author.js when served from localhost. -->
         <button data-action="dict-add" id="ctxDictAdd" hidden>💾 Save to dictionary</button>
         <hr class="ctx-divider" id="ctxDictAddHr" hidden>
@@ -296,7 +318,17 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=940d985c" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=d16b11ef" class="help-content-frame" id="helpContent"></iframe>
+    </div>
+
+    <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
+    <div class="help-overlay" id="shortcutsOverlay">
+        <div class="shortcut-card" role="dialog" aria-label="Keyboard shortcuts">
+            <button class="about-close" id="shortcutsCloseBtn" title="Close (Esc)" aria-label="Close">×</button>
+            <h2>Keyboard shortcuts</h2>
+            <div class="shortcut-groups" id="shortcutGroups"></div>
+            <p class="shortcut-foot">Letter keys act on the selection. Right-click → <strong>Arrange</strong> has the same tools. More in Help.</p>
+        </div>
     </div>
 
     <!-- About overlay (reuses the .help-overlay backdrop; body-level) -->
@@ -522,7 +554,8 @@
         <script defer src="photo-trace.js?v=60666049"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
-        <script defer src="editor-init.js?v=63871926"></script>
+        <script defer src="shortcuts.js?v=c04d1dcd"></script>
+        <script defer src="editor-init.js?v=a4826858"></script>
         <script defer src="gardiner-bar.js?v=f2fcc64f"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>
         <script defer src="word-finder.js?v=042fa74c"></script>

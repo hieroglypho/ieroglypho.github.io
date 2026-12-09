@@ -30,6 +30,50 @@ document.getElementById('helpOverlay').addEventListener('click', function (e) {
     }
 });
 
+// Shapes button: the six drawing tools in one menu above the toolbar. A
+// choice adds the shape and closes the menu; a click elsewhere or Esc closes it.
+(function initShapesMenu() {
+    const btn = document.getElementById('shapesBtn');
+    const menu = document.getElementById('shapesMenu');
+    if (!btn || !menu) return;
+    const set = (open) => { menu.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); set(menu.classList.contains('hidden')); });
+    menu.addEventListener('click', (e) => { if (e.target.closest('button')) set(false); });
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== btn) set(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+})();
+
+// Shortcut card: ? key, the ? toolbar button, or right-click → Arrange →
+// All shortcuts. Built once from EDITOR_SHORTCUTS (shortcuts.js), the same
+// list as the Help table. Closes on Esc, ?, the × or a click outside.
+function toggleShortcutCard(show) {
+    const overlay = document.getElementById('shortcutsOverlay');
+    if (!overlay) return;
+    const box = document.getElementById('shortcutGroups');
+    if (box && !box.childElementCount && typeof EDITOR_SHORTCUTS !== 'undefined') {
+        box.innerHTML = EDITOR_SHORTCUTS.map(g =>
+            `<section><h3>${g.group}</h3><dl>` +
+            g.items.map(it => `<dt>${shortcutHTML(it)}</dt><dd>${it.short}</dd>`).join('') +
+            '</dl></section>').join('');
+    }
+    const open = show === undefined ? overlay.style.display !== 'flex' : show;
+    overlay.style.display = open ? 'flex' : 'none';
+}
+(function initShortcutCard() {
+    const overlay = document.getElementById('shortcutsOverlay');
+    if (!overlay) return;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) toggleShortcutCard(false); });
+    document.getElementById('shortcutsCloseBtn').addEventListener('click', () => toggleShortcutCard(false));
+    // Esc closes only the card: it must not also deselect on the canvas
+    // (the editor's keydown handler listens on window, after document).
+    document.addEventListener('keydown', (e) => {
+        if (overlay.style.display === 'flex' && e.key === 'Escape') {
+            e.stopPropagation();
+            toggleShortcutCard(false);
+        }
+    });
+})();
+
 // About modal — opened from the file menu (see initMainMenu). Mirrors the help
 // overlay: show as flex, close on backdrop click or the × button.
 function openAbout() {
@@ -342,13 +386,16 @@ function initCanvasContextMenu() {
     workspace.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         try { ctxTarget = canvas.findTarget(e); } catch (_) { ctxTarget = null; }
-        // Group / Ungroup only show when they would do something.
+        // Arrange: items that would do nothing for this selection are greyed.
         const sel = groupableSelection();
-        const canGroup = sel.length > 1;
-        const canUngroup = sel.some(o => o.groupId);
-        menu.querySelector('[data-action="group"]').hidden = !canGroup;
-        menu.querySelector('[data-action="ungroup"]').hidden = !canUngroup;
-        document.getElementById('ctxGroupHr').hidden = !(canGroup || canUngroup);
+        const n = canvas.getActiveObjects().length;
+        const enable = (action, on) => { const b = menu.querySelector(`[data-action="${action}"]`); if (b) b.disabled = !on; };
+        ['align-top', 'align-horizontal', 'align-bottom', 'align-left', 'align-right', 'center']
+            .forEach(a => enable(a, n > 1));
+        enable('distribute', n > 2);
+        enable('mirror', n > 0);
+        enable('group', sel.length > 1);
+        enable('ungroup', sel.some(o => o.groupId));
         // Paste here: only with something copied, landing on the right-clicked point.
         ctxPoint = canvas.getPointer(e);
         menu.querySelector('[data-action="paste"]').hidden = !canvasClipboard;
@@ -400,6 +447,15 @@ function initCanvasContextMenu() {
                 break;
             }
             case 'paste':   pasteCanvasClipboard(ctxPoint); break;
+            case 'align-top':        alignObjects('top');        break;
+            case 'align-horizontal': alignObjects('horizontal'); break;
+            case 'align-bottom':     alignObjects('bottom');     break;
+            case 'align-left':       alignObjects('left');       break;
+            case 'align-right':      alignObjects('right');      break;
+            case 'center':     centerObjectsHorizontally(); break;
+            case 'distribute': distributeObjects(); break;
+            case 'mirror':     mirrorTextObject(canvas.getActiveObject()); break;
+            case 'shortcuts':  toggleShortcutCard(true); break;
             case 'group':   groupSelection();   break;
             case 'ungroup': ungroupSelection(); break;
             case 'copy': copyCanvasImage(); break;
@@ -409,6 +465,31 @@ function initCanvasContextMenu() {
             case 'pdftext': saveToPDFText(); break;
         }
     });
+
+    // Arrange submenu: opens on hover (CSS) or a click on its row (touch,
+    // keyboard); opens to the left, or higher up, when the window ends.
+    const sub = document.getElementById('ctxArrange');
+    if (sub) {
+        const panel = sub.querySelector('.ctx-submenu');
+        const place = () => {
+            sub.classList.remove('flip');
+            panel.style.top = '';
+            const row = sub.getBoundingClientRect();
+            const w = panel.offsetWidth, h = panel.offsetHeight;
+            if (row.right + w > window.innerWidth - 4) sub.classList.add('flip');
+            const over = row.top + h - (window.innerHeight - 4);
+            if (over > 0) panel.style.top = `${-Math.min(over, row.top - 4)}px`;
+        };
+        sub.addEventListener('mouseenter', place);
+        sub.querySelector('.ctx-sub-open').addEventListener('click', (e) => {
+            e.stopPropagation();
+            sub.classList.toggle('open');
+            place();
+        });
+        menu.addEventListener('contextmenu', (e) => e.preventDefault());
+        new MutationObserver(() => { if (menu.classList.contains('hidden')) sub.classList.remove('open'); })
+            .observe(menu, { attributes: true, attributeFilter: ['class'] });
+    }
 
     // Dismiss on outside click, scroll, resize, or Escape.
     document.addEventListener('click', (e) => {
@@ -1278,6 +1359,13 @@ window.addEventListener('keydown', function (e) {
         }
         recordBatch(actions);
         canvas.requestRenderAll();
+        return;
+    }
+
+    // ? : the shortcut card.
+    if (e.key === '?' && !isInTextField && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        toggleShortcutCard();
         return;
     }
 

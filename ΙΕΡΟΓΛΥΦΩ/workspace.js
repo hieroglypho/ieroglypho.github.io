@@ -21,10 +21,22 @@ function serializeWorkspace() {
     // travel with each object; the same list the undo snapshots use.
     const CUSTOM_PROPS = UNDO_PROPS;
 
+    // Inside a selection an object's left/top are relative to the selection,
+    // so a file saved with signs selected reopened them near the top-left
+    // corner. Write canvas coords, as Fabric's own canvas.toJSON does.
+    const objectToCanvasJSON = (obj) => {
+        const saved = canvas._realizeGroupTransformOnObject(obj);
+        try {
+            return obj.toJSON(CUSTOM_PROPS);
+        } finally {
+            canvas._unwindGroupTransformOnObject(obj, saved);
+        }
+    };
+
     return {
         canvas: {
             ...canvas.toJSON(CUSTOM_PROPS),
-            objects: objects.map(obj => obj.toJSON(CUSTOM_PROPS))
+            objects: objects.map(objectToCanvasJSON)
         },
         pastedNames: Array.from(document.getElementById('pastedNames')?.children || [])
             .map(span => ({

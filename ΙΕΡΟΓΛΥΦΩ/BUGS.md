@@ -26,6 +26,15 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-17 — a workspace saved with signs selected reopened them off towards the top-left (fixed 2026-12-09)
+`serializeWorkspace` (workspace.js) wrote each object with `obj.toJSON`, which
+inside an ActiveSelection gives left/top relative to the selection's centre, so
+the selected signs were stored near 0,0. Same for share links and the autosave,
+which use it too. Now each object is written in canvas coords
+(`_realizeGroupTransformOnObject` / `_unwindGroupTransformOnObject`, as Fabric's
+own canvas.toJSON does); the selection is left as it was. Files already saved
+that way keep the wrong positions: move the signs back and save again.
+
 ### BUG-16 — L (align lefts) piled up signs that were on one line (fixed 2026-12-09)
 L moved every selected object to the same left edge, so the signs of a line
 ended up on top of each other. Now it works line by line (`clusterRows`,

@@ -26,6 +26,16 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-20 — opened files never got their view back; shifted files needed F every time (fixed 2026-12-09)
+applyWorkspace restored `canvasData.viewportTransform`, but Fabric's toJSON
+never writes it, so a file opened in whatever view the canvas had, and files
+damaged by BUG-17 (signs stored above/left of the page) opened with the signs
+out of sight after every open. Now `serializeWorkspace` saves the view (file,
+autosave, share link), files without one open at the default view, and
+`bringContentIntoView` (workspace.js) pans (zooming out only for content wider
+than the window) when nothing would show (saved view) or the content's top-left
+corner is out of sight (no saved view), keeping clear of the Gardiner bar.
+
 ### BUG-19 — Ctrl+F in Help found nothing outside the open tab (fixed 2026-12-09)
 Help tabs hid the other panels with `display: none`, which the browser's find
 skips (0/0 until the right tab was open). The other panels now carry

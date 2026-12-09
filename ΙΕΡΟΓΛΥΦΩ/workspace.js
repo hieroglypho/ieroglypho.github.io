@@ -36,7 +36,9 @@ function serializeWorkspace() {
     return {
         canvas: {
             ...canvas.toJSON(CUSTOM_PROPS),
-            objects: objects.map(objectToCanvasJSON)
+            objects: objects.map(objectToCanvasJSON),
+            // The view (zoom + pan), so a reopened file shows what you saw.
+            viewportTransform: canvas.viewportTransform.slice()
         },
         pastedNames: Array.from(document.getElementById('pastedNames')?.children || [])
             .map(span => ({
@@ -310,9 +312,14 @@ function applyWorkspace(workspace, unsaved = false, file = null) {
                         obj.characterKey = workspace.pastedNames[index].text.replace(' - ', '');
                     }
                 });
-                if (canvasData.viewportTransform) {
-                    canvas.setViewportTransform(canvasData.viewportTransform);
-                }
+                // The saved view; files from before it was saved open at the
+                // default view (not wherever the canvas was panned before).
+                // Either way, content that would open out of sight is brought
+                // into view.
+                const vpt = canvasData.viewportTransform;
+                const savedView = Array.isArray(vpt) && vpt.length === 6 && vpt.every(Number.isFinite);
+                canvas.setViewportTransform(savedView ? vpt : [1, 0, 0, 1, 0, 0]);
+                bringContentIntoView(savedView);
 
                 // loadFromJSON rebuilt the canvas, dropping the page guide;
                 // re-apply it if it was showing so the toggle stays in sync.
@@ -350,6 +357,41 @@ function applyWorkspace(workspace, unsaved = false, file = null) {
                 canvas.requestRenderAll();
                 canvasModified = unsaved;
             });
+}
+
+// After opening a workspace: make sure its content isn't out of sight. With
+// a saved view (savedView), that view stays unless no content at all shows in
+// the window (a smaller window than the one it was saved in). Without one, the
+// content's top-left corner must show: files saved by the old selection bug
+// (BUG-17) hold signs above or left of the page, which otherwise needed F
+// after every open. The fix pans (and zooms out only if the content is wider
+// than the window) so the content starts at the top left, below the Gardiner
+// bar; the signs themselves don't move.
+function bringContentIntoView(savedView) {
+    const objs = canvas.getObjects().filter(o => !o._pageGuide && !o.isGridGroup && !o.grid);
+    if (!objs.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    objs.forEach(o => {
+        const b = o.getBoundingRect(true, true);
+        minX = Math.min(minX, b.left); minY = Math.min(minY, b.top);
+        maxX = Math.max(maxX, b.left + b.width); maxY = Math.max(maxY, b.top + b.height);
+    });
+    const vw = canvas.getWidth(), vh = canvas.getHeight();
+    const bar = document.getElementById('pastedNamesContainer');
+    const barBottom = bar && !bar.hidden && bar.offsetHeight ? bar.offsetTop + bar.offsetHeight : 0;
+    const v = canvas.viewportTransform, z = v[0];
+    const sx = x => x * z + v[4], sy = y => y * z + v[5];
+    const inView = savedView
+        ? objs.some(o => {
+            const b = o.getBoundingRect(true, true);
+            return sx(b.left + b.width) > 0 && sx(b.left) < vw && sy(b.top + b.height) > barBottom && sy(b.top) < vh;
+        })
+        : sx(minX) >= 0 && sy(minY) >= barBottom && sx(minX) < vw && sy(minY) < vh;
+    if (inView) return;
+    const pad = 40;
+    const zoom = Math.max(0.1, Math.min(z, (vw - 2 * pad) / Math.max(1, maxX - minX)));
+    canvas.setViewportTransform([zoom, 0, 0, zoom, pad - zoom * minX, barBottom + pad - zoom * minY]);
+    try { drawGrid(); } catch (_) { }
 }
 
 // Share links and autosaves leave out empty `styles` (minifyForShare). Fabric

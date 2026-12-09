@@ -717,7 +717,33 @@ function copyCanvasSelection() {
     const n = canvas.getActiveObjects().length || 1;
     cancelPasteGhost();
     active.clone((cloned) => { canvasClipboard = cloned; }, CLIPBOARD_PROPS);
+    writeCanvasCopyToSystemClipboard(canvas.getActiveObjects());
     return n;
+}
+
+// The system clipboard gets the copied signs as Unicode with layout (plain
+// text + HTML naming the Egyptian Text font, as the U copy does), so Ctrl+C
+// in the editor also pastes into other apps. It also tells Ctrl+V which copy
+// is newer: while the clipboard still holds this text, Ctrl+V pastes the
+// editor's own copy (exact positions, shapes included); once something else
+// was copied, Ctrl+V pastes that (see the paste listener). A copy without
+// signs (shapes only) empties the clipboard for the same reason.
+let lastCanvasCopyText = null;
+function writeCanvasCopyToSystemClipboard(objs) {
+    const text = (typeof unicodeStringForObjs === 'function' && objs.length) ? unicodeStringForObjs(objs) : '';
+    lastCanvasCopyText = null;
+    if (!navigator.clipboard) return;
+    const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const html = `<span style="font-family:'Egyptian Text','Noto Sans Egyptian Hieroglyphs'">` +
+        esc(text).replace(/\n/g, '<br>') + '</span>';
+    const plain = () => navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject();
+    const p = (text && window.ClipboardItem && navigator.clipboard.write)
+        ? navigator.clipboard.write([new ClipboardItem({
+            'text/plain': new Blob([text], { type: 'text/plain' }),
+            'text/html': new Blob([html], { type: 'text/html' })
+        })]).catch(plain)
+        : plain();
+    p.then(() => { lastCanvasCopyText = text; }).catch(() => {});
 }
 
 // Mirror addCharacterToCanvas: a glyph copy needs its label in the pastedNames
@@ -1012,6 +1038,29 @@ function selectAllOnCanvas() {
     return true;
 }
 
+// Ctrl+V outside text fields. Signs on the system clipboard (copied from the
+// dictionary results, a web page, a document: Unicode hieroglyphs, or MdC
+// codes) are laid out like a dictionary click, unless the clipboard still
+// holds the editor's own last copy, which pastes with the faded copy as before.
+let pasteFallbackTimer = null;
+document.addEventListener('paste', (e) => {
+    const t = e.target;
+    const tag = (t && t.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || (t && t.isContentEditable)) return;
+    clearTimeout(pasteFallbackTimer);
+    const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    const own = canvasClipboard && text === lastCanvasCopyText;
+    const signs = !own && typeof signTextForPaste === 'function' ? signTextForPaste(text) : '';
+    if (signs) {
+        e.preventDefault();
+        cancelPasteGhost();
+        handleMdCInput(signs, { size: typeof paletteDropSize === 'function' ? paletteDropSize() : 0 });
+    } else if (canvasClipboard) {
+        e.preventDefault();
+        startPasteGhost(canvasClipboard);
+    }
+});
+
 window.addEventListener('keydown', function (e) {
     const activeObject = canvas.getActiveObject();
     const activeGroup = canvas.getActiveObjects();
@@ -1079,10 +1128,12 @@ window.addEventListener('keydown', function (e) {
         cutCanvasSelection();
         return;
     }
+    // Paste: left to the browser, so the 'paste' listener below sees what is
+    // on the system clipboard and picks the newer copy. Browsers that fire no
+    // paste event outside a text field (Safari) get the editor's own copy.
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && !isInTextField) {
-        if (!canvasClipboard) return;
-        e.preventDefault();
-        startPasteGhost(canvasClipboard);
+        clearTimeout(pasteFallbackTimer);
+        if (canvasClipboard) pasteFallbackTimer = setTimeout(() => startPasteGhost(canvasClipboard), 0);
         return;
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j' && !isInTextField) {

@@ -2092,6 +2092,31 @@ function unicodeLayoutToMdC(str) {
     return out;
 }
 
+// Text from the clipboard or a drag → something handleMdCInput can lay out,
+// or '' if it holds no signs. Text with hieroglyph characters keeps only those
+// (a dictionary selection also carries transliteration and translation): the
+// runs of one line become words, each line a row (layout controls are
+// turned into MdC later, by handleMdCInput). Text without them counts
+// only when every word is a sign code (A1-D21-N35, nfr), so pasting ordinary
+// text never turns letters into signs.
+function signTextForPaste(text) {
+    text = (text || '').replace(/\r\n?/g, '\n').trim();
+    if (!text) return '';
+    if (UNI_HAS_SIGN.test(text)) {
+        if (!/[A-Za-z0-9]/.test(text)) {   // pure Unicode, maybe with layout: rows stay rows
+            return text.split('\n').map(l => l.trim()).filter(Boolean).join(' ! ');
+        }
+        return text.split('\n')
+            .map(l => (l.match(/[\u{13000}-\u{143FF}]+/gu) || []).join(' '))
+            .filter(Boolean).join(' ! ');
+    }
+    if (!/^[\sA-Za-z0-9\-:*()!<>_.\\#\[\]{}&^]+$/.test(text)) return '';
+    const words = text.split(/[\s\-:*()!<>_&^]+/)
+        .map(w => w.replace(/\\[A-Za-z]*-?\d*/g, '').replace(/#\w*/g, '').replace(/[.\[\]{}]/g, ''))
+        .filter(Boolean);
+    return words.length && words.every(w => mdcLookupCode(w)) ? text : '';
+}
+
 function exportSelectionToMdC() {
     const mdc = mdcStringForObjs(canvas.getActiveObjects());
     if (!mdc) {

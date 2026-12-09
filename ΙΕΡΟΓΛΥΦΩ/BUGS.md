@@ -26,6 +26,19 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-15 — Ctrl+V ignored signs copied from the dictionary results or other apps (fixed 2026-12-09)
+Selecting results in the dictionary panel, Ctrl+C, then Ctrl+V on the canvas did
+nothing: Ctrl+V only pasted the editor's own in-memory copy. Now a `paste`
+listener (editor-init.js) reads the system clipboard: hieroglyph characters
+(only the signs, so transliteration/translation in the selection are dropped;
+each line a row) or text made only of sign codes (`A1-D21-N35`) are laid out
+like a dictionary click (`signTextForPaste`, glyph-input.js); dragging a mixed
+selection onto the canvas uses the same filter. Canvas Ctrl+C now also writes the
+signs as Unicode with layout to the system clipboard, so the newest copy wins:
+while the clipboard still holds that text, Ctrl+V pastes the editor's own copy
+(the faded copy, shapes included). Browsers with no paste event outside text
+fields fall back to the editor's own copy.
+
 ### BUG-13 — Help still describes the removed "Paste series" box (fixed 2026-11-30)
 help-content.html, "Getting started" tab, "Pasting a series (MdC)" (around line 324): it sends
 users to "the small Paste series box (lower-left, above the toolbar)" and its "Add Glyphs" button.

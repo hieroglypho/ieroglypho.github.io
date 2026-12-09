@@ -34,41 +34,207 @@ function serializeWorkspace() {
     };
 }
 
-// Save and Load
-function saveWorkspace() {
-    try {
-        const workspace = serializeWorkspace();
+// =============================================================================
+// Saving to a folder the user chooses
+// =============================================================================
+// Chromium browsers (Chrome, Edge, Opera) have the File System Access API: a
+// real save window where the user picks folder and name, and a file handle we
+// can write to again. So Save (Ctrl+S) asks once, then writes straight back to
+// the same file, like a desktop program; Save as… always asks. Firefox, Safari
+// and phones lack it and keep the plain download to the browser's download
+// folder, with a one-time tip on how to make the browser ask where to save.
+//
+// The browser remembers the last folder per picker `id`, so the workspace and
+// each export format keep their own folder. A picker needs a click or a key
+// press, and it can't open system folders; that is the browser's doing.
 
-        // Create and trigger download
+// The workspace file now open: handle (Chromium, null otherwise) and name (also
+// known after opening a file in other browsers). Reset by share links; carried
+// in the autosave, so a restored session still saves to its file.
+let currentFile = { handle: null, name: null };
+
+const SAVE_KINDS = {
+    json: { id: 'ieroglypho-json', description: 'ΙΕΡΟΓΛΥΦΩ workspace', mime: 'application/json', ext: '.json' },
+    png:  { id: 'ieroglypho-png',  description: 'PNG image', mime: 'image/png', ext: '.png' },
+    svg:  { id: 'ieroglypho-svg',  description: 'SVG image', mime: 'image/svg+xml', ext: '.svg' },
+    pdf:  { id: 'ieroglypho-pdf',  description: 'PDF document', mime: 'application/pdf', ext: '.pdf' }
+};
+
+function canPickSaveFile() {
+    return typeof window.showSaveFilePicker === 'function';
+}
+
+function setCurrentFile(handle, name) {
+    currentFile = { handle: handle || null, name: name || (handle && handle.name) || null };
+    updateDocTitle();
+}
+
+// Name for a new file: the open workspace's name with the right ending, else a
+// dated name (as the exports always had).
+function suggestedSaveName(kind) {
+    const ext = SAVE_KINDS[kind].ext;
+    const base = currentFile.name ? currentFile.name.replace(/\.json$/i, '') : '';
+    if (base) return base + ext;
+    if (kind === 'json') return 'hieroglyphs' + ext;
+    return `canvas_${new Date().toISOString().split('.')[0].replace(/[-:T]/g, '_')}${ext}`;
+}
+
+// Ask where to save. Returns a file handle; null when the user cancelled; or
+// 'download' when this browser has no save window (or refused to show one,
+// e.g. without a fresh click), so the caller downloads instead.
+// Call it before any slow work: the browser shows the window only straight
+// after a click or key press.
+async function chooseSaveTarget(kind, suggestedName) {
+    if (!canPickSaveFile()) return 'download';
+    const k = SAVE_KINDS[kind];
+    const opts = {
+        id: k.id,
+        suggestedName,
+        types: [{ description: k.description, accept: { [k.mime]: [k.ext] } }]
+    };
+    // Save as… starts next to the workspace file that is open.
+    if (kind === 'json' && currentFile.handle) opts.startIn = currentFile.handle;
+    try {
+        return await window.showSaveFilePicker(opts);
+    } catch (err) {
+        if (err && err.name === 'AbortError') return null;
+        console.warn('Save window not available, downloading instead:', err);
+        return 'download';
+    }
+}
+
+// Write a blob to a chosen file, or download it. Returns the saved file's name,
+// or null for a download (whose name and folder the browser decides).
+async function writeSaveTarget(target, blob, filename) {
+    if (target === 'download') {
+        triggerDownload(blob, filename);
+        showDownloadTipOnce();
+        return null;
+    }
+    const w = await target.createWritable();
+    try {
+        await w.write(blob);
+        await w.close();
+    } catch (err) {
+        try { await w.abort(); } catch (_) { }   // leave the old file as it was
+        throw err;
+    }
+    return target.name;
+}
+
+// Ask for one export: picker first, then make the file, then write it.
+// make() returns the Blob (or null to stop). Returns the saved name, null for a
+// download, or false when cancelled or nothing was made.
+async function saveExport(kind, make) {
+    const filename = suggestedSaveName(kind);
+    const target = await chooseSaveTarget(kind, filename);
+    if (!target) return false;
+    const blob = await make();
+    if (!blob) return false;
+    return writeSaveTarget(target, blob, filename);
+}
+
+function showDownloadTipOnce() {
+    const KEY = 'ieroglypho:downloadTip';
+    try {
+        if (localStorage.getItem(KEY)) return;
+        localStorage.setItem(KEY, '1');
+    } catch (_) { return; }
+    setTimeout(() => showToast(
+        'Saved to your browser’s download folder. To choose the folder each time, turn on '
+        + '“Always ask where to save files” in your browser’s settings.', 10000), 2200);
+}
+
+// Write permission for a remembered file (after a reload the browser asks
+// again; the Ctrl+S or click that got us here lets it show the question).
+async function hasWritePermission(handle) {
+    try {
+        const opts = { mode: 'readwrite' };
+        if ((await handle.queryPermission(opts)) === 'granted') return true;
+        return (await handle.requestPermission(opts)) === 'granted';
+    } catch (_) {
+        return false;
+    }
+}
+
+// Tab title: the open file's name, with • while there are unsaved changes.
+const DOC_BASE_TITLE = document.title;
+function updateDocTitle() {
+    const dot = canvasModified ? '• ' : '';
+    const t = currentFile.name ? `${dot}${currentFile.name} — ΙΕΡΟΓΛΥΦΩ` : dot + DOC_BASE_TITLE;
+    if (document.title !== t) document.title = t;
+}
+// canvasModified is set in many places; a cheap check keeps the title in step.
+setInterval(updateDocTitle, 500);
+
+function showSavedIndicator(text) {
+    const indicator = document.createElement('div');
+    indicator.textContent = text;
+    indicator.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: rgba(0,0,0,0.8);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 4px;
+        z-index: 1000;
+        max-width: 80vw;
+    `;
+    document.body.appendChild(indicator);
+    setTimeout(() => indicator.remove(), 2000);
+}
+
+// Save and Load
+// Save (Ctrl+S): to the open file if there is one, else ask where.
+// Save as… (Ctrl+Shift+S, or saveWorkspace({ saveAs: true })): always ask.
+let saveInProgress = false;
+async function saveWorkspace(options = {}) {
+    if (saveInProgress) return;           // a held Ctrl+S, or a double click
+    saveInProgress = true;
+    try {
+        let target = null;
+        if (!options.saveAs && currentFile.handle) {
+            if (await hasWritePermission(currentFile.handle)) {
+                target = currentFile.handle;
+            } else {
+                setCurrentFile(null, currentFile.name);
+                showToast('The browser did not allow saving to that file. Save again to choose where.', 6000);
+                return;
+            }
+        }
+        const filename = target ? target.name : suggestedSaveName('json');
+        if (!target) {
+            target = await chooseSaveTarget('json', filename);
+            if (!target) return;          // cancelled
+        }
+
+        const workspace = serializeWorkspace();
         const blob = new Blob([JSON.stringify(workspace, null, 2)], {
             type: 'application/json'
         });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = 'workspace.json';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        let saved;
+        try {
+            saved = await writeSaveTarget(target, blob, filename);
+        } catch (err) {
+            if (target !== currentFile.handle) throw err;
+            // The open file was moved, deleted or locked: forget it, so the
+            // next Save asks where.
+            console.error('Error saving to the open file:', err);
+            setCurrentFile(null, currentFile.name);
+            showToast(`Could not save to “${target.name}” (moved or deleted?). Save again to choose where.`, 7000);
+            return;
+        }
+        if (saved) setCurrentFile(target);
         canvasModified = false;
-
-        // Show success message
-        const indicator = document.createElement('div');
-        indicator.textContent = 'Saved!';
-        indicator.style.cssText = `
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            background: rgba(0,0,0,0.8);
-            color: white;
-            padding: 8px 16px;
-            border-radius: 4px;
-            z-index: 1000;
-        `;
-        document.body.appendChild(indicator);
-        setTimeout(() => indicator.remove(), 2000);
-
+        updateDocTitle();
+        if (saved && typeof scheduleAutosave === 'function') scheduleAutosave();   // remember the file for a crash restore
+        showSavedIndicator(saved ? `Saved to ${saved}` : 'Saved!');
     } catch (error) {
         console.error('Error saving workspace:', error);
         alert('Error saving workspace');
+    } finally {
+        saveInProgress = false;
     }
 }
 
@@ -95,8 +261,11 @@ function syncPastedNamesWithCanvas() {
 // Apply a parsed workspace snapshot to the live canvas. Shared by file-open
 // (loadWorkspace), share links and the autosave restore path. `unsaved` says
 // whether the result counts as unsaved work (true only for a restored autosave).
-function applyWorkspace(workspace, unsaved = false) {
+// `file` ({ handle, name }) is the file it came from, which Save then writes
+// to; none (share links) means a new, unnamed document.
+function applyWorkspace(workspace, unsaved = false, file = null) {
     const canvasData = workspace.canvas || workspace;
+    setCurrentFile(file && file.handle, file && file.name);
 
     // Clear existing content
     canvas.clear();
@@ -208,7 +377,36 @@ function addLegacyBackground(bg) {
     });
 }
 
-function loadWorkspace() {
+// Open JSON…: with the File System Access API the opened file is remembered,
+// so Save writes back to it; other browsers use a plain file input.
+async function loadWorkspace() {
+    if (typeof window.showOpenFilePicker === 'function') {
+        let handle;
+        try {
+            [handle] = await window.showOpenFilePicker({
+                id: SAVE_KINDS.json.id,
+                multiple: false,
+                types: [{ description: SAVE_KINDS.json.description, accept: { 'application/json': ['.json'] } }]
+            });
+        } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            console.warn('Open window not available, using the file input:', err);
+            return loadWorkspaceFromInput();
+        }
+        try {
+            const file = await handle.getFile();
+            const workspace = JSON.parse(await file.text());
+            applyWorkspace(workspace, false, { handle, name: file.name });
+        } catch (error) {
+            console.error('Error loading workspace:', error);
+            alert('Error loading workspace file');
+        }
+        return;
+    }
+    loadWorkspaceFromInput();
+}
+
+function loadWorkspaceFromInput() {
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
     fileInput.accept = '.json';
@@ -219,7 +417,7 @@ function loadWorkspace() {
 
         try {
             const jsonContent = await file.text();
-            applyWorkspace(JSON.parse(jsonContent));
+            applyWorkspace(JSON.parse(jsonContent), false, { handle: null, name: file.name });
         } catch (error) {
             console.error('Error loading workspace:', error);
             alert('Error loading workspace file');
@@ -246,7 +444,8 @@ function loadWorkspace() {
 // is a share of free disk. An imported Sinuhe (~10,000 signs) goes from 10 MB
 // of raw JSON to under 0.5 MB. localStorage (~5 MB per site) is only the
 // fallback when IndexedDB can't be opened; there, photos are dropped if the
-// snapshot doesn't fit. Stored record: { v: 2, savedAt, data: <packed JSON> }.
+// snapshot doesn't fit. Stored record: { v: 2, savedAt, data: <packed JSON>,
+// file: { handle, name } } (the open file; only its name in localStorage).
 // Snapshots from before TODO-7 ({ savedAt, workspace } in localStorage) are
 // still read once.
 const AUTOSAVE_KEY = 'ieroglypho:autosave';
@@ -331,9 +530,20 @@ async function saveSnapshotNow() {
         return false;
     }
     const savedAt = Date.now();
+    // The open file travels with the snapshot, so a restored session still
+    // saves to it. IndexedDB can store the file handle itself; if it refuses,
+    // keep just the name.
+    const fileName = currentFile.name || null;
     try {
-        const record = { v: 2, savedAt, data: await packString(JSON.stringify(snap)) };
-        await idbAutosave('readwrite', s => s.put(record, 'snapshot'));
+        const data = await packString(JSON.stringify(snap));
+        const record = { v: 2, savedAt, data, file: { handle: currentFile.handle, name: fileName } };
+        try {
+            await idbAutosave('readwrite', s => s.put(record, 'snapshot'));
+        } catch (err) {
+            if (!record.file.handle || !err || err.name !== 'DataCloneError') throw err;
+            record.file = { handle: null, name: fileName };
+            await idbAutosave('readwrite', s => s.put(record, 'snapshot'));
+        }
         try { localStorage.removeItem(AUTOSAVE_KEY); } catch (_) { }   // drop any older copy
         return true;
     } catch (err) {
@@ -347,7 +557,7 @@ async function saveSnapshotNow() {
                 if (!snap.canvas?.objects?.some(o => o.type === 'image')) break;
                 snap.canvas.objects = snap.canvas.objects.filter(o => o.type !== 'image');
             }
-            const record = { v: 2, savedAt, data: await packString(JSON.stringify(snap)) };
+            const record = { v: 2, savedAt, data: await packString(JSON.stringify(snap)), file: { name: fileName } };
             localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(record));
             return true;
         } catch (err) {
@@ -364,7 +574,7 @@ function isQuotaError(err) {
         || err.code === 22 || err.code === 1014);
 }
 
-// The saved snapshot as { savedAt, workspace }, or null when there is nothing
+// The saved snapshot as { savedAt, workspace, file }, or null when there is nothing
 // to recover. IndexedDB first, then localStorage (fallback or pre-TODO-7).
 async function readAutosave() {
     let record = null;
@@ -382,7 +592,12 @@ async function readAutosave() {
             : record.workspace;
         // Treat an empty canvas snapshot as nothing to recover.
         if (!workspace?.canvas?.objects?.length) return null;
-        return { savedAt: record.savedAt, workspace };
+        const h = record.file && record.file.handle;
+        const file = {
+            handle: h && typeof h.createWritable === 'function' ? h : null,
+            name: (record.file && typeof record.file.name === 'string' && record.file.name) || null
+        };
+        return { savedAt: record.savedAt, workspace, file };
     } catch (err) {
         console.warn('Autosave: could not read the saved snapshot', err);
         return null;
@@ -671,7 +886,7 @@ function showRestoreBanner(snapshot) {
         const hasWork = canvas.getObjects().some(o => !o._pageGuide);
         if (hasWork && !confirm('Replace what is on the canvas now with the recovered work?')) return;
         try {
-            applyWorkspace(snapshot.workspace, true);   // restored work is unsaved until saved
+            applyWorkspace(snapshot.workspace, true, snapshot.file);   // restored work is unsaved until saved
         } catch (err) {
             console.error('Restore failed', err);
             alert('Could not restore the recovered session.');

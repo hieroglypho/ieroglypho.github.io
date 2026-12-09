@@ -752,8 +752,20 @@ async function embedPdfFonts(doc, loaded) {
     return fonts;
 }
 
-function pdfFilename() {
-    return `canvas_${new Date().toISOString().split('.')[0].replace(/[-:T]/g, '_')}.pdf`;
+// Ask where the PDF goes before making it (the save window needs the click
+// that started the export). Returns { target, filename }, or null when
+// cancelled or there is nothing to export (a picked file would be left empty).
+async function choosePdfTarget() {
+    if (!exportableObjects().length) { showCanvasToast('Nothing to export'); return null; }
+    const filename = suggestedSaveName('pdf');
+    const target = await chooseSaveTarget('pdf', filename);
+    return target ? { target, filename } : null;
+}
+
+// Write the finished PDF; the message names the file when there is one.
+async function writePdf(dest, bytes, msg) {
+    const saved = await writeSaveTarget(dest.target, new Blob([bytes], { type: 'application/pdf' }), dest.filename);
+    showPdfSaved(saved ? msg.replace(/^PDF saved/, `PDF saved to ${saved}`) : msg);
 }
 
 function showPdfSaved(msg) {
@@ -770,6 +782,8 @@ function showPdfSaved(msg) {
 // -----------------------------------------------------------------------------
 async function saveToPDF() {
     try {
+        const dest = await choosePdfTarget();
+        if (!dest) return;
         let result = null;
         await withIdentityViewport(async () => {
             const L = pdfLayout();
@@ -806,8 +820,7 @@ async function saveToPDF() {
             result = { bytes: await doc.save(), fit: L.fit, textOK, pages: L.pages.length };
         });
         if (!result) return;
-        triggerDownload(new Blob([result.bytes], { type: 'application/pdf' }), pdfFilename());
-        showPdfSaved((result.textOK ? 'PDF saved (selectable text)' : 'PDF saved') + pdfSizeNote(result));
+        await writePdf(dest, result.bytes, (result.textOK ? 'PDF saved (selectable text)' : 'PDF saved') + pdfSizeNote(result));
     } catch (error) {
         console.error('Error saving PDF:', error);
         alert('Error saving PDF: ' + (error.message || error));
@@ -826,6 +839,8 @@ function pdfSizeNote(r) {
 // -----------------------------------------------------------------------------
 async function saveToPDFText() {
     try {
+        const dest = await choosePdfTarget();
+        if (!dest) return;
         let result = null;
         showCanvasToast('Making the PDF…');
         await withIdentityViewport(async () => {
@@ -860,9 +875,8 @@ async function saveToPDFText() {
         });
         canvas.requestRenderAll();
         if (!result) return;
-        triggerDownload(new Blob([result.bytes], { type: 'application/pdf' }), pdfFilename());
         const raster = result.raster ? ` (${result.raster} character${result.raster === 1 ? '' : 's'} with no font, drawn as pictures)` : '';
-        showPdfSaved('PDF saved (vector, selectable text)' + pdfSizeNote(result) + raster);
+        await writePdf(dest, result.bytes, 'PDF saved (vector, selectable text)' + pdfSizeNote(result) + raster);
     } catch (error) {
         console.error('Error saving PDF:', error);
         alert('Error saving PDF: ' + (error.message || error));

@@ -490,6 +490,8 @@ function initMainMenu() {
 
     const saveAsPngBtn = document.getElementById('saveAsPngBtn');
     saveAsJsonBtn.addEventListener('click', (e) => { e.stopPropagation(); saveWorkspace(); close(); });
+    const saveWorkspaceAsBtn = document.getElementById('saveWorkspaceAsBtn');
+    if (saveWorkspaceAsBtn) saveWorkspaceAsBtn.addEventListener('click', (e) => { e.stopPropagation(); saveWorkspace({ saveAs: true }); close(); });
     if (saveAsPngBtn) saveAsPngBtn.addEventListener('click', (e) => { e.stopPropagation(); saveToPNG(); close(); });
     saveAsSvgBtn.addEventListener('click', (e) => { e.stopPropagation(); saveToSVG(); close(); });
     saveAsPdfBtn.addEventListener('click', (e) => { e.stopPropagation(); saveToPDF(); close(); });

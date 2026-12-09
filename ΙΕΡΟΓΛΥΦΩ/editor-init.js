@@ -1195,10 +1195,10 @@ window.addEventListener('keydown', function (e) {
         return;
     }
 
-    // Save workspace (Ctrl + S)
-    if (e.ctrlKey && (e.key.toLowerCase() === 's')) {
+    // Save workspace (Ctrl + S); Save as… (Ctrl + Shift + S). Cmd on a Mac.
+    if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's')) {
         e.preventDefault();
-        saveWorkspace();
+        if (!e.repeat) saveWorkspace({ saveAs: e.shiftKey });
         return;
     }
 

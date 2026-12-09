@@ -174,7 +174,8 @@
             <button id="mainMenuBtn" class="action-btn" title="File menu">≡</button>
             <div id="mainMenu" class="save-menu hidden">
                 <!-- Workspace (native, round-trippable JSON) -->
-                <button id="saveAsJsonBtn" data-icon="💾">Save as JSON</button>
+                <button id="saveAsJsonBtn" data-icon="💾" title="Save the workspace (a JSON file): the first time you choose where, then it saves to the same file (Ctrl+S)">Save</button>
+                <button id="saveWorkspaceAsBtn" data-icon="💾" title="Save the workspace to a new file or folder (Ctrl+Shift+S)">Save as…</button>
                 <button id="loadWorkspaceBtn" data-icon="📂">Open JSON…</button>
                 <button id="openJSeshBtn" data-icon="𓏞" title="Open a JSesh text (.gly). You can also drop the file on the canvas.">Open JSesh file (.gly)…</button>
                 <button id="shareLinkBtn" data-icon="🔗">Copy share link</button>
@@ -296,7 +297,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=1f02f006" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=b81cad76" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- About overlay (reuses the .help-overlay backdrop; body-level) -->
@@ -514,15 +515,15 @@
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="editor-core.js?v=36d96d62"></script>
         <script defer src="canvas-interactions.js?v=4c4d524c"></script>
-        <script defer src="workspace.js?v=7ff358d7"></script>
-        <script defer src="export.js?v=80cc5ffe"></script>
-        <script defer src="pdf-export.js?v=cdba4d68"></script>
+        <script defer src="workspace.js?v=8ee5186b"></script>
+        <script defer src="export.js?v=9da87904"></script>
+        <script defer src="pdf-export.js?v=be98ee92"></script>
         <script defer src="drawing-tools.js?v=ede3ab2f"></script>
-        <script defer src="glyph-input.js?v=93dbed7d"></script>
+        <script defer src="glyph-input.js?v=eb049f41"></script>
         <script defer src="photo-trace.js?v=2d26e813"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
-        <script defer src="editor-init.js?v=a8fedeac"></script>
+        <script defer src="editor-init.js?v=2702f116"></script>
         <script defer src="gardiner-bar.js?v=f2fcc64f"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>
         <script defer src="word-finder.js?v=042fa74c"></script>

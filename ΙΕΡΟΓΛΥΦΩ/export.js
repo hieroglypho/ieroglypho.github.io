@@ -114,10 +114,16 @@ async function buildSVGString() {
     return svg;
 }
 
+// Save as… window first (saveExport, workspace.js), then the file is made.
 async function saveToSVG() {
-    const svg = await buildSVGString();
-    const filename = `canvas_${new Date().toISOString().split('.')[0].replace(/[-:T]/g, '_')}.svg`;
-    triggerDownload(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
+    try {
+        const saved = await saveExport('svg', async () =>
+            new Blob([await buildSVGString()], { type: 'image/svg+xml;charset=utf-8' }));
+        if (saved) showCanvasToast(`Saved to ${saved}`);
+    } catch (err) {
+        console.error('Error saving SVG:', err);
+        alert('Error saving SVG: ' + (err.message || err));
+    }
 }
 
 // =============================================================================
@@ -235,11 +241,13 @@ function watermarkRasterDataUrl() {
 
 async function saveToPNG() {
     try {
-        const composite = await compositeCanvasWithBg();
-        const blob = await new Promise((res) => composite.toBlob(res, 'image/png'));
-        if (!blob) throw new Error('toBlob returned null');
-        const filename = `canvas_${new Date().toISOString().split('.')[0].replace(/[-:T]/g, '_')}.png`;
-        triggerDownload(blob, filename);
+        const saved = await saveExport('png', async () => {
+            const composite = await compositeCanvasWithBg();
+            const blob = await new Promise((res) => composite.toBlob(res, 'image/png'));
+            if (!blob) throw new Error('toBlob returned null');
+            return blob;
+        });
+        if (saved) showCanvasToast(`Saved to ${saved}`);
     } catch (err) {
         console.error('Error saving PNG:', err);
         alert('Error saving PNG: ' + (err.message || err));

@@ -26,6 +26,13 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-19 — Ctrl+F in Help found nothing outside the open tab (fixed 2026-12-09)
+Help tabs hid the other panels with `display: none`, which the browser's find
+skips (0/0 until the right tab was open). The other panels now carry
+`hidden="until-found"` (help-content.html): find searches them, and the
+`beforematch` event opens that tab. Browsers without it (Safari) keep the plain
+hidden tabs; the All tab still shows everything.
+
 ### BUG-18 — Ctrl+D distributed only sideways, by origin, and had no undo (fixed 2026-12-09)
 The old handler (editor-init.js) spaced the objects' `left` values evenly: a
 column of signs only got nudged sideways (looked like centring), sign widths

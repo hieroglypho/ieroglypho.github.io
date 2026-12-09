@@ -173,10 +173,11 @@
             color: #fff;
         }
 
-        /* Panels — one shown at a time; the "All" tab reveals every panel */
-        .panel { display: none; scroll-margin-top: 60px; }
-        .panel.active { display: block; }
-        body.show-all .panel { display: block; }
+        /* Panels — one shown at a time; the "All" tab reveals every panel.
+           The others carry hidden="until-found" (set by the script below), so
+           the browser's Ctrl+F still finds their text and opens the tab. No
+           display rule here: it would hide them from find again. */
+        .panel { scroll-margin-top: 60px; }
         body.show-all .panel + .panel {
             margin-top: 14px;
             padding-top: 10px;
@@ -646,7 +647,8 @@
 
     <script>
         // Tabbed help: show one panel at a time, plus an "All" tab that reveals
-        // every panel (so the browser's Ctrl+F and print see the whole doc).
+        // every panel (for print; Ctrl+F also searches the hidden tabs, see
+        // findableHidden).
         // The hash is kept in sync so existing #section links and the in-doc
         // cross-links ("see MdC spatial layout") still land on the right tab.
         (function initHelpTabs() {
@@ -655,6 +657,15 @@
             const tabs = Array.from(strip.querySelectorAll('.tab'));
             const panels = Array.from(document.querySelectorAll('.panel'));
             const names = tabs.map(t => t.dataset.target);
+            // Browsers that can search hidden="until-found" (Chrome, Edge,
+            // Firefox 139+) find text in the other tabs; elsewhere the other
+            // tabs are plainly hidden, as before (the All tab finds everything).
+            const findableHidden = 'onbeforematch' in document.body;
+            // Ctrl+F landed in a hidden tab: open that tab (the browser then
+            // scrolls to the match).
+            panels.forEach(p => p.addEventListener('beforematch', () => {
+                if (!document.body.classList.contains('show-all')) activate(p.id.replace(/^panel-/, ''), true);
+            }));
 
             function activate(target, updateHash) {
                 if (!names.includes(target)) target = 'getting-started';
@@ -666,7 +677,12 @@
                     t.setAttribute('aria-selected', on ? 'true' : 'false');
                     t.tabIndex = on ? 0 : -1;
                 });
-                panels.forEach(p => p.classList.toggle('active', p.id === 'panel-' + target));
+                panels.forEach(p => {
+                    const on = isAll || p.id === 'panel-' + target;
+                    p.classList.toggle('active', p.id === 'panel-' + target);
+                    if (on) p.removeAttribute('hidden');
+                    else p.setAttribute('hidden', findableHidden ? 'until-found' : '');
+                });
                 if (!isAll) window.scrollTo(0, 0);
                 if (updateHash) {
                     try { history.replaceState(null, '', '#' + target); }

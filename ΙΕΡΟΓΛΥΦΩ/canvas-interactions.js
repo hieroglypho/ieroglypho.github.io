@@ -943,6 +943,26 @@ function objInkExtent(obj) {
     };
 }
 
+// Group items into rows of text: walk top to bottom; an item joins the current
+// row when its box overlaps the row's band vertically (signs stacked inside a
+// quadrat, one above the other, stay in their row), else it starts a new row.
+// box(item) gives { top, bottom } in canvas coords. Returns arrays of items.
+function clusterRows(items, box) {
+    const rows = [];
+    let cur = null;
+    [...items].sort((a, b) => box(a).top - box(b).top).forEach(it => {
+        const b = box(it);
+        if (cur && b.top < cur.bottom - 1) {
+            cur.items.push(it);
+            cur.bottom = Math.max(cur.bottom, b.bottom);
+        } else {
+            cur = { items: [it], bottom: b.bottom };
+            rows.push(cur);
+        }
+    });
+    return rows.map(r => r.items);
+}
+
 function alignObjects(direction = 'horizontal') {
     const selection = canvas.getActiveObjects();
     if (selection.length === 0) return;
@@ -972,8 +992,14 @@ function alignObjects(direction = 'horizontal') {
     const moveY = (it, d) => { if (d) { it.obj.set('top', it.obj.top + d); it.obj.setCoords(); } };
 
     if (direction === 'left') {
-        const target = Math.min(...items.map(i => i.ext.left));
-        items.forEach(i => moveX(i, target - i.ext.left));
+        // Line by line: each row of signs slides as a block so its left edge
+        // meets the leftmost row's, spacing kept. Aligning every sign's left
+        // edge would pile up the signs of one row on a single spot; a lone row
+        // stays put.
+        const rows = clusterRows(items, i => i.ext);
+        const rowLeft = r => Math.min(...r.map(i => i.ext.left));
+        const target = Math.min(...rows.map(rowLeft));
+        rows.forEach(r => { const d = target - rowLeft(r); r.forEach(i => moveX(i, d)); });
     } else if (direction === 'top') {
         const target = Math.min(...items.map(i => i.ext.top));
         items.forEach(i => moveY(i, target - i.ext.top));
@@ -1033,21 +1059,8 @@ function centerObjectsHorizontally() {
     const axis = (Math.min(...items.map(i => i.left)) +
                   Math.max(...items.map(i => i.right))) / 2;
 
-    // Cluster into rows: walk top-to-bottom; an object joins the current row
-    // when its vertical center still falls inside the row's running band, and
-    // starts a new row otherwise. Glyphs in a row overlap heavily; separate
-    // lines sit in clearly distinct bands.
-    const rows = [];
-    let cur = null;
-    [...items].sort((a, b) => a.top - b.top).forEach(it => {
-        if (cur && it.cy < cur.bottom) {
-            cur.items.push(it);
-            cur.bottom = Math.max(cur.bottom, it.bottom);
-        } else {
-            cur = { items: [it], bottom: it.bottom };
-            rows.push(cur);
-        }
-    });
+    // Cluster into rows (clusterRows): separate lines sit in distinct bands.
+    const rows = clusterRows(items, i => i).map(r => ({ items: r }));
 
     // Slide each row so its bounding-box center lands on the axis.
     rows.forEach(r => {

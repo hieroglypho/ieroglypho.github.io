@@ -26,6 +26,14 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-16 — L (align lefts) piled up signs that were on one line (fixed 2026-12-09)
+L moved every selected object to the same left edge, so the signs of a line
+ended up on top of each other. Now it works line by line (`clusterRows`,
+canvas-interactions.js, shared with Centre): each line slides as a block to the
+leftmost line's edge, spacing kept; one line alone does not move. The row test
+is now box overlap instead of "centre inside the band", so signs stacked in a
+quadrat stay in their line (for Centre too).
+
 ### BUG-15 — Ctrl+V ignored signs copied from the dictionary results or other apps (fixed 2026-12-09)
 Selecting results in the dictionary panel, Ctrl+C, then Ctrl+V on the canvas did
 nothing: Ctrl+V only pasted the editor's own in-memory copy. Now a `paste`

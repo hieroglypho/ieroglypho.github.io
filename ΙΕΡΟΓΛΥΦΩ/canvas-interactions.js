@@ -1000,6 +1000,12 @@ function alignObjects(direction = 'horizontal') {
         const rowLeft = r => Math.min(...r.map(i => i.ext.left));
         const target = Math.min(...rows.map(rowLeft));
         rows.forEach(r => { const d = target - rowLeft(r); r.forEach(i => moveX(i, d)); });
+    } else if (direction === 'right') {
+        // The mirror image of 'left' (Shift+L), for right-to-left text.
+        const rows = clusterRows(items, i => i.ext);
+        const rowRight = r => Math.max(...r.map(i => i.ext.right));
+        const target = Math.max(...rows.map(rowRight));
+        rows.forEach(r => { const d = target - rowRight(r); r.forEach(i => moveX(i, d)); });
     } else if (direction === 'top') {
         const target = Math.min(...items.map(i => i.ext.top));
         items.forEach(i => moveY(i, target - i.ext.top));

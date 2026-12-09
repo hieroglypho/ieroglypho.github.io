@@ -1308,6 +1308,11 @@ window.addEventListener('keydown', function (e) {
             b: 'bottom',
             l: 'left',
         };
+        // Shift+L: align rights (R is mirror).
+        if (e.shiftKey && e.key.toLowerCase() === 'l') {
+            alignObjects('right');
+            return;
+        }
         if (alignMap[e.key.toLowerCase()]) {
             alignObjects(alignMap[e.key.toLowerCase()]);
             return;

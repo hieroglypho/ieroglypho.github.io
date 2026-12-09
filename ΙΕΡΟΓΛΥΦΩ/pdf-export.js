@@ -567,7 +567,7 @@ function renderObjectsToPainter(objs, painter) {
 // The objects that belong in an export (no grid, page guide or editing aids).
 function exportableObjects() {
     return canvas.getObjects().filter(o => o && o.visible !== false
-        && !o._pageGuide && !o.isGridGroup && !o.grid && !o._straightenAid);
+        && !o._pageGuide && !o.isGridGroup && !o.grid);
 }
 
 // The same objects, with the signs in reading order (signsInReadingOrder):

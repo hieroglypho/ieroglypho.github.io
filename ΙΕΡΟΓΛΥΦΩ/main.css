@@ -1886,39 +1886,6 @@ time {
     color: #aaa;
     font-size: 12px;
 }
-/* Instruction bar while straightening (top of the window, above the canvas). */
-.photo-hint {
-    position: fixed;
-    top: 70px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 2000;
-    max-width: min(640px, calc(100vw - 32px));
-    padding: 9px 16px;
-    background: rgba(0, 0, 0, 0.85);
-    color: #fff;
-    border-radius: 6px;
-    font-size: 14px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-    pointer-events: none;
-}
-.photo-hint[hidden] { display: none; }
-/* Placed over the "Gardiner:" bar: same box, one line. */
-.photo-hint.on-bar {
-    transform: none;
-    max-width: none;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    padding: 0 12px;
-    border-radius: 5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.photo-hint { transition: opacity 0.15s ease; }
-.photo-hint.faded { opacity: 0.1; }
-
 /* JSesh import report (jsesh-import.js): what was opened and what could not be shown. */
 .import-report {
     position: fixed;

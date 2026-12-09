@@ -7,10 +7,6 @@
  *   • lock      — the photo stops reacting to the mouse, so signs can be placed,
  *                 moved and drag-selected on top of it without grabbing it
  *   • rotate    — slider, ±0.5° nudges, ±90° turns
- *   • straighten — click two points along a line that should be level (a
- *                 register line, a column edge); the photo turns so that line
- *                 lies on the grid, pivoting on the line's middle so the part
- *                 you are tracing stays put
  *   • fit to view, reset angle, hide, replace, remove
  *   • "Include photo in exports" — PNG / PDF / SVG / Copy image with or
  *                 without the photo
@@ -90,15 +86,11 @@ function normAngle(a) {
     return a > 180 ? a - 360 : a;
 }
 
-// Turn the photo to `angle` degrees, pivoting on canvas point `pivot`
-// (default: the photo's own centre).
-function setPhotoAngle(o, angle, pivot) {
+// Turn the photo to `angle` degrees about its own centre.
+function setPhotoAngle(o, angle) {
     const center = o.getCenterPoint();
-    const p = pivot || center;
-    const delta = fabric.util.degreesToRadians(normAngle(angle) - (o.angle || 0));
-    const newCenter = fabric.util.rotatePoint(center, p, delta);
     o.set('angle', normAngle(angle));
-    o.setPositionByOrigin(newCenter, 'center', 'center');
+    o.setPositionByOrigin(center, 'center', 'center');
     o.setCoords();
 }
 
@@ -142,105 +134,6 @@ function fitPhotoToView() {
     o.setPositionByOrigin(new fabric.Point(tl.x + viewW / 2, tl.y + viewH / 2), 'center', 'center');
     o.setCoords();
     commitPhotoChange();
-}
-
-// ------------------------------------------------------------ straighten ---
-let straighten = null;   // { first, line, dot, saved } while picking
-
-function startStraighten() {
-    const o = currentPhoto();
-    if (!o || straighten) return;
-    closePhotoPanel();
-    canvas.discardActiveObject();
-    straighten = {
-        first: null, line: null, dot: null,
-        saved: { selection: canvas.selection, skip: canvas.skipTargetFind, cursor: canvas.defaultCursor }
-    };
-    canvas.selection = false;
-    canvas.skipTargetFind = true;          // clicks must not grab or move anything
-    canvas.defaultCursor = 'crosshair';
-    canvas.on('mouse:down', straightenDown);
-    canvas.on('mouse:move', straightenMove);
-    document.addEventListener('keydown', straightenKey, true);
-    showPhotoHint('📐 Click two points on a line that should be level or upright · Esc cancels');
-    canvas.requestRenderAll();
-}
-
-function straightenMarker(p) {
-    const zoom = canvas.getZoom() || 1;
-    return new fabric.Circle({
-        left: p.x, top: p.y, radius: 4 / zoom, originX: 'center', originY: 'center',
-        fill: '#ff3b30', stroke: '#fff', strokeWidth: 1 / zoom,
-        selectable: false, evented: false, excludeFromExport: true, _straightenAid: true
-    });
-}
-
-function straightenDown(opt) {
-    if (!straighten) return;
-    const p = canvas.getPointer(opt.e);
-    if (!straighten.first) {
-        const zoom = canvas.getZoom() || 1;
-        straighten.first = p;
-        straighten.dot = straightenMarker(p);
-        straighten.line = new fabric.Line([p.x, p.y, p.x, p.y], {
-            stroke: '#ff3b30', strokeWidth: 2 / zoom, strokeDashArray: [6 / zoom, 4 / zoom],
-            selectable: false, evented: false, excludeFromExport: true, _straightenAid: true
-        });
-        canvas.add(straighten.line, straighten.dot);
-        canvas.requestRenderAll();
-        return;
-    }
-    const a = straighten.first;
-    const dx = p.x - a.x, dy = p.y - a.y;
-    if (Math.hypot(dx, dy) * (canvas.getZoom() || 1) < 10) return;   // too short: wait for a real second point
-    const lineAngle = fabric.util.radiansToDegrees(Math.atan2(dy, dx));
-    // Turn by the smallest amount that brings the line onto an axis
-    // (level or upright): always within ±45°.
-    let delta = -lineAngle;
-    delta = normAngle(delta);
-    delta = ((delta + 45) % 90 + 90) % 90 - 45;
-    const o = currentPhoto();
-    const pivot = new fabric.Point((a.x + p.x) / 2, (a.y + p.y) / 2);
-    endStraighten();
-    if (o && Math.abs(delta) > 0.01) {
-        pushPhotoUndo(photoTransformState(o));
-        setPhotoAngle(o, (o.angle || 0) + delta, pivot);
-        commitPhotoChange();
-        showCanvasToast(`Photo turned ${delta > 0 ? '+' : ''}${delta.toFixed(1)}°`);
-    } else {
-        showCanvasToast('Already straight');
-    }
-}
-
-function straightenMove(opt) {
-    if (!straighten) return;
-    fadeHintNear(opt.e);
-    if (!straighten.line) return;
-    const p = canvas.getPointer(opt.e);
-    straighten.line.set({ x2: p.x, y2: p.y });
-    canvas.requestRenderAll();
-}
-
-function straightenKey(e) {
-    if (e.key === 'Escape' && straighten) {
-        e.stopPropagation();
-        endStraighten();
-        showCanvasToast('Straighten cancelled');
-    }
-}
-
-function endStraighten() {
-    if (!straighten) return;
-    canvas.off('mouse:down', straightenDown);
-    canvas.off('mouse:move', straightenMove);
-    document.removeEventListener('keydown', straightenKey, true);
-    canvas.getObjects().filter(o => o._straightenAid).forEach(o => canvas.remove(o));
-    canvas.selection = straighten.saved.selection;
-    canvas.skipTargetFind = straighten.saved.skip;
-    canvas.defaultCursor = straighten.saved.cursor;
-    straighten = null;
-    hidePhotoHint();
-    canvas.requestRenderAll();
 }
 
 // ----------------------------------------------------------------- toggles ---
@@ -371,7 +264,6 @@ function initPhotoPanel() {
             case 'cw90': rotatePhotoBy(90); break;
             case 'minus': rotatePhotoBy(-0.5); break;
             case 'plus': rotatePhotoBy(0.5); break;
-            case 'straighten': startStraighten(); break;
             case 'fit': fitPhotoToView(); break;
             case 'reset': resetPhotoAngle(); break;
             case 'replace': replacePhoto(); break;
@@ -395,57 +287,15 @@ function initPhotoPanel() {
     });
     panel.querySelector('#photoExport').addEventListener('change', (e) => setPhotoExport(e.target.checked));
 
-    // Close when clicking elsewhere (like the colour popup); not while straightening.
+    // Close when clicking elsewhere (like the colour popup).
     document.addEventListener('click', (e) => {
         if (panel.hidden || panel.contains(e.target)) return;
         if (e.target.closest('#bgBtn')) return;
         closePhotoPanel();
     });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !panel.hidden && !straighten) closePhotoPanel();
+        if (e.key === 'Escape' && !panel.hidden) closePhotoPanel();
     });
-}
-
-// A hint bar over the canvas while straightening.
-function showPhotoHint(msg) {
-    let hint = document.getElementById('photoHint');
-    if (!hint) {
-        hint = document.createElement('div');
-        hint.id = 'photoHint';
-        hint.className = 'photo-hint';
-        document.body.appendChild(hint);
-    }
-    hint.textContent = msg;
-    hint.classList.remove('faded');
-    // Sit exactly on the "Gardiner:" bar, which already covers the top of the
-    // canvas, so the hint hides nothing new. Fallback: centred over the canvas.
-    const bar = document.getElementById('pastedNamesContainer');
-    const b = bar && bar.getBoundingClientRect();
-    if (b && b.width && b.height) {
-        hint.classList.add('on-bar');
-        Object.assign(hint.style, { left: `${Math.round(b.left)}px`, top: `${Math.round(b.top)}px`,
-                                    width: `${Math.round(b.width)}px`, height: `${Math.round(b.height)}px` });
-    } else {
-        hint.classList.remove('on-bar');
-        const r = canvas.upperCanvasEl && canvas.upperCanvasEl.getBoundingClientRect();
-        if (r && r.width) hint.style.left = `${Math.round(r.left + r.width / 2)}px`;
-    }
-    hint.hidden = false;
-}
-
-// Whatever its place, the hint fades almost away while the pointer is near it,
-// so a line at the very top of the photo can still be seen and clicked
-// (the hint never takes clicks: pointer-events none).
-function fadeHintNear(e) {
-    const hint = document.getElementById('photoHint');
-    if (!hint || hint.hidden || !e) return;
-    const r = hint.getBoundingClientRect(), m = 40;
-    const near = e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m;
-    hint.classList.toggle('faded', near);
-}
-function hidePhotoHint() {
-    const hint = document.getElementById('photoHint');
-    if (hint) hint.hidden = true;
 }
 
 // --------------------------------------------------------------- wiring ---

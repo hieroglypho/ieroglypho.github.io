@@ -815,11 +815,11 @@ function loadFromShareLink() {
 // banner. Non-destructive — restore only happens if the user clicks Restore, so
 // a deliberate fresh start is never silently overwritten.
 function initAutosaveRestore() {
-    // Every real canvas change (not the page guide or the straighten line) marks
+    // Every real canvas change (not the page guide or the grid) marks
     // the work unsaved and streams into the debounced writer.
     const onChange = e => {
         const t = e && e.target;
-        if (t && (t._pageGuide || t._straightenAid || t.isGridGroup || t.grid)) return;
+        if (t && (t._pageGuide || t.isGridGroup || t.grid)) return;
         canvasModified = true;
         scheduleAutosave();
     };

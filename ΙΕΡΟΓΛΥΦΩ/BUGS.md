@@ -26,6 +26,15 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-18 — Ctrl+D distributed only sideways, by origin, and had no undo (fixed 2026-12-09)
+The old handler (editor-init.js) spaced the objects' `left` values evenly: a
+column of signs only got nudged sideways (looked like centring), sign widths
+were ignored, stacked signs were pulled apart, and nothing was recorded for
+undo. Now `distributeObjects` (canvas-interactions.js): one line → equal ink
+gaps between quadrats (stacked signs move together); several lines → equal gaps
+between lines, each line a block; outermost pieces stay; one undo step; a toast
+instead of an alert when there is nothing to spread (fewer than three pieces).
+
 ### BUG-17 — a workspace saved with signs selected reopened them off towards the top-left (fixed 2026-12-09)
 `serializeWorkspace` (workspace.js) wrote each object with `obj.toJSON`, which
 inside an ActiveSelection gives left/top relative to the selection's centre, so

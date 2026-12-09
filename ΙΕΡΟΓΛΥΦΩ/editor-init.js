@@ -1253,27 +1253,10 @@ window.addEventListener('keydown', function (e) {
         return;
     }
 
-    // Distribute objects equally (Ctrl + D)
+    // Distribute: equal gaps along the line, or between lines (Ctrl + D).
     if (e.ctrlKey && (e.key.toLowerCase() === 'd')) {
         e.preventDefault();
-        const selectedObjects = canvas.getActiveObjects();
-        if (selectedObjects.length < 2) {
-            alert("Select at least two objects to distribute them.");
-            return;
-        }
-
-        // Sort and calculate equal spacing
-        selectedObjects.sort((a, b) => a.left - b.left);
-        const spacing =
-            (selectedObjects[selectedObjects.length - 1].left - selectedObjects[0].left) /
-            (selectedObjects.length - 1);
-
-        selectedObjects.forEach((obj, index) => {
-            obj.set('left', selectedObjects[0].left + index * spacing);
-            obj.setCoords();
-        });
-
-        canvas.requestRenderAll();
+        if (!isInTextField) distributeObjects();
         return;
     }
 

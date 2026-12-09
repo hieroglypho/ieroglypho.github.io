@@ -1031,6 +1031,66 @@ function alignObjects(direction = 'horizontal') {
 // overlap, so a multi-glyph row slides over as a unit with its internal spacing
 // intact — instead of every glyph piling up on the centerline. The four single
 // text lines and the five-glyph row in a typical word card each become one row.
+// Ctrl+D: spread the selection out with equal gaps, outermost pieces fixed.
+// Signs on one line spread along the line; quadrats move as a unit, so signs
+// stacked one above the other stay together. Several lines spread vertically,
+// each line moving as a block. Gaps are measured between the visible ink.
+// One undo step.
+function distributeObjects() {
+    const selection = canvas.getActiveObjects();
+    if (selection.length < 2) {
+        showCanvasToast('Select at least two objects to distribute them');
+        return;
+    }
+    canvas.discardActiveObject();   // canvas coords (see alignObjects)
+    const undoActions = selection.map(o => ({
+        type: 'modify', actionType: 'moving',
+        state: {
+            type: 'single', id: o.id,
+            state: o.toJSON(['left', 'top', 'angle', 'scaleX', 'scaleY', 'flipX', 'flipY'])
+        }
+    }));
+    const items = selection.map(o => ({ obj: o, ext: objInkExtent(o) }));
+    const rows = clusterRows(items, i => i.ext);
+
+    // pieces: arrays of items that move together; lo/hi read a piece's extent
+    // along the axis; move shifts it.
+    const spread = (pieces, lo, hi, prop) => {
+        if (pieces.length < 3) return false;
+        const P = pieces.map(g => ({ g, lo: Math.min(...g.map(lo)), hi: Math.max(...g.map(hi)) }))
+            .sort((a, b) => a.lo - b.lo);
+        const span = P[P.length - 1].hi - P[0].lo;
+        const gap = (span - P.reduce((s, x) => s + (x.hi - x.lo), 0)) / (P.length - 1);
+        let at = P[0].lo;
+        P.forEach(x => {
+            const d = at - x.lo;
+            if (d) x.g.forEach(i => { i.obj.set(prop, i.obj[prop] + d); i.obj.setCoords(); });
+            at += (x.hi - x.lo) + gap;
+        });
+        return true;
+    };
+
+    let moved;
+    if (rows.length === 1) {
+        // Quadrats: signs whose ink overlaps side to side.
+        const cols = clusterRows(items, i => ({ top: i.ext.left, bottom: i.ext.right }));
+        moved = spread(cols, i => i.ext.left, i => i.ext.right, 'left');
+    } else {
+        moved = spread(rows, i => i.ext.top, i => i.ext.bottom, 'top');
+    }
+
+    if (moved) {
+        recordBatch(undoActions);
+        canvasModified = true;
+    } else {
+        showCanvasToast(rows.length === 1
+            ? 'Distribute needs at least three signs (or quadrats) on the line'
+            : 'Distribute needs at least three lines');
+    }
+    canvas.setActiveObject(new fabric.ActiveSelection(selection, { canvas }));
+    canvas.requestRenderAll();
+}
+
 function centerObjectsHorizontally() {
     const selection = canvas.getActiveObjects();
     if (selection.length < 2) return;

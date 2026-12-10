@@ -171,12 +171,35 @@ function openGlyphTextDialog() {
     const sizeField = document.getElementById('glyphTextFontSize');
     if (sizeField && typeof paletteDropSize === 'function') sizeField.value = paletteDropSize();
     fitGlyphTextInput();
-    document.getElementById('glyphTextInput').focus();
+    glyphTextMessage('');
+    // Text left from last time (closed without adding) is kept, selected so
+    // typing replaces it.
+    const input = document.getElementById('glyphTextInput');
+    input.focus();
+    input.select();
 }
 
+function glyphTextDialogOpen() {
+    return document.getElementById('glyphTextDialog').style.display === 'block';
+}
+
+// A message inside the dialog (empty: hide it).
+function glyphTextMessage(text) {
+    const box = document.getElementById('glyphTextMsg');
+    if (!box) return;
+    box.textContent = text;
+    box.hidden = !text;
+    if (text) document.getElementById('glyphTextInput').focus();   // to fix it straight away
+}
+
+// Cancel, Esc and a click outside only close the dialog: what was typed stays
+// for next time. It is emptied once it has been added.
 function closeGlyphTextDialog() {
     document.getElementById('glyphTextDialog').style.display = 'none';
     document.getElementById('glyphTextOverlay').style.display = 'none';
+}
+
+function clearGlyphTextDialog() {
     document.getElementById('glyphTextInput').value = '';
     fitGlyphTextInput();
     const translit = document.getElementById('threeLineTranslit');
@@ -185,17 +208,45 @@ function closeGlyphTextDialog() {
     if (translation) translation.value = '';
 }
 
+// Does the input hold any sign? Asked of the layout engine's own parser (it
+// reads brackets, enclosures and the rest), then of the plain sign reader.
+function glyphInputHasSigns(raw) {
+    const mdc = unicodeLayoutToMdC(raw);
+    try {
+        const tree = parseMdCTree(tokenizeMdC(mdc));
+        if (tree && tree.children.some(c => c.kind === 'cadrat')) return true;
+    } catch (_) { /* fall through */ }
+    return parseMdCInput(mdc).length > 0;
+}
+
+function addedFromGlyphTextDialog() {
+    closeGlyphTextDialog();
+    clearGlyphTextDialog();
+}
+
 async function addGlyphsFromDialog() {
     const raw = document.getElementById('glyphTextInput').value;
-    const fontSize = parseInt(document.getElementById('glyphTextFontSize').value, 10) || 60;
+    const fontSize = Math.min(400, Math.max(8,
+        parseInt(document.getElementById('glyphTextFontSize').value, 10) || 60));
     const mode = document.querySelector('input[name="glyphMode"]:checked')?.value || 'textRun';
     try { localStorage.setItem('glyphMode', mode); } catch (_) { }
 
     if (mode === 'threeLine') {
         const translit = document.getElementById('threeLineTranslit').value;
         const translation = document.getElementById('threeLineTranslation').value;
+        if (!raw.trim() && !translit.trim() && !translation.trim()) {
+            glyphTextMessage('Type some signs, a transliteration or a translation first.');
+            return;
+        }
         await addThreeLineBlock(raw, translit, translation, fontSize);
-        closeGlyphTextDialog();
+        addedFromGlyphTextDialog();
+        return;
+    }
+
+    // Nothing that reads as a sign: say so here and keep the dialog open.
+    if (!raw.trim()) { glyphTextMessage('Type or paste some signs first.'); return; }
+    if (!glyphInputHasSigns(raw)) {
+        glyphTextMessage('No signs recognised. Use Gardiner codes (A1-D21-N35), sound codes (ra-mn-xpr) or hieroglyph characters.');
         return;
     }
 
@@ -216,23 +267,19 @@ async function addGlyphsFromDialog() {
         // font (wrong metrics) if this hasn't loaded yet.
         try { await document.fonts.load(`${MDC_BASE}px ${MDC_FONT}`); } catch (_) { /* best-effort */ }
         handleMdCInput(raw, { rtl, size: fontSize });
-        closeGlyphTextDialog();
+        addedFromGlyphTextDialog();
         return;
     }
 
     // textRun: one selectable fabric.IText holding the whole string.
     const matches = parseMdCInput(raw);
-    if (matches.length === 0) {
-        alert('No glyphs recognized. Enter Gardiner codes (e.g. A1-D21-N35) or paste Unicode hieroglyphs.');
-        return;
-    }
     const glyphString = matches.map(m => m[1]).join('');
     try {
         await document.fonts.load(`${fontSize}px "Noto Sans Egyptian Hieroglyphs"`);
     } catch (_) { /* best-effort */ }
     const at = getInsertPoint();
     addGlyphTextRun(glyphString, at.x, at.y, fontSize);
-    closeGlyphTextDialog();
+    addedFromGlyphTextDialog();
 }
 
 // =============================================================================
@@ -457,14 +504,24 @@ function initKeyboardAndSearch() {
 
     // Close when clicking overlay
     document.getElementById('keyboardOverlay').addEventListener('click', closeKeyboard);
+    // Esc closes it too (like Cancel).
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.getElementById('keyboardDialog').style.display === 'block') {
+            e.preventDefault(); closeKeyboard();
+        }
+    });
 
     // Glyph text run dialog: dismiss on overlay click and on Enter (with Shift
     // for newline, matching common chat UX).
     const glyphOverlay = document.getElementById('glyphTextOverlay');
     if (glyphOverlay) glyphOverlay.addEventListener('click', closeGlyphTextDialog);
+    // Esc closes it (keeping what was typed).
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && glyphTextDialogOpen()) { e.preventDefault(); closeGlyphTextDialog(); }
+    });
     const glyphInput = document.getElementById('glyphTextInput');
     if (glyphInput) {
-        glyphInput.addEventListener('input', fitGlyphTextInput);
+        glyphInput.addEventListener('input', () => { fitGlyphTextInput(); glyphTextMessage(''); });
         glyphInput.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace') e.stopPropagation();
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -511,7 +568,9 @@ function initMainMenu() {
     saveAsPdfBtn.addEventListener('click', (e) => { e.stopPropagation(); saveToPDF(); close(); });
     const saveAsPdfTextBtn = document.getElementById('saveAsPdfTextBtn');
     if (saveAsPdfTextBtn) saveAsPdfTextBtn.addEventListener('click', (e) => { e.stopPropagation(); saveToPDFText(); close(); });
-    openBtn.addEventListener('click', (e) => { e.stopPropagation(); loadWorkspace(); close(); });
+    openBtn.addEventListener('click', (e) => { e.stopPropagation(); close(); openWorkspaceChecked(); });
+    const newBtn = document.getElementById('newWorkspaceBtn');
+    if (newBtn) newBtn.addEventListener('click', (e) => { e.stopPropagation(); close(); newWorkspace(); });
     const shareBtn = document.getElementById('shareLinkBtn');
     if (shareBtn) shareBtn.addEventListener('click', (e) => { e.stopPropagation(); shareWorkspace(); close(); });
     if (aboutBtn) aboutBtn.addEventListener('click', (e) => { e.stopPropagation(); openAbout(); close(); });

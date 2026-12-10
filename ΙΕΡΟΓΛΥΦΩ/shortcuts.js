@@ -10,12 +10,12 @@ const EDITOR_SHORTCUTS = [
     { group: 'Select & edit', items: [
         { keys: ['Ctrl+A'], short: 'Select all', long: 'Select all objects on the canvas' },
         { keys: ['Esc'], short: 'Deselect', long: 'Deselect' },
-        { keys: ['← ↑ → ↓'], short: 'Move 5 px', long: 'Move selection by 5&nbsp;px' },
+        { keys: ['← ↑ → ↓'], short: 'Move 5 px', long: 'Move selection by 5&nbsp;px (one <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes a run of presses)' },
         { keys: ['Shift+arrow'], short: 'Move 1 px', long: 'Fine move by 1&nbsp;px' },
         { keys: ['Ctrl+← →'], short: 'Next / previous object', long: 'Cycle through objects on the canvas' },
         { keys: ['Delete', 'Backspace'], short: 'Delete', long: 'Remove selection (with the rest of its group, enclosure or three-line block)' },
         { keys: ['Alt+Delete'], short: 'Delete just these signs', long: 'Remove only the selected sign(s), leaving the rest of their set' },
-        { keys: ['Alt+drag'], short: 'Move one sign of a set', long: 'Move one sign of a group, enclosure or three-line block on its own' },
+        { keys: ['Alt+drag'], short: 'Move one sign of a set', long: 'Move one sign of a group (such as a cartouche and its name), enclosure or three-line block on its own' },
         { keys: ['Ctrl+L'], short: 'Lock / unlock', long: 'Lock / unlock selected object(s)' },
         { keys: ['Ctrl+Z'], short: 'Undo', long: 'Undo last action' },
         { keys: ['Ctrl+Y', 'Ctrl+Shift+Z'], short: 'Redo', long: 'Redo' },
@@ -39,6 +39,12 @@ const EDITOR_SHORTCUTS = [
         { keys: ['Ctrl+J'], short: 'Duplicate', long: 'Duplicate the selection: click to place the copy, like paste' },
         { keys: ['M'], short: 'Copy as MdC', long: 'Copy selection as MdC code (also the <strong>→MdC</strong> toolbar button)' },
         { keys: ['U'], short: 'Copy as Unicode', long: 'Copy selection as Unicode text with layout (also in the right-click menu)' },
+    ] },
+    { group: 'Dialogs', items: [
+        { keys: ['Enter'], short: 'Add', long: 'Add (in the 𓂀… and text dialogs)' },
+        { keys: ['Shift+Enter'], short: 'New line', long: 'Start a new line' },
+        { keys: ['Esc'], short: 'Close', long: 'Close the dialog (the 𓂀… dialog keeps what you typed for next time)' },
+        { keys: ['Ctrl+B', 'Ctrl+I'], short: 'Bold / italic', long: 'Bold / italic (text dialog)' },
     ] },
     { group: 'File & view', items: [
         { keys: ['Ctrl+S'], short: 'Save', long: 'Save the workspace (to the open file, or choose where the first time)' },

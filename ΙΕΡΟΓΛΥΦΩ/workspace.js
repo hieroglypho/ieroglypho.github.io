@@ -460,6 +460,98 @@ async function loadWorkspace() {
     loadWorkspaceFromInput();
 }
 
+// =============================================================================
+// New, and the question before New / Open
+// =============================================================================
+// Work counts as unsaved when something changed since the last save (or open)
+// and the canvas holds anything at all.
+function hasUnsavedWork() {
+    return canvasModified && canvas.getObjects().some(o => !o._pageGuide && !o.isGridGroup && !o.grid);
+}
+
+// "Save your work first?" with Save / Don't save / Cancel. Resolves to
+// 'saved', 'discard' or 'cancel'; straight to 'discard' when nothing is
+// unsaved. `then` names what follows ("starting a new page"). With
+// `clickAfterSave` (a file window comes next, and the browser opens one only
+// straight after a click) a successful Save leaves the box up with one button
+// to go on, labelled clickAfterSave.
+function askAboutUnsavedWork(then, clickAfterSave = '') {
+    if (!hasUnsavedWork()) return Promise.resolve('discard');
+    const overlay = document.getElementById('unsavedOverlay');
+    const text = document.getElementById('unsavedText');
+    const title = document.getElementById('unsavedTitle');
+    const saveBtn = document.getElementById('unsavedSaveBtn');
+    const discardBtn = document.getElementById('unsavedDiscardBtn');
+    const cancelBtn = document.getElementById('unsavedCancelBtn');
+    const where = currentFile.name ? ` to “${currentFile.name}”` : '';
+    title.textContent = 'Save your work first?';
+    text.textContent = `This page has changes that aren't saved${where}. Save them before ${then}?`;
+    saveBtn.textContent = 'Save';
+    discardBtn.hidden = false;
+    overlay.style.display = 'flex';
+    saveBtn.focus();
+    return new Promise(resolve => {
+        let afterSave = false;
+        const finish = (answer) => {
+            overlay.style.display = 'none';
+            saveBtn.onclick = discardBtn.onclick = cancelBtn.onclick = overlay.onclick = null;
+            document.removeEventListener('keydown', onKey, true);
+            resolve(answer);
+        };
+        const onKey = (e) => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish('cancel'); }
+        };
+        document.addEventListener('keydown', onKey, true);
+        overlay.onclick = (e) => { if (e.target === overlay) finish('cancel'); };
+        cancelBtn.onclick = () => finish('cancel');
+        discardBtn.onclick = () => finish('discard');
+        saveBtn.onclick = async () => {
+            if (afterSave) { finish('saved'); return; }
+            overlay.style.display = 'none';      // the save window, or a download
+            await saveWorkspace();
+            if (canvasModified) { finish('cancel'); return; }   // save cancelled or failed
+            if (!clickAfterSave) { finish('saved'); return; }
+            afterSave = true;
+            title.textContent = 'Saved';
+            text.textContent = `Your work is saved${currentFile.name ? ` in “${currentFile.name}”` : ''}.`;
+            saveBtn.textContent = clickAfterSave;
+            discardBtn.hidden = true;
+            overlay.style.display = 'flex';
+            saveBtn.focus();
+        };
+    });
+}
+
+// ≡ → New: an empty page with no file, after asking about unsaved work.
+async function newWorkspace() {
+    if ((await askAboutUnsavedWork('starting a new page')) === 'cancel') return;
+    canvas.discardActiveObject();
+    canvas.clear();                       // objects, background colour and grid
+    const pastedNames = document.getElementById('pastedNames');
+    if (pastedNames) pastedNames.innerHTML = '';
+    canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+    drawGrid();
+    // canvas.clear dropped the page guide too: put it back if it was showing.
+    if (typeof pageGuideState !== 'undefined' && pageGuideState !== 'off') {
+        pageGuideObj = null;
+        setPageGuide(pageGuideState);
+    }
+    undoHistory.length = 0;               // nothing from the old page to undo
+    redoHistory.length = 0;
+    setCurrentFile(null, null);
+    canvasModified = false;
+    updateDocTitle();
+    clearAutosave();
+    canvas.requestRenderAll();
+}
+
+// ≡ → Open…: the same question first. After a Save the file window needs a
+// fresh click, so the box offers "Open a file…".
+async function openWorkspaceChecked() {
+    if ((await askAboutUnsavedWork('opening another file', 'Open a file…')) === 'cancel') return;
+    loadWorkspace();
+}
+
 function loadWorkspaceFromInput() {
     const fileInput = document.createElement('input');
     fileInput.type = 'file';

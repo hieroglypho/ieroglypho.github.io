@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=8e100778">
+    <link rel="stylesheet" href="main.css?v=9ea9c9a1">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -175,6 +175,7 @@
             <div id="mainMenu" class="save-menu hidden">
                 <!-- Icons: simple line drawings (own), 20×20, stroke = currentColor. -->
                 <div class="mm-head" role="presentation">File</div>
+                <button id="newWorkspaceBtn" class="mm-item" title="Start an empty page (asks first if there is unsaved work)"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.5 2.5H5v15h10V6z"/><path d="M11.5 2.5V6H15"/><path d="M10 9.5v5M7.5 12h5"/></svg></span><span class="mm-label">New</span></button>
                 <button id="loadWorkspaceBtn" class="mm-item" title="Open a saved workspace (.json). Save then writes back to it."><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6A1.5 1.5 0 0 1 4 4.5h3.5l2 2H16A1.5 1.5 0 0 1 17.5 8v6.5A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg></span><span class="mm-label">Open…</span></button>
                 <button id="openJSeshBtn" class="mm-item" title="Open a JSesh text (.gly). You can also drop the file on the canvas."><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6.5l3.5 3.5v11.5H5z"/><path d="M11.5 2.5V6H15"/><path d="M10 9v5.5M7.6 12.2l2.4 2.4 2.4-2.4"/></svg></span><span class="mm-label">Open JSesh file (.gly)…</span></button>
                 <button id="saveAsJsonBtn" class="mm-item" title="Save the workspace (a JSON file): the first time you choose where, then it saves to the same file"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h9.5L17 6.5V17H4z"/><path d="M7 3v4h6V3"/><path d="M7 17v-5h7v5"/></svg></span><span class="mm-label">Save</span><span class="mm-key">Ctrl+S</span></button>
@@ -323,7 +324,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=f8cb24ef" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=87900467" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -362,6 +363,19 @@
     </div>
 
     <!-- About overlay (reuses the .help-overlay backdrop; body-level) -->
+    <!-- Unsaved work: asked before New and Open (workspace.js, askAboutUnsavedWork). -->
+    <div class="help-overlay" id="unsavedOverlay">
+        <div class="about-card unsaved-card" role="dialog" aria-labelledby="unsavedTitle">
+            <h3 id="unsavedTitle">Save your work first?</h3>
+            <p id="unsavedText"></p>
+            <div class="dialog-buttons">
+                <button class="dialog-btn neutral" id="unsavedCancelBtn">Cancel</button>
+                <button class="dialog-btn cancel" id="unsavedDiscardBtn">Don't save</button>
+                <button class="dialog-btn add" id="unsavedSaveBtn">Save</button>
+            </div>
+        </div>
+    </div>
+
     <div class="help-overlay" id="aboutOverlay">
         <div class="about-card" role="dialog" aria-label="About ΙΕΡΟΓΛΥΦΩ">
             <button class="about-close" id="aboutCloseBtn" title="Close (Esc)" aria-label="Close">×</button>
@@ -517,23 +531,26 @@
         <div class="keyboard-overlay" id="glyphTextOverlay"></div>
         <div class="keyboard-dialog" id="glyphTextDialog">
             <div style="margin-bottom: 8px; font-size: 12px; color: #aaa; line-height: 1.4;">
-                Type or paste Unicode hieroglyphs, or Gardiner codes
-                (e.g. <code style="color:#ddd;">A1-D21-N35</code>).
+                Type or paste Unicode hieroglyphs, Gardiner codes
+                (<code style="color:#ddd;">A1-D21-N35</code>) or sound codes
+                (<code style="color:#ddd;">ra-mn-xpr</code>).
             </div>
             <div class="input-container">
                 <textarea class="keyboard-input" id="glyphTextInput"
                     placeholder="𓀀𓏏𓇋   or   A1 D21 N35   or   (M17:X1)*N35"
                     style="height: 60px; font-size: 32px;"></textarea>
-                <input type="number" id="glyphTextFontSize" class="font-size-input" value="60" min="12" max="200">
+                <label class="size-field">Size
+                    <input type="number" id="glyphTextFontSize" class="font-size-input" value="60" min="8" max="400">
+                </label>
             </div>
             <div class="glyph-mode-row" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px; font-size:12px; color:#ddd;">
                 <label style="cursor:pointer; user-select:none;">
                     <input type="radio" name="glyphMode" value="textRun" checked>
-                    Single text run <span style="color:#888;">(linear, selectable / citable)</span>
+                    Single text run <span style="color:#888;">(one line of signs, edited like text)</span>
                 </label>
                 <label style="cursor:pointer; user-select:none;">
                     <input type="radio" name="glyphMode" value="individual">
-                    Individual signs <span style="color:#888;">(draggable &mdash; MdC layout&nbsp;&nbsp;:&nbsp;*&nbsp;-&nbsp;( ))</span>
+                    Individual signs <span style="color:#888;">(each sign moves on its own; stacks with MdC&nbsp;&nbsp;:&nbsp;*&nbsp;( ))</span>
                 </label>
                 <label style="cursor:pointer; user-select:none;">
                     <input type="radio" name="glyphMode" value="threeLine">
@@ -589,6 +606,7 @@
                     style="height:36px; font-size:16px;"></textarea>
             </div>
 
+            <div class="glyph-text-msg" id="glyphTextMsg" hidden></div>
             <div class="dialog-buttons">
                 <button class="dialog-btn cancel" onclick="closeGlyphTextDialog()">Cancel</button>
                 <button class="dialog-btn add" onclick="addGlyphsFromDialog()">Add</button>
@@ -603,16 +621,16 @@
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="editor-core.js?v=891c7f0a"></script>
         <script defer src="canvas-interactions.js?v=b0841539"></script>
-        <script defer src="workspace.js?v=d64cc8e8"></script>
+        <script defer src="workspace.js?v=ab6ab1d6"></script>
         <script defer src="export.js?v=84a07ae1"></script>
         <script defer src="pdf-export.js?v=3257fdc2"></script>
         <script defer src="drawing-tools.js?v=f8ef855b"></script>
         <script defer src="text-style.js?v=a824ee93"></script>
-        <script defer src="glyph-input.js?v=265d82b7"></script>
+        <script defer src="glyph-input.js?v=8a7039cd"></script>
         <script defer src="photo-trace.js?v=60666049"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
-        <script defer src="shortcuts.js?v=c04d1dcd"></script>
+        <script defer src="shortcuts.js?v=8378c334"></script>
         <script defer src="editor-init.js?v=e8b19530"></script>
         <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>

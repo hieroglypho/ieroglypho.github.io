@@ -57,7 +57,7 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
    2. `canvas-interactions.js` — `canvas.on(...)` mouse handlers (drag, marquee, pan,
       zoom, drop, dblclick, moving/rotating/scaling/modified), undo, delete/cleanup,
       `mirrorTextObject`, `alignObjects`.
-   3. `workspace.js` — `saveWorkspace` (Save / Save as…), `loadWorkspace`, `syncPastedNamesWithCanvas`,
+   3. `workspace.js` — `saveWorkspace` (Save / Save as…), `loadWorkspace`, `newWorkspace` (≡ → New) and `askAboutUnsavedWork` (Save / Don't save / Cancel before New and Open), `syncPastedNamesWithCanvas`,
       and the save-window helpers every export uses (`chooseSaveTarget`, `writeSaveTarget`,
       `saveExport`, `suggestedSaveName`): File System Access API where the browser has it
       (save window, Save writes back to the open file `currentFile`, kept in the autosave),

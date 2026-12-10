@@ -1099,6 +1099,25 @@ a.tla-link:focus-visible {
     font-size: 18px;
 }
 
+/* A size box with its name above it (𓂀… dialog). */
+.size-field {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    color: #aaa;
+}
+/* "No signs recognised" and the like, in the 𓂀… dialog itself. */
+.glyph-text-msg {
+    margin: -2px 0 10px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: #4a2323;
+    color: #ffc9c9;
+    font-size: 12px;
+}
+
 .font-size-input {
     width: 60px;
     padding: 8px;
@@ -1181,6 +1200,26 @@ a.tla-link:focus-visible {
 .dialog-btn.add {
     background-color: #4CAF50;
     color: white;
+}
+
+.dialog-btn.neutral {
+    background-color: #3a3a3a;
+    color: #eee;
+}
+
+/* "Save your work first?" (before New / Open). */
+.unsaved-card {
+    width: min(440px, 92vw);
+    padding: 22px 24px 18px;
+    text-align: left;
+}
+.unsaved-card h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 600;
+}
+.unsaved-card p {
+    margin: 0 0 6px;
 }
 
 /* Text style row (text-style.js): font, bold / italic, alignment, colour. */

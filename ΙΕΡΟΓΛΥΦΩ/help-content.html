@@ -332,7 +332,7 @@
                         <li>A mix of these.</li>
                     </ul>
                 </li>
-                <li>Press <kbd>Enter</kbd> or click <strong>Add</strong> to put the whole sequence on the canvas in order (<kbd>Shift</kbd> + <kbd>Enter</kbd> starts a new line).</li>
+                <li>Press <kbd>Enter</kbd> or click <strong>Add</strong> to put the whole sequence on the canvas in order (<kbd>Shift</kbd> + <kbd>Enter</kbd> starts a new line). The <em>Size</em> box sets how big the signs land (8–400). <kbd>Esc</kbd>, <strong>Cancel</strong> or a click outside closes the dialog and keeps what you typed for next time; it is emptied once added.</li>
                 <li>Choose <em>Single text run</em>, <em>Individual signs</em> or <em>Three-line block</em> in the dialog, as described below.</li>
             </ul>
 
@@ -394,7 +394,8 @@
 
             <h3>Enclosures</h3>
             <p>Wrap a span in a drawn frame. (The toolbar's <strong>Cartouche</strong>
-            tool draws one too: round the selected signs, or a free-standing one you can resize.)</p>
+            button draws the same cartouche: fitted round the selected signs and grouped
+            with them, or a free ring you can stretch.)</p>
             <table class="cheat">
                 <thead><tr><th>Symbol</th><th>Meaning</th><th>Example</th></tr></thead>
                 <tbody>
@@ -479,10 +480,10 @@
                 <li><strong>Multi-select:</strong> <kbd>Shift</kbd> + click, or marquee-drag an empty area. <kbd>Ctrl</kbd> + <kbd>A</kbd> selects everything on the canvas; <kbd>Esc</kbd> deselects.</li>
                 <li><strong>Copy / paste:</strong> <kbd>Ctrl</kbd> + <kbd>C</kbd> copies the selection. <kbd>Ctrl</kbd> + <kbd>V</kbd> shows a faded copy that follows the mouse; click where it should go. <kbd>Shift</kbd> + click places it and keeps the faded copy, so you can place the same signs again; <kbd>Esc</kbd> or a right-click cancels. On a touch screen, tap where it should go. Right-click a spot → <em>Paste here</em> pastes straight onto that spot. <kbd>Ctrl</kbd> + <kbd>J</kbd> duplicates the selection the same way (without changing what you copied); <kbd>Ctrl</kbd> + <kbd>X</kbd> cuts. <kbd>Ctrl</kbd> + <kbd>C</kbd> also copies the signs as Unicode text, ready to paste into other apps.</li>
                 <li><strong>Pasting signs from elsewhere:</strong> select signs in the dictionary results (or hieroglyphs on a web page or in a document, or Gardiner codes such as <code>A1-D21-N35</code>), press <kbd>Ctrl</kbd> + <kbd>C</kbd>, then <kbd>Ctrl</kbd> + <kbd>V</kbd> over the canvas: the signs are added in a new row below your text, as when you click them in the results. Only the signs are taken; transliteration and translation in the selection are left out, and each copied line becomes a row. <kbd>Ctrl</kbd> + <kbd>V</kbd> always pastes what you copied last.</li>
-                <li><strong>Fine move:</strong> select, then use arrow keys (hold <kbd>Shift</kbd> for 1px steps).</li>
+                <li><strong>Fine move:</strong> select, then use arrow keys (hold <kbd>Shift</kbd> for 1px steps). One <kbd>Ctrl</kbd> + <kbd>Z</kbd> undoes a whole run of presses. The arrows move only what is selected, even one sign of a group.</li>
                 <li><strong>Edit text:</strong> double-click a text object.</li>
                 <li><strong>Group:</strong> select two or more signs and press <kbd>Ctrl</kbd> + <kbd>G</kbd> (or right-click → <em>Group</em>). Dragging, mirroring or deleting any one of them then acts on the whole group, yet each sign can still be selected, resized or recoloured on its own. <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> ungroups. A copy of a group pastes as a new group.</li>
-                <li><strong>One sign out of a set:</strong> groups, MdC enclosures (serekh, ḥwt, frame) and three-line blocks move as one. <kbd>Alt</kbd> + drag moves just the sign you grab; <kbd>Alt</kbd> + <kbd>Delete</kbd> removes just the selected sign(s).</li>
+                <li><strong>One sign out of a set:</strong> groups, MdC enclosures (serekh, ḥwt, frame) and three-line blocks move as one. <kbd>Alt</kbd> + drag moves just the sign you grab; <kbd>Alt</kbd> + <kbd>Delete</kbd> removes just the selected sign(s). To drop a sign from a cartouche, <kbd>Alt</kbd> + <kbd>Delete</kbd> it, then click a sign of the name and <strong>Cartouche</strong> to shrink the ring.</li>
                 <li><strong>Pan canvas:</strong> hold the <kbd>Space</kbd> bar and drag.</li>
                 <li><strong>Zoom:</strong> mouse wheel over the canvas.</li>
             </ul>
@@ -503,7 +504,7 @@
             <ul>
                 <li>Click <kbd>⌨</kbd> to open the text dialog.</li>
                 <li>The dialog includes special-character keys for Egyptological transliteration (<em>ꜣ ꜥ ḥ ḫ ẖ š ḳ ṯ ḏ</em>) and a Coptic row.</li>
-                <li>Set the font size before inserting, or double-click the text on the canvas to edit it later. <kbd>Enter</kbd> adds the text; <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line.</li>
+                <li>Set the font size before inserting, or double-click the text on the canvas to edit it later. <kbd>Enter</kbd> adds the text; <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line; <kbd>Esc</kbd> closes the dialog.</li>
                 <li><strong>Style:</strong> choose <em>Serif</em> (Gentium Plus) or <em>Sans</em> (Noto Sans), <strong>B</strong>old and <em>I</em>talic (<kbd>Ctrl</kbd>+<kbd>B</kbd>, <kbd>Ctrl</kbd>+<kbd>I</kbd>), left / centred / right lines, and a colour. Both fonts are built in, so the canvas, PNG, SVG and PDF all show the same letters. New text starts with the style you used last.</li>
                 <li>Double-clicking a sign opens the same dialog: there only the colour applies (for red signs, rubrics).</li>
                 <li><strong>Type transliteration:</strong> with this box ticked, the Manuel de Codage letters become transliteration as you type: <code>A</code>→ꜣ <code>a</code>→ꜥ <code>i</code>→ꞽ <code>H</code>→ḥ <code>x</code>→ḫ <code>X</code>→ẖ <code>S</code>→š <code>T</code>→ṯ <code>D</code>→ḏ; <code>^</code> before a letter makes a capital (<code>^H</code>→Ḥ). So <code>nTr</code> gives <em>nṯr</em>. Untick it for ordinary words; pasted text is never changed.</li>
@@ -546,6 +547,7 @@
             <h3>File menu (≡) — open, save, export, help</h3>
             <p>The <strong>≡</strong> button on the toolbar opens one menu in four parts: <strong>File</strong>, <strong>Export</strong>, <strong>View</strong> and <strong>Help</strong>. Shortcut keys are shown on the right; ↗ means the entry opens a new tab.</p>
             <ul>
+                <li><strong>New</strong>: an empty page, not tied to any file (the next Save asks where). If the page has changes that aren't saved, the editor asks first: <em>Save</em>, <em>Don't save</em> or <em>Cancel</em>. <strong>Open…</strong> asks the same.</li>
                 <li><strong>Save</strong> (<kbd>Ctrl</kbd>+<kbd>S</kbd>): the full workspace as a JSON file (canvas + Gardiner strip). In Chrome, Edge and Opera the first Save opens a save window where you choose the folder and the name; after that, Save writes straight back to the same file, and the tab shows the file's name (with • while there are unsaved changes). After a reload the browser may ask once more for permission to save to that file. Firefox, Safari and phones can't offer the save window to a web page: there the file goes to your browser's download folder. To choose the folder each time, turn on “Always ask where to save files” in your browser's settings.</li>
                 <li><strong>Save as…</strong> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>): save the workspace to a new file or folder; from then on Save uses the new file.</li>
                 <li><strong>Export → PNG image / SVG drawing / PDF</strong>: in Chrome, Edge and Opera each opens a save window, which starts in the folder you last used for that kind of file and suggests the workspace's name. The workspace file itself is not changed.</li>

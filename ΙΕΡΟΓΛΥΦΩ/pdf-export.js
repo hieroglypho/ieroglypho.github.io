@@ -61,8 +61,12 @@ const PDF_FONTS = {
     ext:    'HieroglyphicaExtended-Regular.ttf',          // Magna: the Extended-A signs NewGardiner lacks
     serif:  'GentiumPlus-Regular.ttf',                    // Times etc.; transliteration
     serifI: 'GentiumPlus-Italic.ttf',
+    serifB: 'GentiumPlus-Bold.ttf',
+    serifBI: 'GentiumPlus-BoldItalic.ttf',
     sans:   'NotoSans-Regular.ttf',                       // Arial etc.
-    sansI:  'NotoSans-Italic.ttf'
+    sansI:  'NotoSans-Italic.ttf',
+    sansB:  'NotoSans-Bold.ttf',
+    sansBI: 'NotoSans-BoldItalic.ttf'
 };
 const pdfFontCache = {};   // key -> Promise<{ bytes, fk }> (fk: parsed fontkit font)
 function loadPdfFont(key) {
@@ -81,10 +85,13 @@ function loadPdfFont(key) {
 function pdfFontChain(cp, css) {
     if (cp >= 0x13460 && cp <= 0x143FF) return ['ng', 'ext', 'egy'];
     if (cp >= 0x13000 && cp <= 0x1345F) return ['egy', 'ng'];
-    const italic = /(^|\s)(italic|oblique)(\s|$)/i.test(cssFontPrefix(css));
+    const prefix = cssFontPrefix(css);
+    const italic = /(^|\s)(italic|oblique)(\s|$)/i.test(prefix);
+    // Fabric writes "normal bold 24px …" (or a number such as 700).
+    const bold = /(^|\s)(bold|bolder|[6-9]00)(\s|$)/i.test(prefix);
     const serif = cssFontIsSerif(css);
-    const i = italic ? 'I' : '';
-    return serif ? ['serif' + i, 'sans' + i] : ['sans' + i, 'serif' + i];
+    const v = (bold ? 'B' : '') + (italic ? 'I' : '');
+    return serif ? ['serif' + v, 'sans' + v] : ['sans' + v, 'serif' + v];
 }
 // "italic normal 24px Times, serif" -> "italic normal" / "Times, serif"
 function cssFontPrefix(css) { const m = /^(.*?)[\d.]+px/.exec(css || ''); return m ? m[1] : ''; }

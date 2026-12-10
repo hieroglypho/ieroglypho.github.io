@@ -37,6 +37,67 @@
     font-display: swap;
 }
 
+/* Fonts for ordinary text (the TEXT tool): Serif = Gentium Plus (SIL),
+   Sans = Noto Sans; SIL OFL 1.1, fonts/GentiumPlus-NotoSans-OFL.txt. The same
+   fonts (.ttf) go into "PDF, vector text", so screen and PDF match. Fetched
+   only when a text uses them (ensureTextFonts, text-style.js). */
+@font-face {
+    font-family: 'Gentium Plus';
+    src: url('fonts/GentiumPlus-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Gentium Plus';
+    src: url('fonts/GentiumPlus-Italic.woff2') format('woff2');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Gentium Plus';
+    src: url('fonts/GentiumPlus-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Gentium Plus';
+    src: url('fonts/GentiumPlus-BoldItalic.woff2') format('woff2');
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Noto Sans';
+    src: url('fonts/NotoSans-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Noto Sans';
+    src: url('fonts/NotoSans-Italic.woff2') format('woff2');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Noto Sans';
+    src: url('fonts/NotoSans-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Noto Sans';
+    src: url('fonts/NotoSans-BoldItalic.woff2') format('woff2');
+    font-weight: 700;
+    font-style: italic;
+    font-display: swap;
+}
+
 body {
     font-family: 'Noto Sans Egyptian Hieroglyphs', 'Hieroglyphica Extended';
     color: #5d1414;
@@ -1012,7 +1073,7 @@ a.tla-link:focus-visible {
     padding: 15px;
     border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    width: 400px;
+    width: 440px;
     max-width: 90%;
     z-index: 1000;
 }
@@ -1027,7 +1088,8 @@ a.tla-link:focus-visible {
 
 .keyboard-input {
     font-family: 'Noto Sans Egyptian Hieroglyphs', 'Hieroglyphica Extended';
-    width: 300px;
+    flex: 1;
+    min-width: 0;
     padding: 8px;
     background-color: #2a2a2a;
     border: 1px solid #3a3a3a;
@@ -1119,6 +1181,77 @@ a.tla-link:focus-visible {
 .dialog-btn.add {
     background-color: #4CAF50;
     color: white;
+}
+
+/* Text style row (text-style.js): font, bold / italic, alignment, colour. */
+.text-style-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 8px;
+}
+.ts-group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+.ts-btn {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    background: #2a2a2a;
+    border: 1px solid #3a3a3a;
+    border-radius: 4px;
+    color: #ddd;
+    font: 14px system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.ts-btn:hover:not(:disabled) { background: #3a3a3a; }
+.ts-btn.on { background: #4a4a4a; border-color: #9a9a9a; color: #fff; }
+.ts-btn:disabled { opacity: 0.35; cursor: default; }
+.ts-btn:focus-visible { outline: 2px solid #7aa7e0; outline-offset: 1px; }
+.ts-btn svg { fill: none; }
+.ts-serif { font-family: 'Gentium Plus', serif; font-size: 15px; }
+.ts-sans { font-family: 'Noto Sans', sans-serif; }
+.ts-i { font-family: 'Gentium Plus', serif; font-size: 16px; }
+.ts-swatch {
+    min-width: 22px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--sw);
+    border: 2px solid #555;
+}
+.ts-swatch:hover:not(:disabled) { background: var(--sw); border-color: #aaa; }
+.ts-swatch.on { background: var(--sw); border-color: #fff; box-shadow: 0 0 0 1px #1a1a1a inset; }
+.ts-pick {
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid #3a3a3a;
+    border-radius: 4px;
+    background: #2a2a2a;
+    cursor: pointer;
+}
+.translit-typing {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-bottom: 8px;
+    font: 12px system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #bbb;
+    cursor: pointer;
+}
+.translit-typing .tt-map {
+    color: #888;
+    font-family: 'Gentium Plus', serif;
+    font-size: 13px;
 }
 
 /* (Duplicate .keyboard-overlay removed — see canonical def near line 395.) */

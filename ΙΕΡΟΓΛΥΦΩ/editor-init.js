@@ -75,7 +75,7 @@ function toggleShortcutCard(show) {
 })();
 
 // About modal — opened from the file menu (see initMainMenu). Mirrors the help
-// overlay: show as flex, close on backdrop click or the × button.
+// overlay: show as flex, close on backdrop click, the × button or Esc.
 function openAbout() {
     const overlay = document.getElementById('aboutOverlay');
     if (overlay) overlay.style.display = 'flex';
@@ -87,6 +87,14 @@ function openAbout() {
     const close = () => { overlay.style.display = 'none'; };
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     if (closeBtn) closeBtn.addEventListener('click', close);
+    // Esc closes only the About box, not also the canvas selection (as the
+    // shortcut card does).
+    document.addEventListener('keydown', (e) => {
+        if (overlay.style.display === 'flex' && e.key === 'Escape') {
+            e.stopPropagation();
+            close();
+        }
+    });
 })();
 // The palette search box is wired in initKeyboardAndSearch (glyph-input.js);
 // the ≡ menu in initMainMenu (glyph-input.js).

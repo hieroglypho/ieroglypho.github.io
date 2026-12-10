@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=fc490ce0">
+    <link rel="stylesheet" href="main.css?v=749df97d">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -320,7 +320,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=0c569553" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=c0ca879c" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -336,7 +336,7 @@
     <!-- About overlay (reuses the .help-overlay backdrop; body-level) -->
     <div class="help-overlay" id="aboutOverlay">
         <div class="about-card" role="dialog" aria-label="About ΙΕΡΟΓΛΥΦΩ">
-            <button class="about-close" id="aboutCloseBtn" title="Close" aria-label="Close">×</button>
+            <button class="about-close" id="aboutCloseBtn" title="Close (Esc)" aria-label="Close">×</button>
             <div class="about-glyph">𓂀</div>
             <h2>ΙΕΡΟΓΛΥΦΩ</h2>
             <p class="about-tagline">A free, browser-based editor for writing, studying, and
@@ -375,9 +375,36 @@
         <div class="keyboard-dialog" id="keyboardDialog">
             <div class="input-container">
                 <textarea class="keyboard-input" id="keyboardInput"
-                    placeholder="Type or click characters..."></textarea>
-                <input type="number" id="keyboardFontSize" class="font-size-input" value="18" min="8" max="72">
+                    placeholder="Type or click characters… (Shift+Enter: new line)"></textarea>
+                <input type="number" id="keyboardFontSize" class="font-size-input" value="18" min="8" max="400" title="Size">
             </div>
+            <!-- Text style (text-style.js): font, bold / italic, alignment, colour. -->
+            <div class="text-style-row" id="textStyleRow">
+                <div class="ts-group" role="group" aria-label="Font">
+                    <button type="button" class="ts-btn ts-font ts-serif" data-ts="family:serif" title="Serif (Gentium Plus)">Serif</button>
+                    <button type="button" class="ts-btn ts-font ts-sans" data-ts="family:sans" title="Sans (Noto Sans)">Sans</button>
+                </div>
+                <div class="ts-group" role="group" aria-label="Style">
+                    <button type="button" class="ts-btn" data-ts="bold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+                    <button type="button" class="ts-btn" data-ts="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i class="ts-i">I</i></button>
+                </div>
+                <div class="ts-group" role="group" aria-label="Alignment of lines">
+                    <button type="button" class="ts-btn" data-ts="align:left" title="Lines aligned left" aria-label="Align left"><svg viewBox="0 0 16 16" width="14" height="14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5h12M2 6.5h8M2 9.5h12M2 12.5h8"/></svg></button>
+                    <button type="button" class="ts-btn" data-ts="align:center" title="Lines centred" aria-label="Centre"><svg viewBox="0 0 16 16" width="14" height="14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5h12M4 6.5h8M2 9.5h12M4 12.5h8"/></svg></button>
+                    <button type="button" class="ts-btn" data-ts="align:right" title="Lines aligned right" aria-label="Align right"><svg viewBox="0 0 16 16" width="14" height="14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 3.5h12M6 6.5h8M2 9.5h12M6 12.5h8"/></svg></button>
+                </div>
+                <div class="ts-group" role="group" aria-label="Colour">
+                    <button type="button" class="ts-btn ts-swatch" data-ts="fill:#000000" style="--sw:#000000" title="Black" aria-label="Black"></button>
+                    <button type="button" class="ts-btn ts-swatch" data-ts="fill:#ffffff" style="--sw:#ffffff" title="White" aria-label="White"></button>
+                    <button type="button" class="ts-btn ts-swatch" data-ts="fill:#b3261e" style="--sw:#b3261e" title="Red" aria-label="Red"></button>
+                    <button type="button" class="ts-btn ts-swatch" data-ts="fill:#1f4e9c" style="--sw:#1f4e9c" title="Blue" aria-label="Blue"></button>
+                    <input type="color" id="textColourPick" class="ts-pick" value="#000000" title="Other colour" aria-label="Other colour">
+                </div>
+            </div>
+            <label class="translit-typing" title="Manuel de Codage letters become Leiden letters as you type. Pasted text is left as it is.">
+                <input type="checkbox" id="translitTyping">
+                Type transliteration: <span class="tt-map">A→ꜣ a→ꜥ i→ꞽ H→ḥ x→ḫ X→ẖ S→š T→ṯ D→ḏ, ^ = capital</span>
+            </label>
 
             <div class="keyboard-rows">
                 <div class="keyboard-row special-chars">
@@ -454,7 +481,7 @@
 
             <div class="dialog-buttons">
                 <button class="dialog-btn cancel" onclick="closeKeyboard()">Cancel</button>
-                <button class="dialog-btn add" onclick="addKeyboardText()">Add Text</button>
+                <button class="dialog-btn add" id="keyboardAddBtn" onclick="addKeyboardText()">Add Text</button>
             </div>
         </div>
 
@@ -547,17 +574,18 @@
         <script>window.SHARE_API = 'https://www.hieroglyphica.org/s';</script>
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="editor-core.js?v=36d96d62"></script>
-        <script defer src="canvas-interactions.js?v=dab8e0c1"></script>
+        <script defer src="canvas-interactions.js?v=00146a84"></script>
         <script defer src="workspace.js?v=d64cc8e8"></script>
-        <script defer src="export.js?v=9da87904"></script>
-        <script defer src="pdf-export.js?v=068d67b2"></script>
+        <script defer src="export.js?v=84a07ae1"></script>
+        <script defer src="pdf-export.js?v=3257fdc2"></script>
         <script defer src="drawing-tools.js?v=f1f2f77a"></script>
-        <script defer src="glyph-input.js?v=dda3c644"></script>
+        <script defer src="text-style.js?v=a824ee93"></script>
+        <script defer src="glyph-input.js?v=f6c50027"></script>
         <script defer src="photo-trace.js?v=60666049"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
         <script defer src="shortcuts.js?v=c04d1dcd"></script>
-        <script defer src="editor-init.js?v=d65acdad"></script>
+        <script defer src="editor-init.js?v=f117a9a9"></script>
         <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>
         <script defer src="word-finder.js?v=042fa74c"></script>

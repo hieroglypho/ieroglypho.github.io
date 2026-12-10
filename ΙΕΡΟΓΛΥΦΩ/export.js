@@ -19,7 +19,8 @@
 // documents) for most, Hieroglyphica Magna for the 568 signs
 // NewGardiner leaves out. Each is embedded only when the drawing uses one of
 // its signs. The Noto base block is left as a family-name reference (most
-// viewers substitute).
+// viewers substitute). Ordinary text in Gentium Plus / Noto Sans gets its
+// faces embedded too (textFontFacesNeeded).
 
 // Magna's signs, the same list as its unicode-range in main.css; written by
 // tools/build-magna-subset.py (do not edit by hand).
@@ -73,6 +74,28 @@ function extendedFontsNeeded() {
     return need;
 }
 
+// The text fonts (TEXT tool: Gentium Plus / Noto Sans, regular to bold
+// italic) the canvas uses, as [{ family, file, weight, style }].
+function textFontFacesNeeded() {
+    const seen = new Map();
+    const walk = objs => objs.forEach(o => {
+        if (!o) return;
+        if (typeof o.text === 'string' && o.text.trim()) {
+            const fam = textFontKind(o.fontFamily);
+            if (fam) {
+                const bold = isBoldWeight(o.fontWeight), italic = o.fontStyle === 'italic';
+                const face = TEXT_FONTS[fam];
+                const suf = (bold ? 'Bold' : '') + (italic ? 'Italic' : '') || 'Regular';
+                seen.set(fam + suf, { family: face.family, file: `${face.file}-${suf}.woff2`,
+                                      weight: bold ? 700 : 400, style: italic ? 'italic' : 'normal' });
+            }
+        }
+        if (o._objects) walk(o._objects);
+    });
+    walk(canvas.getObjects());
+    return [...seen.values()];
+}
+
 function triggerDownload(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -97,6 +120,10 @@ async function buildSVGString() {
     if (ng) fontFaces.push(`@font-face{font-family:'Hieroglyphica Extended';src:url(${ng}) format('woff2');unicode-range:U+13460-143FF;}`);
     const magna = need.magna ? await fontDataUrl('HieroglyphicaExtended-Regular.woff2', 'font/woff2') : null;
     if (magna) fontFaces.push(`@font-face{font-family:'Hieroglyphica Extended';src:url(${magna}) format('woff2');unicode-range:${MAGNA_RANGES};}`);
+    for (const f of textFontFacesNeeded()) {
+        const url = await fontDataUrl(f.file, 'font/woff2');
+        if (url) fontFaces.push(`@font-face{font-family:'${f.family}';src:url(${url}) format('woff2');font-weight:${f.weight};font-style:${f.style};}`);
+    }
     const styleBlock = fontFaces.length
         ? `<style type="text/css"><![CDATA[${fontFaces.join('')}]]></style>`
         : '';

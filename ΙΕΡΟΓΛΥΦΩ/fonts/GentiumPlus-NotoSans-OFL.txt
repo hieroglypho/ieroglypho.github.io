@@ -1,10 +1,12 @@
-Fonts used only by "Save as PDF (text)" (export-pdf-text.js), embedded as subsets in the PDF:
+Fonts for ordinary text (the TEXT tool: Serif = Gentium Plus, Sans = Noto Sans). The .ttf files
+are embedded as subsets in "PDF, vector text" (pdf-export.js); the .woff2 files are the same
+fonts in WOFF2 form (no other change), shown on the canvas and embedded in SVG exports:
 
-- GentiumPlus-Regular.ttf, GentiumPlus-Italic.ttf — Gentium Plus 6.200, SIL International
+- GentiumPlus-Regular, -Italic, -Bold, -BoldItalic (.ttf, .woff2) — Gentium Plus 6.200, SIL International
   (https://software.sil.org/gentium/), unchanged.
   Copyright (c) 2003-2023 SIL International (http://www.sil.org/) with Reserved Font Names "Gentium" and "SIL".
 
-- NotoSans-Regular.ttf, NotoSans-Italic.ttf — Noto Sans 2.004, The Noto Project Authors
+- NotoSans-Regular, -Italic, -Bold, -BoldItalic (.ttf, .woff2) — Noto Sans 2.015 (hinted), The Noto Project Authors
   (https://github.com/notofonts/latin-greek-cyrillic), unchanged.
   Copyright 2015 Google LLC. All Rights Reserved.
 

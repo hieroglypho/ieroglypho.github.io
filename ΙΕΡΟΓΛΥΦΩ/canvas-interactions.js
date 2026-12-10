@@ -608,18 +608,26 @@ function modifyActionIds(action) {
     return (s.objects || []).map(o => o.id);
 }
 
+// One object's state for a modify step. Text objects also carry their size
+// (so "Set size" round-trips through undo/redo) and their words and style (so
+// an edit in the TEXT dialog does).
+const MODIFY_TEXT_PROPS = ['text', 'fontFamily', 'fontWeight', 'fontStyle', 'fill', 'textAlign'];
+function modifySnapshotOf(o) {
+    const snap = {
+        id: o.id, left: o.left, top: o.top, scaleX: o.scaleX, scaleY: o.scaleY,
+        angle: o.angle, flipX: o.flipX, flipY: o.flipY,
+        ...(typeof o.fontSize === 'number' ? { fontSize: o.fontSize } : {})
+    };
+    if (typeof o.text === 'string') MODIFY_TEXT_PROPS.forEach(k => { snap[k] = o[k]; });
+    return snap;
+}
+
 function snapshotModify(action) {
     canvas.discardActiveObject();
     const objects = [];
     modifyActionIds(action).forEach(id => {
         const o = canvas.getObjects().find(obj => obj.id === id);
-        if (o) objects.push({
-            id, left: o.left, top: o.top, scaleX: o.scaleX, scaleY: o.scaleY,
-            angle: o.angle, flipX: o.flipX, flipY: o.flipY,
-            // fontSize only exists on text objects; carried so a "Set size"
-            // change round-trips through undo/redo.
-            ...(typeof o.fontSize === 'number' ? { fontSize: o.fontSize } : {})
-        });
+        if (o) objects.push(modifySnapshotOf(o));
     });
     return { type: 'modify', actionType: action.actionType,
              state: { type: 'snapshot', objects } };
@@ -632,6 +640,13 @@ function applySnapshot(objects) {
         obj.set({ left: s.left, top: s.top, scaleX: s.scaleX, scaleY: s.scaleY,
                   angle: s.angle, flipX: s.flipX, flipY: s.flipY });
         if (typeof s.fontSize === 'number') obj.set('fontSize', s.fontSize);
+        if (typeof s.text === 'string' && typeof obj.text === 'string') {
+            const props = {};
+            MODIFY_TEXT_PROPS.forEach(k => { if (k in s) props[k] = s[k]; });
+            obj.set(props);
+            obj.initDimensions();
+            if (typeof ensureTextFonts === 'function') ensureTextFonts(obj);
+        }
         obj.setCoords();
     });
 }

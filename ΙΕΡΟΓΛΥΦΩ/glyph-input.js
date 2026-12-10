@@ -17,15 +17,20 @@ function handleKeyboardKeydown(e) {
     if (e.key === 'Backspace') {
         e.stopPropagation(); // Prevent the global backspace handler
     }
-    if (e.key === 'Enter') {
+    // Enter adds the text; Shift+Enter starts a new line.
+    if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         addKeyboardText();
     }
 }
 
+// New text (⌨ button) or, when activeTextObject is set (double-click), an edit.
 function openKeyboard() {
     document.getElementById('keyboardDialog').style.display = 'block';
     document.getElementById('keyboardOverlay').style.display = 'block';
+    if (typeof setTextDialogStyle === 'function') setTextDialogStyle(activeTextObject);
+    const addBtn = document.getElementById('keyboardAddBtn');
+    if (addBtn) addBtn.textContent = activeTextObject ? 'Save' : 'Add Text';
     const keyboardInput = document.getElementById('keyboardInput');
     keyboardInput.focus();
 }
@@ -34,22 +39,19 @@ function addKeyboardText() {
     const keyboardInput = document.getElementById('keyboardInput');
     const fontSizeInput = document.getElementById('keyboardFontSize');
     const text = keyboardInput.value;
-    const fontSize = parseInt(fontSizeInput.value, 10) || 18; // Parse the input value
+    const fontSize = Math.min(400, Math.max(8, parseInt(fontSizeInput.value, 10) || 18));
 
     if (text || text === '') {
         if (activeTextObject) {
-            const prevState = activeTextObject.toJSON(['text', 'fontSize', 'left', 'top', 'angle', 'scaleX', 'scaleY', 'flipX', 'flipY']);
-            activeTextObject.text = text;
-            activeTextObject.fontSize = fontSize;
+            // Undo puts back the text, its size and its style (modifySnapshotOf).
+            const prevState = modifySnapshotOf(activeTextObject);
+            activeTextObject.set({ text, fontSize });
+            if (typeof applyTextDialogStyle === 'function') applyTextDialogStyle(activeTextObject);
             canvas.renderAll();
             pushUndo({
                 type: 'modify',
                 actionType: 'moving',
-                state: {
-                    type: 'single',
-                    id: activeTextObject.id,
-                    state: prevState
-                }
+                state: { type: 'snapshot', objects: [prevState] }
             });
         } else {
             const at = getInsertPoint();
@@ -62,6 +64,7 @@ function addKeyboardText() {
                 cornerSize: 6,
                 transparentCorners: false
             });
+            if (typeof applyTextDialogStyle === 'function') applyTextDialogStyle(textBox);
 
             textBox.id = textBox.id || generateUniqueId();
             canvas.add(textBox);
@@ -427,6 +430,11 @@ function initKeyboardAndSearch() {
     const keyboardInput = document.getElementById('keyboardInput');
     // Attach the keydown handler once; openKeyboard/closeKeyboard just toggle visibility.
     keyboardInput.addEventListener('keydown', handleKeyboardKeydown);
+    // Enter in the size box adds the text too.
+    document.getElementById('keyboardFontSize').addEventListener('keydown', e => {
+        if (e.key === 'Backspace') e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); addKeyboardText(); }
+    });
     // Handle search input filtering
     const searchInput = document.getElementById('searchInput');
     searchInput.addEventListener('input', e =>

@@ -73,6 +73,10 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
    5. `drawing-tools.js` — the search/filter dropdown wiring + shape tools
       (`addCartouche`, `addCircle`, `addLine`, `addArrow`, `addSquareBracket`,
       `addCustomRect`, `addPencilLine`, `addSpeechBubble`).
+   5b. `text-style.js` — the TEXT dialog's style row (Serif = Gentium Plus / Sans = Noto
+      Sans, bold, italic, line alignment, colour; `applyTextStyle`, last style kept in
+      localStorage) and "Type transliteration" (MdC letters → Leiden as typed). Loads the
+      text web fonts when a text needs them (`ensureTextFonts`, on `object:added`).
    6. `glyph-input.js` — on-screen keyboard dialog, glyph-text dialog, three-line
       linked blocks, transliteration palette, MdC paste handler (`parseMdCInput`,
       `handleMdCInput`).
@@ -126,7 +130,7 @@ jsPDF was used until 2026-11-24 and removed: it could not map hieroglyphs (Unico
 | `fonts/NewGardiner.ttf` | NewGardiner source (Nederhof, OFL, `fonts/NewGardiner-OFL.txt`) for the two build scripts; not served to pages. |
 | `fonts/HieroglyphicaExtended-Regular.woff2` / `.ttf` | Magna subset: only the 568 Extended-A signs NewGardiner lacks. Both files and the `MAGNA-RANGES` lists are written by `tools/build-magna-subset.py`; re-run it after any change to Magna or NewGardiner. |
 | `fonts/EgyptianText.woff2` | Egyptian Text (Microsoft, OFL): renders Unicode layout controls; used only by the Inspect preview. |
-| `fonts/GentiumPlus-*.ttf`, `fonts/NotoSans-*.ttf` | PDF fonts for serif (transliteration) and sans text, regular + italic (OFL, `fonts/GentiumPlus-NotoSans-OFL.txt`). |
+| `fonts/GentiumPlus-*.ttf`, `fonts/NotoSans-*.ttf` | PDF fonts for serif (transliteration) and sans text, regular, italic, bold, bold italic (OFL, `fonts/GentiumPlus-NotoSans-OFL.txt`). The `.woff2` copies are the same fonts for the canvas (`main.css`) and SVG exports. |
 | `MDC-TIERS.md` | Roadmap + status for Manuel de Codage layout support (the `handleMdCInput` engine in `glyph-input.js`). Source of truth for which MdC operators are implemented; update as tiers land. |
 
 ### Orphans removed (2026-05-29)

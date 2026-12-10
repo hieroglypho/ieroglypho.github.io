@@ -1070,6 +1070,30 @@ function cancelPasteGhost() {
     canvas.on('after:render', () => { if (pasteGhost) drawPasteGhost(); });
 })();
 
+// Arrow-key nudges: one undo step per run of presses (a pause of a second, or
+// another selection, starts a new one). The positions are taken with the
+// selection let go, so they are canvas-absolute; the same objects are then
+// selected again and returned for the move.
+let arrowRun = null;   // { ids, rec, timer }
+function arrowMoveUndoStart(active) {
+    const objs = active.type === 'activeSelection' ? active.getObjects().slice() : [active];
+    const ids = objs.map(o => o.id).join(',');
+    // Still the same run only while its step is the latest one (not undone).
+    if (arrowRun && arrowRun.ids === ids && undoHistory[undoHistory.length - 1] === arrowRun.rec) {
+        clearTimeout(arrowRun.timer);
+    } else {
+        if (arrowRun) clearTimeout(arrowRun.timer);
+        if (objs.length > 1) canvas.discardActiveObject();
+        const rec = { type: 'modify', actionType: 'moving',
+                      state: { type: 'snapshot', objects: objs.map(modifySnapshotOf) } };
+        pushUndo(rec);
+        if (objs.length > 1) { selectObjects(objs); active = canvas.getActiveObject(); }
+        arrowRun = { ids, rec };
+    }
+    arrowRun.timer = setTimeout(() => { arrowRun = null; }, 1000);
+    return active;
+}
+
 // Cut = copy into the buffer, then delete the selection as ONE undo step (a
 // single Ctrl+Z brings it back). Unlike Delete it never sweeps linked siblings:
 // it removes exactly what it copied, so the paste gives everything back.
@@ -1415,22 +1439,24 @@ window.addEventListener('keydown', function (e) {
     
     if (!e.ctrlKey && !isInTextField && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
         if (activeObject && !activeObject.locked) { // Add check for locked property
+            const moving = arrowMoveUndoStart(activeObject);
             const moveAmount = e.shiftKey ? 1 : 5;
             switch (e.key) {
                 case 'ArrowLeft': 
-                    activeObject.set('left', activeObject.left - moveAmount); 
+                    moving.set('left', moving.left - moveAmount); 
                     break;
                 case 'ArrowRight': 
-                    activeObject.set('left', activeObject.left + moveAmount); 
+                    moving.set('left', moving.left + moveAmount); 
                     break;
                 case 'ArrowUp': 
-                    activeObject.set('top', activeObject.top - moveAmount); 
+                    moving.set('top', moving.top - moveAmount); 
                     break;
                 case 'ArrowDown': 
-                    activeObject.set('top', activeObject.top + moveAmount); 
+                    moving.set('top', moving.top + moveAmount); 
                     break;
             }
-            activeObject.setCoords();
+            moving.setCoords();
+            canvasModified = true;
             canvas.requestRenderAll();
         }
     }

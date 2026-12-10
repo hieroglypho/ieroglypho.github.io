@@ -41,18 +41,133 @@ function nextToolOffset(step = 25, wrap = 10) {
     return { dx: idx * step, dy: idx * step };
 }
 
-// Cartouche tool. With signs selected, the ring is fitted round their ink and
-// its tie bar closes the name at its END: on the right for a left-to-right name,
-// on the left for a right-to-left one (most signs facing right; signsReadRtl).
-// With nothing selected, a free-standing ring sized for the "Size of dropped
-// signs" setting, its bar on the right unless the 𓂀… dialog's "Right to left"
-// box is ticked. The ring goes just behind the lowest selected sign, so clicks
-// on the signs still reach them.
+// =============================================================================
+// Cartouche
+// =============================================================================
+// One cartouche, drawn by the Cartouche button and by MdC <…> alike
+// (buildEnclosureFrame): a loop with round ends and a tie bar closing the name
+// at its end. Line and bar keep their thickness however the ring is stretched
+// (worked out on screen, like the arrow). cartBar says where the bar is:
+// 'right' (left-to-right name), 'left' (right-to-left) or 'bottom' (a column).
+// MdC frames are mirrored for right to left with flipX, which moves a right
+// bar to the left as well. Saved as type 'cartouche', marked mdcEnclosure 'C'
+// so the exports write the signs inside it as a cartouche.
+function cartoucheBarSpace(sw) {
+    const tb = Math.max(3, sw * 2), gap = Math.max(2, sw * 1.25);
+    return { tb, gap, total: tb + gap };
+}
+// A rounded rectangle as bezier corners ([cmd, ...pts] in px; k = circle fit).
+function roundRectCmds(x, y, w, h, r) {
+    const k = 0.5523 * r;
+    return [
+        ['M', x + r, y], ['L', x + w - r, y],
+        ['C', x + w - r + k, y, x + w, y + r - k, x + w, y + r], ['L', x + w, y + h - r],
+        ['C', x + w, y + h - r + k, x + w - r + k, y + h, x + w - r, y + h], ['L', x + r, y + h],
+        ['C', x + r - k, y + h, x, y + h - r + k, x, y + h - r], ['L', x, y + r],
+        ['C', x, y + r - k, x + r - k, y, x + r, y], ['Z'],
+    ];
+}
+fabric.Cartouche = fabric.util.createClass(fabric.Rect, {
+    type: 'cartouche',
+    cartBar: 'right',
+    objectCaching: false,
+    mdcEnclosure: 'C',
+    toObject(props) {
+        return this.callSuper('toObject', ['cartBar', 'mdcEnclosure'].concat(props || []));
+    },
+    // The loop (path commands) and the bar ([x, y, w, h]), in object space.
+    _cartGeom() {
+        const sx = Math.abs(this.scaleX) || 1, sy = Math.abs(this.scaleY) || 1;
+        const W = this.width * sx, H = this.height * sy;
+        const { tb, total } = cartoucheBarSpace(this.strokeWidth || 1);
+        let loop, bar;
+        if (this.cartBar === 'bottom') {
+            loop = [-W / 2, -H / 2, W, Math.max(1, H - total)];
+            bar = [-W / 2, H / 2 - tb, W, tb];
+        } else if (this.cartBar === 'left') {
+            loop = [-W / 2 + total, -H / 2, Math.max(1, W - total), H];
+            bar = [-W / 2, -H / 2, tb, H];
+        } else {
+            loop = [-W / 2, -H / 2, Math.max(1, W - total), H];
+            bar = [W / 2 - tb, -H / 2, tb, H];
+        }
+        const r = Math.min(loop[2], loop[3]) / 2;
+        const toObj = (c) => [c[0], ...c.slice(1).map((v, i) => v / (i % 2 ? sy : sx))];
+        return {
+            loop: roundRectCmds(loop[0], loop[1], loop[2], loop[3], r).map(toObj),
+            bar: [bar[0] / sx, bar[1] / sy, bar[2] / sx, bar[3] / sy],
+        };
+    },
+    _render(ctx) {
+        const g = this._cartGeom();
+        ctx.beginPath();
+        for (const c of g.loop) {
+            if (c[0] === 'M') ctx.moveTo(c[1], c[2]);
+            else if (c[0] === 'L') ctx.lineTo(c[1], c[2]);
+            else if (c[0] === 'C') ctx.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+            else ctx.closePath();
+        }
+        if (this.stroke) this._renderStroke(ctx);
+        if (!this.stroke) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(...g.bar);
+        ctx.fillStyle = this.stroke;
+        ctx.fill();
+        ctx.restore();
+    },
+    _toSVG() {
+        const g = this._cartGeom();
+        const d = g.loop.map(c => c[0] + (c.length > 1 ? ' ' + c.slice(1).join(' ') : '')).join(' ');
+        const [x, y, w, h] = g.bar;
+        return ['<path ', 'COMMON_PARTS', `d="${d}" />\n`,
+            `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill: ${this.stroke}; stroke: none;" />\n`];
+    },
+});
+fabric.Cartouche.fromObject = function (object, callback) {
+    return fabric.Object._fromObject('Cartouche', object, callback);
+};
+
+// A ring of this kind: the new type, the old Cartouche-button group, or an MdC
+// cartouche frame (read the same way as the exports do).
+function isCartoucheRing(o) {
+    if (!o) return false;
+    if (o.type === 'cartouche') return true;
+    return typeof enclosureVariantOf === 'function' && enclosureVariantOf(o) === 'C';
+}
+
+// The Cartouche button.
+// With signs selected, a ring fitted round their ink: a row gets its tie bar at
+// the END of the name (right for left to right, left for right to left — most
+// signs facing right; signsReadRtl), a column across the bottom. The ring and
+// its signs are grouped, so they move together (Alt+drag moves one sign;
+// Ctrl+Shift+G separates them). With a cartouche in the selection too, that
+// ring is refitted round the selected signs (say, after adding one) instead of
+// a second ring being made. With nothing selected, a free ring in the middle of
+// the view, sized for the "Size of dropped signs" setting, its bar on the right
+// unless the 𓂀… dialog's "Right to left" box is ticked.
 function addCartouche() {
-    const off = nextToolOffset();
-    const signs = (canvas.getActiveObjects ? canvas.getActiveObjects() : [])
-        .filter(o => typeof UNI_SIGN_RE !== 'undefined' && ((o.text || '').match(UNI_SIGN_RE) || []).length);
-    let rtl, size, inner;   // inner: the ink area to enclose, canvas coords
+    const picked = canvas.getActiveObjects ? canvas.getActiveObjects().slice() : [];
+    const isSign = o => !isCartoucheRing(o) && typeof UNI_SIGN_RE !== 'undefined'
+        && ((o.text || '').match(UNI_SIGN_RE) || []).length;
+    let rings = picked.filter(isCartoucheRing);
+    const signs = picked.filter(isSign);
+    // A click on a sign selects only that sign, so a ring grouped with any
+    // selected sign counts as selected: one sign of the name plus a new one
+    // refits the ring round the whole name and the new sign.
+    if (!rings.length && signs.length) {
+        const linked = new Set();
+        signs.forEach(o => getBlockSiblings(o).forEach(s => { if (isCartoucheRing(s)) linked.add(s); }));
+        rings = [...linked];
+    }
+    if (rings.length > 1) { showCanvasToast('Select one cartouche with its signs to refit it'); return null; }
+    if (rings.length && !signs.length) { showCanvasToast('Select the cartouche together with its signs to refit it'); return null; }
+    // Refitting: every sign already grouped with the ring stays inside it.
+    if (rings.length) getBlockSiblings(rings[0]).forEach(s => { if (isSign(s) && !signs.includes(s)) signs.push(s); });
+    canvas.discardActiveObject();   // positions below are canvas-absolute
+
+    const sw = SHAPE_WIDTH, bar = cartoucheBarSpace(sw);
+    let rtl, vertical = false, size, box;   // box: the ring's loop, canvas coords
     if (signs.length && typeof signInkBox === 'function') {
         rtl = typeof signsReadRtl === 'function' && signsReadRtl(signs);
         const boxes = signs.map(signInkBox);
@@ -60,67 +175,74 @@ function addCartouche() {
         const y0 = Math.min(...boxes.map(b => b.top)), y1 = Math.max(...boxes.map(b => b.top + b.height));
         const sizes = signs.map(o => (o.fontSize || 60) * Math.abs(o.scaleY || 1)).sort((a, b) => a - b);
         size = sizes[Math.floor(sizes.length / 2)];
-        inner = { x0, x1, y0, y1 };
+        vertical = signs.length > 1 && (y1 - y0) > 1.4 * (x1 - x0);
+        // The same air on every side, plus room at the two round ends.
+        const pad = size * 0.2;
+        if (vertical) {
+            const w = (x1 - x0) + 2 * pad, end = pad + w * 0.22;
+            box = { x: x0 - pad, y: y0 - end, w, h: (y1 - y0) + 2 * end };
+        } else {
+            const h = (y1 - y0) + 2 * pad, end = pad + h * 0.22;
+            box = { x: x0 - end, y: y0 - pad, w: (x1 - x0) + 2 * end, h };
+        }
     } else {
         rtl = !!document.getElementById('glyphRtl')?.checked;
         size = typeof paletteDropSize === 'function' ? paletteDropSize() : 60;
-        const w = size * 4, h = size * 0.75, x = 100 + off.dx, y = 100 + off.dy;
-        inner = { x0: x, x1: x + w, y0: y, y1: y + h };
+        const at = shapeSpawnPoint(), w = size * 4.4, h = size * 1.4;
+        box = { x: at.x - w / 2, y: at.y - h / 2, w, h };
     }
-    // Proportions follow the old 600×150 ring (bar 20 wide, corner radius 30),
-    // scaled to the signs, with a little air round the ink.
-    const padX = size * 0.28, padY = size * 0.2;
-    const rectW = inner.x1 - inner.x0 + 2 * padX, rectH = inner.y1 - inner.y0 + 2 * padY;
-    const barW = Math.max(4, rectH * 0.13), gap = barW * 0.45, side = barW / 2 + gap;   // centre of bar beyond the ring
-    const barRight = !rtl;
-    var rect = new fabric.Rect({
-        left: barRight ? -side / 2 : side / 2,
-        top: 0,
-        stroke: 'orange',
-        width: rectW,
-        height: rectH,
-        fill: 'transparent',
-        strokeWidth: 3,
-        rx: Math.min(rectH / 2, rectH * 0.2),
-        ry: Math.min(rectH / 2, rectH * 0.2),
-        originX: 'center',
-        originY: 'center'
+    const cartBar = vertical ? 'bottom' : rtl ? 'left' : 'right';
+    // The bar sits beyond the loop, so the whole object grows on that side.
+    const full = { ...box };
+    if (cartBar === 'bottom') full.h += bar.total;
+    else if (cartBar === 'left') { full.x -= bar.total; full.w += bar.total; }
+    else full.w += bar.total;
+    const ring = new fabric.Cartouche({
+        ...SHAPE_LOOK, width: full.w, height: full.h, cartBar,
+        left: full.x + full.w / 2, top: full.y + full.h / 2,
     });
-    const barX = barRight ? rectW / 2 + side - side / 2 : -rectW / 2 - side + side / 2;
-    var line = new fabric.Line([barX, -rectH / 2, barX, rectH / 2], {
-        stroke: 'orange',
-        strokeWidth: barW,
-        selectable: false,
-        originX: 'center',
-        originY: 'center'
-    });
+    ring.id = generateUniqueId();
+    // A refitted ring keeps the old one's colour and thickness.
+    const old = rings[0];
+    if (old) {
+        const line = old._objects ? old._objects.find(hasLine) : old;
+        if (line && hasLine(line)) ring.set({ stroke: line.stroke });
+        if (old.type === 'cartouche') ring.set({ strokeWidth: old.strokeWidth, strokeDashArray: old.strokeDashArray });
+    }
 
-    var cartouche = new fabric.Group([rect, line], { originX: 'center', originY: 'center' });
-    // The group's centre is its bounding box's (ring + bar); place it so the
-    // RING is centred on the signs (rect.left/top are now relative to that centre).
-    cartouche.set({ left: (inner.x0 + inner.x1) / 2 - rect.left, top: (inner.y0 + inner.y1) / 2 - rect.top });
-    cartouche.setCoords();
+    const actions = [];
+    // In place of the old ring, at its depth; a new one goes just behind the
+    // lowest selected sign, so clicks on the signs still reach them.
+    const objs = canvas.getObjects();
+    const depth = old ? objs.indexOf(old)
+        : signs.length ? Math.min(...signs.map(o => objs.indexOf(o)).filter(i => i >= 0)) : -1;
+    if (old) {
+        actions.push({ type: 'delete', id: old.id, object: old.toJSON(UNDO_PROPS) });
+        removeObjectById(old.id);
+    }
+    canvas.add(ring);
+    if (Number.isFinite(depth) && depth >= 0) canvas.moveTo(ring, depth);
+    actions.push({ type: 'add', object: ring.toJSON(UNDO_PROPS), id: ring.id });
 
-    // Generate unique ID
-    cartouche.id = generateUniqueId();
-    cartouche.mdcEnclosure = 'C';   // the exports write the signs inside it as a cartouche
-
-    // Add to canvas: behind the signs it rings, so they stay clickable.
-    canvas.add(cartouche);
+    // Group the ring with its signs (and whatever those are linked to: the
+    // other rows of a three-line block, an MdC frame's contents). Signs that
+    // already share one group take the ring into it.
+    let members = [ring];
     if (signs.length) {
-        const lowest = Math.min(...signs.map(o => canvas.getObjects().indexOf(o)).filter(i => i >= 0));
-        if (Number.isFinite(lowest)) canvas.moveTo(cartouche, lowest);
+        const keys = new Set(signs.map(o => o.groupId || null));
+        const shared = keys.size === 1 && [...keys][0];
+        const linked = new Set(signs);
+        signs.forEach(o => getBlockSiblings(o).forEach(s => { if (s !== old) linked.add(s); }));
+        const groupId = shared || `grp_${Date.now()}_${Math.floor(Math.random() * 9999)}`;
+        const toLink = shared ? [ring] : [ring, ...linked];
+        actions.push({ type: 'link', changes: toLink.map(o => ({ id: o.id, groupId: o.groupId || null })) });
+        toLink.forEach(o => { o.groupId = groupId; });
+        members = canvas.getObjects().filter(o => o.groupId === groupId);
     }
-
-    // Push to undoHistory instead of history
-    pushUndo({
-        type: 'add',
-        object: cartouche.toJSON(UNDO_PROPS),
-        id: cartouche.id
-    });
-
-    canvas.renderAll();
-    return cartouche;
+    recordBatch(actions);
+    canvasModified = true;
+    selectObjects(members);
+    return ring;
 }
 // =============================================================================
 // Shapes (the Shapes menu)
@@ -350,12 +472,14 @@ function addPencilLine() {
 // take it as their colour, shapes as their line colour), and for shapes a
 // thickness and solid / dashed / dotted. Changes show at once; closing the
 // panel records them as one undo step ('style', canvas-interactions.js).
-// Frames that the exports read as MdC (cartouches, MdC enclosures, brackets)
-// take only the colour: their thickness and dashes carry meaning.
+// Frames that the exports read as MdC (MdC enclosures, brackets, the old
+// two-part cartouches) take only the colour: their thickness and dashes carry
+// meaning, or their parts differ (an old cartouche's thick tie bar).
 const SHAPE_WIDTHS = [1, 2, 3, 5, 8];
 const SHAPE_DASHES = { solid: null, dashed: [8, 5], dotted: [1.5, 4] };
 
 function isStyleFrame(o) {
+    if (o.type === 'cartouche') return false;   // its bar follows the line by itself
     return !!(o.mdcEnclosure || o.mdcBracket || o.enclosureId ||
         (typeof enclosureVariantOf === 'function' && enclosureVariantOf(o)));
 }

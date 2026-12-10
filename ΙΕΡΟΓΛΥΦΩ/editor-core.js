@@ -121,6 +121,24 @@ function getCanvasDimensions() {
     });
 })();
 
+// perPixelTargetFind (below) reads pixels back from Fabric's hidden hit-test
+// canvas on every mouse move; tell the browser so it keeps that canvas in
+// memory where reading is cheap (and Chrome stops warning about it).
+fabric.Canvas.prototype._createCacheCanvas = function () {
+    this.cacheCanvasEl = this._createCanvasElement();
+    this.cacheCanvasEl.setAttribute('width', this.width);
+    this.cacheCanvasEl.setAttribute('height', this.height);
+    this.contextCache = this.cacheCanvasEl.getContext('2d', { willReadFrequently: true });
+};
+// Each sign's own cache is read the same way when it is hovered.
+fabric.Object.prototype._createCacheCanvas = function () {
+    this._cacheProperties = {};
+    this._cacheCanvas = fabric.util.createCanvasElement();
+    this._cacheContext = this._cacheCanvas.getContext('2d', { willReadFrequently: true });
+    this._updateCacheCanvas();
+    this.dirty = true;
+};
+
 // Initialize canvas with viewport dimensions
 const initialDimensions = getCanvasDimensions();
 var canvas = new fabric.Canvas('c', {

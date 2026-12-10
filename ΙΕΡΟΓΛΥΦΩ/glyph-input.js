@@ -600,6 +600,7 @@ const MDC_ENC_PAD = 14;         // inner padding: sides + gap below content (to 
 const MDC_ENC_PAD_TOP = 30;     // inner padding above content (generous: figure stands, sky above)
 const MDC_SEREKH_PANEL = 14;    // height of the serekh's (simplified) paneled facade strip
 const MDC_CART_TIE = 10;        // room for the tie bar at the end of a cartouche
+const MDC_CART_END = 18;        // more room at each end of a cartouche: its ends are round
 
 // Tier 4 — flags / toggles ----------------------------------------------------
 // Colour rubric: $r red, $g green, $b/$k back to black. Unknown letters reset to
@@ -634,7 +635,6 @@ const MDC_BRK_VPAD_BOT = 3;  // …and drop just below the baseline
 // glyphs by that box, so stacks pack tight and cadrats share an ink baseline.
 let _mdcMeasureCtx = null;
 const _mdcInkCache = new Map();
-let _mdcFontBox = null;
 
 function mdcMeasureCtx() {
     if (!_mdcMeasureCtx) _mdcMeasureCtx = document.createElement('canvas').getContext('2d');
@@ -668,16 +668,13 @@ function measureGlyphInk(ch) {
 }
 
 // Distance from a fabric.Text's top edge down to its alphabetic baseline for a
-// line-box height Hf, derived from the font's own ascent/descent. Lets us place
-// a glyph by its ink box instead of fabric's uniform line box.
+// one-line box of height Hf. Fabric draws the baseline at
+// fontSize × _fontSizeMult × (1 − _fontSizeFraction) below the top, and a
+// one-line box is fontSize × _fontSizeMult tall, whatever the font's own
+// ascent and descent (using those put signs ~3 px too high at size 60, so tall
+// signs touched a cartouche's top; see objInkExtent).
 function mdcBaselineFromTop(Hf) {
-    if (!_mdcFontBox) {
-        const m = mdcMeasureCtx().measureText('\u{13000}');  // any hieroglyph (A1)
-        _mdcFontBox = (typeof m.fontBoundingBoxAscent === 'number')
-            ? { asc: m.fontBoundingBoxAscent, desc: m.fontBoundingBoxDescent }
-            : { asc: MDC_BASE * 0.8, desc: MDC_BASE * 0.2 };
-    }
-    return (Hf - (_mdcFontBox.asc + _mdcFontBox.desc)) / 2 + _mdcFontBox.asc;
+    return Hf * (1 - fabric.Text.prototype._fontSizeFraction);
 }
 
 // The whole string is one undo step. opts.unbounded: keep laying out rows
@@ -1107,7 +1104,7 @@ function measureMdCNode(node) {
         node.innerW = node.children.reduce((s, c) => s + c.w, 0) + MDC_CADRAT_GAP * Math.max(0, n - 1);
         node.innerH = n ? Math.max(...node.children.map(c => c.h)) : MDC_BASE;
         node.padTop = node.variant === 'C' ? MDC_ENC_PAD : MDC_ENC_PAD_TOP;
-        node.w = node.innerW + 2 * MDC_ENC_PAD + (node.variant === 'C' ? MDC_CART_TIE : 0);
+        node.w = node.innerW + 2 * MDC_ENC_PAD + (node.variant === 'C' ? MDC_CART_TIE + 2 * MDC_CART_END : 0);
         node.h = node.padTop + node.innerH + MDC_ENC_PAD + (node.variant === 'S' ? MDC_SEREKH_PANEL : 0);
         return node;
     }
@@ -1181,7 +1178,7 @@ function placeMdCNode(node, x, y, scale) {
         addEnclosureFrame(frame);
         const contentTop = y + node.padTop * scale;
         const contentH = node.innerH * scale;
-        let cx = x + MDC_ENC_PAD * scale;
+        let cx = x + (MDC_ENC_PAD + (node.variant === 'C' ? MDC_CART_END : 0)) * scale;
         for (const c of node.children) {
             const ch = c.h * scale;
             placeMdCNode(c, cx, contentTop + (contentH - ch), scale);  // bottom-align in content
@@ -1249,13 +1246,11 @@ function buildEnclosureFrame(variant, x, y, w, h) {
     }
 
     if (variant === 'C') {
-        // Cartouche: a rounded loop, with the tie bar across its end.
-        const loopW = w - MDC_CART_TIE;
-        const r = Math.min(h / 2, 24);
-        const loop = new fabric.Rect({ left: -w / 2 + loopW / 2, top: 0, width: loopW, height: h, rx: r, ry: r,
-            fill: 'transparent', stroke, strokeWidth: sw, ...half });
-        const tie = new fabric.Line([w / 2 - 3, -h / 2 + 2, w / 2 - 3, h / 2 - 2], { stroke, strokeWidth: 4, ...half });
-        return new fabric.Group([loop, tie], { left: cx, top: cy, originX: 'center', originY: 'center', selectable: true });
+        // Cartouche: the same ring as the Cartouche button (fabric.Cartouche,
+        // drawing-tools.js), bar on the right; a right-to-left text is mirrored
+        // afterwards (mirrorLaidOutBlock), which moves the bar to the left.
+        return new fabric.Cartouche({ ...SHAPE_LOOK, left: cx, top: cy, width: w, height: h,
+            cartBar: 'right', selectable: true });
     }
 
     const parts = [rect];

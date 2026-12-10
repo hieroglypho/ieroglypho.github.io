@@ -26,6 +26,28 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-22 — arrow-key moves had no undo (fixed 2026-12-10)
+Nudging with the arrow keys moved the selection without recording a step, so
+Ctrl+Z undid whatever came before (say, removed a whole cartouche).
+`arrowMoveUndoStart` (editor-init.js) now records one step per run of presses
+(a run ends after a second's pause, another selection, or an undo), with
+positions taken canvas-absolute.
+
+### BUG-21 — tall signs measured too low: T/B align off by up to 8 px, cartouches cut by their signs (fixed 2026-12-10)
+`objInkExtent` placed a sign's ink inside Fabric's text box by the font's own
+line box (fontBoundingBoxAscent/Descent). Fabric ignores those: a one-line
+text's baseline is at fontSize × _fontSizeMult × (1 − _fontSizeFraction)
+(≈ 0.879 × fontSize) below the box top, and tall hieroglyphs (A1, L1) ink
+above the box. At size 60 the scarab's ink was reported 14 px too low, so T/B
+alignment left visible tops/bottoms 7–8 px apart and the Cartouche tool's ring
+cut through the tops of tall signs. Now the ink runs from the glyph's actual
+ascent above Fabric's baseline to its descent below: within ~1 px of the
+drawn pixels at sizes 40–120, scaled or mirrored, Chromium and Firefox; T/B
+align to 1 px. `mdcBaselineFromTop` (MdC layout) had the same assumption and
+put every sign ~3 px high, so tall signs touched a cartouche's top: now
+Hf × (1 − _fontSizeFraction). MdC round trips unchanged (ra-mn:n-xpr,
+<-ra-mn-xpr->, nfr-n:f…). Tests: scratchpad pw/ink2.mjs, alignmdc.mjs.
+
 ### BUG-20 — opened files never got their view back; shifted files needed F every time (fixed 2026-12-09)
 applyWorkspace restored `canvasData.viewportTransform`, but Fabric's toJSON
 never writes it, so a file opened in whatever view the canvas had, and files

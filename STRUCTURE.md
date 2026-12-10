@@ -74,8 +74,11 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       (`addCartouche`, `addLine`, `addArrow`, `addCustomRect`, `addCircle`, `addHatch`,
       `addSquareBracket`, `addHalfBrackets`, `addPencilLine`, `addSpeechBubble`). New
       shapes land in the view (`shapeSpawnPoint`), selected, black 2 px, strokeUniform.
-      Two own Fabric classes, saved by type: `fabric.Arrow` ('arrow', head sized on
-      screen) and `fabric.Hatch` ('hatch'). Right-click → Colour & line… panel
+      Three own Fabric classes, saved by type: `fabric.Arrow` ('arrow', head sized on
+      screen), `fabric.Hatch` ('hatch') and `fabric.Cartouche` ('cartouche', round
+      ends, bar 'right' / 'left' / 'bottom' in `cartBar`, mdcEnclosure 'C'; also drawn
+      by MdC `<…>` via buildEnclosureFrame). `addCartouche` fits the ring to the
+      selected signs' ink, groups it with them (groupId), and refits the ring grouped with any selected sign. Right-click → Colour & line… panel
       (`openShapeStylePanel`; undo type 'style'); MdC frames take colour only.
    5b. `text-style.js` — the TEXT dialog's style row (Serif = Gentium Plus / Sans = Noto
       Sans, bold, italic, line alignment, colour; `applyTextStyle`, last style kept in

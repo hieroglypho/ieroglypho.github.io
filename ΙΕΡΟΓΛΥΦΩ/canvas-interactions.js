@@ -939,9 +939,13 @@ function objInkExtent(obj) {
     const lineH = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
     if (!(lineH > 0)) return box;
 
-    // Ink top/bottom as a fraction of the font line box, mapped onto the actual
-    // on-canvas box height. (Fabric's box height differs from the font line box
-    // by a small constant multiplier; the fractional position is preserved.)
+    // Ink top/bottom as a fraction of Fabric's text box, mapped onto the box on
+    // the canvas (so scaling counts). Fabric puts the baseline of a one-line
+    // text at fontSize × _fontSizeMult × (1 − _fontSizeFraction) below the box top,
+    // whatever the font's own ascent says; the ink runs from the glyph's actual
+    // ascent above that to its descent below. (Mapping the font's line box
+    // instead put tall hieroglyphs ~14 px too low at size 60: their ink starts
+    // above Fabric's box.)
     //
     // Hieroglyphs have no shared baseline with Latin and no descenders, so their
     // "bottom" is the full visible ink. Latin/transliteration text instead aligns
@@ -950,10 +954,11 @@ function objInkExtent(obj) {
     // consistent with one another.
     const fam = obj.fontFamily || '';
     const isHiero = /Hieroglyph|Hieroglyphica/i.test(fam);
-    const topFrac = (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) / lineH;
-    const botFrac = isHiero
-        ? (m.fontBoundingBoxAscent + m.actualBoundingBoxDescent) / lineH  // ink bottom
-        : m.fontBoundingBoxAscent / lineH;                               // baseline
+    const fs = obj.fontSize || 40, boxH = obj.height || fs;
+    const base = fs * (obj._fontSizeMult || 1.13) * (1 - (obj._fontSizeFraction || 0.222));
+    const k = fs / 100;
+    const topFrac = (base - m.actualBoundingBoxAscent * k) / boxH;
+    const botFrac = (isHiero ? base + m.actualBoundingBoxDescent * k : base) / boxH;
     return {
         left: box.left, right: box.right,
         top: box.top + topFrac * b.height,

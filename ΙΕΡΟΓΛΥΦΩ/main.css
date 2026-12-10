@@ -1254,6 +1254,48 @@ a.tla-link:focus-visible {
     font-size: 13px;
 }
 
+/* Colour & line panel (drawing-tools.js; buttons reuse .ts-btn). */
+.shape-style-panel {
+    position: fixed;
+    z-index: 1001;
+    background: #1a1a1a;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    padding: 8px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font: 13px system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #ddd;
+}
+.shape-style-panel[hidden] { display: none; }
+.ssp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.ssp-count { color: #888; margin-left: 4px; }
+.ssp-close {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+}
+.ssp-close:hover { color: #fff; }
+.ssp-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.ssp-w { width: 30px; padding: 0; }
+.ssp-w span { display: block; width: 18px; background: currentColor; border-radius: 1px; }
+.ssp-d { padding: 0 6px; }
+
 /* (Duplicate .keyboard-overlay removed — see canonical def near line 395.) */
 /* ==================== end keyboard =================== */
 /* Scoped to #tools so width/height/padding outrank the generic

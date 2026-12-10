@@ -122,193 +122,189 @@ function addCartouche() {
     canvas.renderAll();
     return cartouche;
 }
-function addCircle() {
+// =============================================================================
+// Shapes (the Shapes menu)
+// =============================================================================
+// Every shape lands in the middle of what is on screen (stepping a little for
+// each new one), is selected at once, and shares one look: black, 2 px. Lines
+// keep their thickness when a shape is stretched (strokeUniform), and the
+// arrow keeps its head and the hatched area its spacing (both are drawn per
+// screen pixel, below). Colour, thickness and dashes: right-click → Colour &
+// line… (openShapeStylePanel).
+const SHAPE_STROKE = '#000000';
+const SHAPE_WIDTH = 2;
+const SHAPE_LOOK = {
+    stroke: SHAPE_STROKE, strokeWidth: SHAPE_WIDTH, strokeUniform: true,
+    fill: 'transparent', originX: 'center', originY: 'center',
+};
+
+// Where the next shape goes: the centre of the view, stepped diagonally.
+function shapeSpawnPoint() {
+    const c = getViewportCenter();
     const off = nextToolOffset();
-    var circle = new fabric.Circle({
-        left: 150 + off.dx,
-        top: 150 + off.dy,
-        stroke: 'black',
-        fill: 'transparent', // No fill color
-        // fill: 'green',
-        radius: 50
-    });
-    // Generate unique ID for the line
-    circle.id = generateUniqueId();
-    canvas.add(circle);
-
-    // Push to history with the generated ID
-    pushUndo({
-        type: 'add',
-        object: circle.toJSON(['id']), // Changed from rect to line
-        id: circle.id
-    });
-
-    canvas.renderAll();
-    return circle;
+    return { x: c.x + off.dx, y: c.y + off.dy };
 }
+// Add, select and record one or more new shapes (one undo step).
+function finishShapes(objs) {
+    canvas.discardActiveObject();
+    objs.forEach(o => { o.id = generateUniqueId(); canvas.add(o); });
+    recordBatch(objs.map(o => ({ type: 'add', object: o.toJSON(UNDO_PROPS), id: o.id })));
+    canvas.setActiveObject(objs.length > 1 ? new fabric.ActiveSelection(objs, { canvas }) : objs[0]);
+    canvas.requestRenderAll();
+    return objs.length > 1 ? objs : objs[0];
+}
+
+// ---- Arrow: a line whose head stays the same size however it is stretched --
+// The head is worked out on screen (the object's scale divided out), sized by
+// the line's thickness, and filled in the line's colour. Saved as type 'arrow'.
+fabric.Arrow = fabric.util.createClass(fabric.Line, {
+    type: 'arrow',
+    objectCaching: false,   // redrawn while it is stretched, so the head never distorts
+    // Tip, the two back corners of the head, and where the shaft ends (object space).
+    _arrowGeom() {
+        const p = this.calcLinePoints();
+        const sx = Math.abs(this.scaleX) || 1, sy = Math.abs(this.scaleY) || 1;
+        let dx = (p.x2 - p.x1) * sx, dy = (p.y2 - p.y1) * sy;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-6) return { p, tip: null };
+        dx /= len; dy /= len;
+        const w = this.strokeWidth || 1;
+        const L = Math.min(len * 0.6, Math.max(12, w * 5));     // head length, px
+        const W = Math.max(5, w * 2.4);                          // half its width
+        const bx = p.x2 * sx - dx * L, by = p.y2 * sy - dy * L;  // base centre, px
+        const back = Math.min(L * 0.5, w);                       // shaft runs a little into the head
+        return {
+            p,
+            tip: [p.x2, p.y2],
+            left: [(bx - dy * W) / sx, (by + dx * W) / sy],
+            right: [(bx + dy * W) / sx, (by - dx * W) / sy],
+            shaftEnd: [(bx + dx * back) / sx, (by + dy * back) / sy],
+        };
+    },
+    _render(ctx) {
+        const g = this._arrowGeom();
+        const end = g.tip ? g.shaftEnd : [g.p.x2, g.p.y2];
+        ctx.beginPath();
+        ctx.moveTo(g.p.x1, g.p.y1);
+        ctx.lineTo(end[0], end[1]);
+        ctx.lineWidth = this.strokeWidth;
+        const orig = ctx.strokeStyle;
+        ctx.strokeStyle = this.stroke || ctx.fillStyle;
+        if (this.stroke) this._renderStroke(ctx);
+        ctx.strokeStyle = orig;
+        if (!g.tip || !this.stroke) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(g.tip[0], g.tip[1]);
+        ctx.lineTo(g.left[0], g.left[1]);
+        ctx.lineTo(g.right[0], g.right[1]);
+        ctx.closePath();
+        ctx.fillStyle = this.stroke;
+        ctx.fill();
+        ctx.restore();
+    },
+    _toSVG() {
+        const g = this._arrowGeom();
+        const end = g.tip ? g.shaftEnd : [g.p.x2, g.p.y2];
+        const out = ['<line ', 'COMMON_PARTS', `x1="${g.p.x1}" y1="${g.p.y1}" x2="${end[0]}" y2="${end[1]}" />\n`];
+        if (g.tip) out.push(`<polygon points="${g.tip.join(',')} ${g.left.join(',')} ${g.right.join(',')}" ` +
+            `style="fill: ${this.stroke}; stroke: none;" />\n`);
+        return out;
+    },
+});
+fabric.Arrow.fromObject = function (object, callback) {
+    const options = fabric.util.object.clone(object, true);
+    options.points = [object.x1, object.y1, object.x2, object.y2];
+    fabric.Object._fromObject('Arrow', options, inst => { delete inst.points; callback && callback(inst); }, 'points');
+};
+
+// ---- Hatched area: diagonal lines at a fixed spacing on screen ---------------
+// For damaged or lost parts of a copy or a tracing. An outline plus "/"
+// hatching, one path, in the shape's line colour. Saved as type 'hatch'.
+fabric.Hatch = fabric.util.createClass(fabric.Rect, {
+    type: 'hatch',
+    objectCaching: false,
+    hatchGap: 9,   // px between the lines, on screen
+    // [x1, y1, x2, y2] segments in object space: the outline, then the hatching.
+    _hatchSegments() {
+        const sx = Math.abs(this.scaleX) || 1, sy = Math.abs(this.scaleY) || 1;
+        const w = this.width, h = this.height, x0 = -w / 2, y0 = -h / 2;
+        const segs = [[x0, y0, x0 + w, y0], [x0 + w, y0, x0 + w, y0 + h], [x0 + w, y0 + h, x0, y0 + h], [x0, y0 + h, x0, y0]];
+        const W = w * sx, H = h * sy, gap = Math.max(3, this.hatchGap + (this.strokeWidth || 1));
+        for (let k = gap; k < W + H; k += gap) {   // the line x + y = k, in px
+            const xa = Math.max(0, k - H), xb = Math.min(W, k);
+            if (xb - xa < 0.5) continue;
+            segs.push([x0 + xa / sx, y0 + (k - xa) / sy, x0 + xb / sx, y0 + (k - xb) / sy]);
+        }
+        return segs;
+    },
+    _render(ctx) {
+        ctx.beginPath();
+        for (const [a, b, c, d] of this._hatchSegments()) { ctx.moveTo(a, b); ctx.lineTo(c, d); }
+        if (this.stroke) this._renderStroke(ctx);
+    },
+    _toSVG() {
+        const d = this._hatchSegments().map(([a, b, c, e]) => `M ${a} ${b} L ${c} ${e}`).join(' ');
+        return ['<path ', 'COMMON_PARTS', `d="${d}" />\n`];
+    },
+});
+fabric.Hatch.fromObject = function (object, callback) {
+    return fabric.Object._fromObject('Hatch', object, callback);
+};
+
+// ---- The tools ---------------------------------------------------------------
 function addLine() {
-    const off = nextToolOffset();
-    var x1 = 50, y1 = 100, x2 = 50, y2 = 400;
-    var midX = (x1 + x2) / 2;
-    var midY = (y1 + y2) / 2;
-
-    var line = new fabric.Line([x1 - midX, y1 - midY, x2 - midX, y2 - midY], {
-        left: 700 + midX + off.dx,
-        top: 100 + midY + off.dy,
-        stroke: 'black',
-        strokeWidth: 3,
-        originX: 'center',
-        originY: 'center',
-        selectable: true
-    });
-
-    // Generate unique ID for the line
-    line.id = generateUniqueId();
-
-    canvas.add(line);
-
-    // Push to history with the generated ID
-    pushUndo({
-        type: 'add',
-        object: line.toJSON(['id']), // Changed from rect to line
-        id: line.id
-    });
-
-    canvas.renderAll();
-    return line; // Changed from rect to line
+    const at = shapeSpawnPoint();
+    return finishShapes([new fabric.Line([0, -150, 0, 150], { ...SHAPE_LOOK, left: at.x, top: at.y })]);
 }
 function addArrow() {
-    const off = nextToolOffset();
-    // Create a line from (100, 200) to (300, 200)
-    var line = new fabric.Line([100 - 200, 200 - 200, 300 - 200, 200 - 200], {
-        stroke: 'black',
-        strokeWidth: 2,
-        selectable: true,
-        originX: 'center',
-        originY: 'center'
-    });
-
-    // Create a triangle to use as the arrowhead
-    var arrowhead = new fabric.Triangle({
-        left: 100,  // Relative to group center
-        top: 0,     // Relative to group center
-        originX: 'center',
-        originY: 'center',
-        width: 10,
-        height: 30,
-        fill: 'black',
-        angle: 90
-    });
-
-    // Create a group with the line and triangle
-    var group = new fabric.Group([line, arrowhead], {
-        left: 400 + 200 + off.dx,  // Matching the example's positioning
-        top: 100 + 200 + off.dy,   // Matching the example's positioning
-        originX: 'center',
-        originY: 'center'
-    });
-
-    // Generate unique ID for the group
-    group.id = generateUniqueId();
-
-    canvas.add(group);
-
-    // Push to history with the generated ID
-    pushUndo({
-        type: 'add',
-        object: group.toJSON(['id']),
-        id: group.id
-    });
-
-    canvas.renderAll();
-    return group;
+    const at = shapeSpawnPoint();
+    return finishShapes([new fabric.Arrow([-100, 0, 100, 0], { ...SHAPE_LOOK, left: at.x, top: at.y })]);
 }
-// Build a single bracket as a fabric.Group at (left, top). `facing` is 'open'
-// for '[' (arms point right) or 'close' for ']' (arms point left).
-function buildBracketGroup(facing, left, top) {
-    const arm = facing === 'close' ? -15 : 15;   // direction the horizontal stubs point
-    const lineOpts = { stroke: 'black', strokeWidth: 2, originX: 'center', originY: 'center' };
-    const line = new fabric.Line([0, -50, 0, 50], lineOpts);
-    const topLine = new fabric.Line([0, -50, arm, -50], lineOpts);
-    const bottomLine = new fabric.Line([0, 50, arm, 50], lineOpts);
-    return new fabric.Group([line, topLine, bottomLine], {
-        left, top, originX: 'center', originY: 'center'
-    });
+function addCustomRect() {
+    const at = shapeSpawnPoint();
+    return finishShapes([new fabric.Rect({ ...SHAPE_LOOK, width: 200, height: 100, left: at.x, top: at.y })]);
+}
+function addCircle() {
+    const at = shapeSpawnPoint();
+    return finishShapes([new fabric.Circle({ ...SHAPE_LOOK, radius: 50, left: at.x, top: at.y })]);
+}
+function addHatch() {
+    const at = shapeSpawnPoint();
+    return finishShapes([new fabric.Hatch({ ...SHAPE_LOOK, strokeWidth: 1, width: 120, height: 80, left: at.x, top: at.y })]);
 }
 
-// Add a bracket-pair annotation: an opening '[' and a closing ']' facing inward.
-// They are placed a short distance apart as two independent objects, so the user
-// can drag each to enclose content of any width. Epigraphic brackets are always
-// paired and face inward (Leiden conventions), so a single tool drops both.
-function addSquareBracket() {
-    const off = nextToolOffset();
-    const cy = 300 + off.dy;
-    const gap = 120;                  // initial space between the two brackets
-    const leftX = 400 + off.dx - gap / 2;
-
-    const pair = [
-        buildBracketGroup('open', leftX, cy),
-        buildBracketGroup('close', leftX + gap, cy),
-    ];
-
-    pair.forEach(group => {
-        group.id = generateUniqueId();
-        canvas.add(group);
-        pushUndo({ type: 'add', object: group.toJSON(['id']), id: group.id });
-    });
-
-    canvas.requestRenderAll();
-    return pair;
+// Bracket pairs, facing inward, as two separate objects so each can be dragged
+// to enclose signs of any width (Leiden conventions: [ ] lost, ⸢ ⸣ partly
+// preserved). Each bracket is one polyline; stretching it taller keeps its
+// arms and its thickness. Height = the "Size of dropped signs".
+function bracketPoints(kind, side, h) {
+    const arm = Math.max(6, h * 0.15) * (side === 'close' ? -1 : 1);
+    return kind === 'half'
+        ? [{ x: arm, y: -h / 2 }, { x: 0, y: -h / 2 }, { x: 0, y: -h * 0.1 }]   // ⸢ ⸣: the top corners
+        : [{ x: arm, y: -h / 2 }, { x: 0, y: -h / 2 }, { x: 0, y: h / 2 }, { x: arm, y: h / 2 }];
 }
-function addCustomRect(options = {}) {
-    const off = nextToolOffset();
-    const defaults = {
-        width: 200,
-        height: 100,
-        fill: 'transparent',
-        stroke: 'orange',
-        strokeWidth: 3,
-        rx: 10,
-        ry: 10,
-        left: canvas.width / 2 + off.dx,
-        top: canvas.height / 2 + off.dy,
-        originX: 'center',
-        originY: 'center',
-        strokeUniform: true,
-        selectable: true,
-        hasControls: true
-    };
-
-    // Merge defaults with provided options
-    const settings = { ...defaults, ...options };
-    var rect = new fabric.Rect(settings);
-
-    // Generate unique ID for the rectangle
-    rect.id = generateUniqueId(); // Using your existing generateUniqueId function
-
-    rect.setControlsVisibility({
-        mt: true,
-        mb: true,
-        ml: true,
-        mr: true,
-        tl: true,
-        tr: true,
-        bl: true,
-        br: true
+function addBracketPair(kind) {
+    const at = shapeSpawnPoint();
+    const h = Math.max(40, (typeof paletteDropSize === 'function' ? paletteDropSize() : 60) * 1.4);
+    const gap = h * 1.6;
+    const make = (side, x) => new fabric.Polyline(bracketPoints(kind, side, h), {
+        ...SHAPE_LOOK, strokeLineJoin: 'miter', left: x, top: at.y,
+        // Both brackets keep the same vertical box, so a ⸢ and its ⸣ align.
+        originY: 'top',
     });
-
-    canvas.add(rect);
-
-    // Push to history with the generated ID
-    pushUndo({
-        type: 'add',
-        object: rect.toJSON(['id']), // Include the id in the JSON
-        id: rect.id
-    });
-
-    canvas.renderAll();
-    return rect;
+    const open = make('open', at.x - gap / 2), close = make('close', at.x + gap / 2);
+    return finishShapes([open, close]);
 }
+function addSquareBracket() { return addBracketPair('square'); }
+function addHalfBrackets() { return addBracketPair('half'); }
+
+function addSpeechBubble() {
+    const at = shapeSpawnPoint();
+    const path = 'M 0 -50 A 50 50 0 1 1 0 50 L 0 50 L -30 70 L -10 50 A 50 50 0 1 1 0 -50 Z';
+    return finishShapes([new fabric.Path(path, { ...SHAPE_LOOK, left: at.x, top: at.y, scaleX: 1.5, scaleY: 1.5 })]);
+}
+
 // Freehand pencil: one stroke, then back to normal editing. Clicking the pencil
 // button again or pressing Esc cancels before drawing. Only one stroke handler
 // is ever attached, so a double click can't record the stroke twice.
@@ -319,8 +315,8 @@ function addPencilLine() {
 
     canvas.discardActiveObject();
     canvas.freeDrawingBrush = new fabric.PencilBrush(canvas);
-    canvas.freeDrawingBrush.width = 2;
-    canvas.freeDrawingBrush.color = 'black';
+    canvas.freeDrawingBrush.width = SHAPE_WIDTH;
+    canvas.freeDrawingBrush.color = SHAPE_STROKE;
     canvas.freeDrawingBrush.strokeLineCap = 'round';
     canvas.freeDrawingBrush.strokeLineJoin = 'round';
     canvas.isDrawingMode = true;
@@ -329,6 +325,7 @@ function addPencilLine() {
     function onPath(e) {
         const path = e.path;
         path.id = generateUniqueId();
+        path.set({ strokeUniform: true });
         pushUndo({ type: 'add', object: path.toJSON(UNDO_PROPS), id: path.id });
         pencilStop();
     }
@@ -345,46 +342,161 @@ function addPencilLine() {
     document.addEventListener('keydown', onKey, true);
     if (typeof showToast === 'function') showToast('Draw a line on the canvas. Esc cancels.');
 }
-function addSpeechBubble() {
-    // Define the path with origin at center (0,0) for better scaling
-    const path = 'M 0 -50 ' +             // Start at top center
-        'A 50 50 0 1 1 0 50 ' +   // Draw right arc
-        'L 0 50 ' +               // Line to bottom
-        'L -30 70 ' +             // Tail point
-        'L -10 50 ' +             // Back to bubble
-        'A 50 50 0 1 1 0 -50 Z';  // Complete left arc and close
 
-    const off = nextToolOffset();
-    const bubble = new fabric.Path(path, {
-        left: 150 + off.dx,
-        top: 150 + off.dy,
-        stroke: 'black',
-        fill: 'transparent',
-        scaleX: 1.5,
-        scaleY: 1.5,
-        originX: 'center',
-        originY: 'center',
-        strokeWidth: 2,
-        strokeUniform: true,    // Keep stroke width uniform during scaling
-        objectCaching: false    // Disable caching for better rendering
-    });
+// =============================================================================
+// Colour & line (right-click → Colour & line…)
+// =============================================================================
+// One small panel for the selection: a colour for everything (text and signs
+// take it as their colour, shapes as their line colour), and for shapes a
+// thickness and solid / dashed / dotted. Changes show at once; closing the
+// panel records them as one undo step ('style', canvas-interactions.js).
+// Frames that the exports read as MdC (cartouches, MdC enclosures, brackets)
+// take only the colour: their thickness and dashes carry meaning.
+const SHAPE_WIDTHS = [1, 2, 3, 5, 8];
+const SHAPE_DASHES = { solid: null, dashed: [8, 5], dotted: [1.5, 4] };
 
-    // Add padding to ensure the path doesn't get clipped
-    bubble.set({
-        strokeWidth: bubble.strokeWidth,
-        padding: 20
-    });
-
-    bubble.id = generateUniqueId();
-    canvas.add(bubble);
-
-    // Update history
-    pushUndo({
-        type: 'add',
-        object: bubble.toJSON(['id']),
-        id: bubble.id
-    });
-
-    canvas.renderAll();
-    return bubble;
+function isStyleFrame(o) {
+    return !!(o.mdcEnclosure || o.mdcBracket || o.enclosureId ||
+        (typeof enclosureVariantOf === 'function' && enclosureVariantOf(o)));
 }
+function hasLine(o) { return !!o.stroke && o.stroke !== 'transparent' && o.stroke !== 'none'; }
+function isSolidColour(c) {
+    if (typeof c !== 'string' || !c || c === 'transparent') return false;
+    const ctx = isSolidColour._ctx || (isSolidColour._ctx = document.createElement('canvas').getContext('2d'));
+    ctx.fillStyle = '#010203';
+    ctx.fillStyle = c;
+    return /^#[0-9a-f]{6}$/i.test(ctx.fillStyle);   // rgba() with alpha < 1 stays rgba()
+}
+// The objects (and group members) a style touches; photos and page aids never.
+function styleTargets(objs) {
+    return (objs || []).filter(o => o && !o._pageGuide && o.type !== 'image');
+}
+function styleSnapshotOf(o) {
+    const pick = x => ({
+        fill: x.fill, stroke: x.stroke, strokeWidth: x.strokeWidth,
+        strokeDashArray: x.strokeDashArray ? x.strokeDashArray.slice() : null,
+    });
+    const s = { id: o.id, ...pick(o) };
+    if (o._objects) s.kids = o._objects.map(pick);
+    return s;
+}
+function applyStyleSnapshot(s) {
+    const o = canvas.getObjects().find(x => x.id === s.id);
+    if (!o) return;
+    const { kids, id, ...own } = s;
+    o.set(own);
+    if (kids && o._objects) o._objects.forEach((k, i) => { if (kids[i]) k.set(kids[i]); });
+    o.dirty = true;
+}
+
+function setObjectColour(o, c) {
+    const paint = x => {
+        if (typeof x.text === 'string') { x.set('fill', c); return; }
+        if (hasLine(x)) x.set('stroke', c);
+        // Filled marks without a line (an old arrow's head) follow the colour;
+        // translucent washes (MdC shading) keep theirs.
+        if ((!hasLine(x) || x.type === 'triangle') && isSolidColour(x.fill)) x.set('fill', c);
+    };
+    if (o._objects) o._objects.forEach(paint); else paint(o);
+    o.dirty = true;
+}
+function setObjectWidth(o, w) {
+    if (isStyleFrame(o) || typeof o.text === 'string') return;
+    const set = x => { if (hasLine(x)) x.set('strokeWidth', w); };
+    if (o._objects) o._objects.forEach(set); else set(o);
+    if (o.type === 'path' || o.type === 'polyline' || o.type === 'polygon') o.setCoords();
+    o.dirty = true;
+}
+function setObjectDash(o, dash) {
+    if (isStyleFrame(o) || typeof o.text === 'string') return;
+    const set = x => {
+        if (!hasLine(x)) return;
+        const w = x.strokeWidth || 1;
+        x.set('strokeDashArray', dash ? dash.map(n => n * Math.max(1, w * 0.6)) : null);
+    };
+    if (o._objects) o._objects.forEach(set); else set(o);
+    o.dirty = true;
+}
+// What the panel shows for the selection: the first object's values.
+function currentShapeStyle(objs) {
+    const first = objs.find(o => !(typeof o.text === 'string')) || objs[0];
+    const line = first && (first._objects ? first._objects.find(hasLine) : first);
+    const colour = !first ? SHAPE_STROKE
+        : typeof first.text === 'string' ? first.fill
+        : (line && hasLine(line) ? line.stroke : first.fill);
+    const w = line && hasLine(line) ? line.strokeWidth : SHAPE_WIDTH;
+    const dash = line && line.strokeDashArray && line.strokeDashArray.length
+        ? (line.strokeDashArray[0] < line.strokeDashArray[1] ? 'dotted' : 'dashed') : 'solid';
+    return { colour: typeof normalizeColour === 'function' ? normalizeColour(colour) : '#000000', width: w, dash };
+}
+
+let shapeStyleSession = null;   // { objs, before } while the panel is open
+
+function openShapeStylePanel(objs, clientX, clientY) {
+    const panel = document.getElementById('shapeStylePanel');
+    objs = styleTargets(objs);
+    if (!panel || !objs.length) {
+        if (typeof showToast === 'function') showToast('Select one or more signs, texts or shapes first.');
+        return;
+    }
+    closeShapeStylePanel();
+    shapeStyleSession = { objs, before: objs.map(styleSnapshotOf) };
+    const onlyText = objs.every(o => typeof o.text === 'string' || isStyleFrame(o));
+    panel.querySelectorAll('[data-sw], [data-dash]').forEach(b => { b.disabled = onlyText; });
+    panel.querySelector('.ssp-count').textContent = objs.length > 1 ? `${objs.length} items` : '';
+    renderShapeStylePanel(currentShapeStyle(objs));
+    panel.hidden = false;
+    const r = panel.getBoundingClientRect();
+    panel.style.left = Math.max(4, Math.min(clientX, window.innerWidth - r.width - 4)) + 'px';
+    panel.style.top = Math.max(4, Math.min(clientY, window.innerHeight - r.height - 4)) + 'px';
+    const first = panel.querySelector('button:not(:disabled)');
+    if (first) first.focus({ preventScroll: true });
+}
+function renderShapeStylePanel(st) {
+    const panel = document.getElementById('shapeStylePanel');
+    panel.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', b.dataset.sc === st.colour.toLowerCase()));
+    panel.querySelectorAll('[data-sw]').forEach(b => b.classList.toggle('on', +b.dataset.sw === st.width));
+    panel.querySelectorAll('[data-dash]').forEach(b => b.classList.toggle('on', b.dataset.dash === st.dash));
+    panel.querySelector('#shapeColourPick').value = st.colour;
+}
+function closeShapeStylePanel() {
+    const panel = document.getElementById('shapeStylePanel');
+    if (panel) panel.hidden = true;
+    const s = shapeStyleSession;
+    shapeStyleSession = null;
+    if (!s) return;
+    // One undo step for everything changed while the panel was open.
+    const changed = s.before.filter((b, i) => JSON.stringify(b) !== JSON.stringify(styleSnapshotOf(s.objs[i])));
+    if (changed.length) pushUndo({ type: 'style', objects: changed });
+}
+function applyShapeStyle(fn) {
+    const s = shapeStyleSession;
+    if (!s) return;
+    s.objs.forEach(fn);
+    canvas.requestRenderAll();
+    renderShapeStylePanel(currentShapeStyle(s.objs));
+}
+
+(function initShapeStylePanel() {
+    const panel = document.getElementById('shapeStylePanel');
+    if (!panel) return;
+    panel.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b || b.disabled) return;
+        e.stopPropagation();
+        if (b.dataset.sc) applyShapeStyle(o => setObjectColour(o, b.dataset.sc));
+        else if (b.dataset.sw) applyShapeStyle(o => { setObjectWidth(o, +b.dataset.sw);
+            const d = currentShapeStyle([o]).dash; if (d !== 'solid') setObjectDash(o, SHAPE_DASHES[d]); });
+        else if (b.dataset.dash) applyShapeStyle(o => setObjectDash(o, SHAPE_DASHES[b.dataset.dash]));
+        else if (b.classList.contains('ssp-close')) closeShapeStylePanel();
+    });
+    const pick = panel.querySelector('#shapeColourPick');
+    pick.addEventListener('input', () => applyShapeStyle(o => setObjectColour(o, pick.value)));
+    // Close on Esc, or a click anywhere else.
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !panel.hidden) { e.stopPropagation(); closeShapeStylePanel(); }
+    }, true);
+    document.addEventListener('mousedown', e => {
+        if (!panel.hidden && !panel.contains(e.target)) closeShapeStylePanel();
+    }, true);
+})();

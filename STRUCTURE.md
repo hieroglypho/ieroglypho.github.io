@@ -71,8 +71,12 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       operators; text runs are placed where Fabric drew them, in the font chosen per
       character (`pdfFontChain`).
    5. `drawing-tools.js` — the search/filter dropdown wiring + shape tools
-      (`addCartouche`, `addCircle`, `addLine`, `addArrow`, `addSquareBracket`,
-      `addCustomRect`, `addPencilLine`, `addSpeechBubble`).
+      (`addCartouche`, `addLine`, `addArrow`, `addCustomRect`, `addCircle`, `addHatch`,
+      `addSquareBracket`, `addHalfBrackets`, `addPencilLine`, `addSpeechBubble`). New
+      shapes land in the view (`shapeSpawnPoint`), selected, black 2 px, strokeUniform.
+      Two own Fabric classes, saved by type: `fabric.Arrow` ('arrow', head sized on
+      screen) and `fabric.Hatch` ('hatch'). Right-click → Colour & line… panel
+      (`openShapeStylePanel`; undo type 'style'); MdC frames take colour only.
    5b. `text-style.js` — the TEXT dialog's style row (Serif = Gentium Plus / Sans = Noto
       Sans, bold, italic, line alignment, colour; `applyTextStyle`, last style kept in
       localStorage) and "Type transliteration" (MdC letters → Leiden as typed). Loads the

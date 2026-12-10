@@ -538,6 +538,16 @@ function revertAction(action) {
             restoreObject(action.object, action.id);
             return { type: 'add', id: action.id, object: action.object };
 
+        case 'style': {
+            // Colour & line: put back each object's colours, thickness and
+            // dashes; the inverse holds the values they have now.
+            const inverse = action.objects
+                .map(st => canvas.getObjects().find(o => o.id === st.id))
+                .filter(Boolean).map(styleSnapshotOf);
+            action.objects.forEach(applyStyleSnapshot);
+            return { type: 'style', objects: inverse };
+        }
+
         case 'link': {
             // Group / ungroup: `changes` holds each object's groupId to put back.
             // The inverse holds the values it had just before.

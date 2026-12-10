@@ -370,6 +370,7 @@ function initCanvasContextMenu() {
     // can read the right-clicked sign even when nothing is selected.
     let ctxTarget = null;
     let ctxPoint = null;
+    let ctxClient = { x: 0, y: 0 };   // where the menu opened (the Colour & line panel opens there)
 
     workspace.addEventListener('contextmenu', (e) => {
         e.preventDefault();
@@ -386,6 +387,7 @@ function initCanvasContextMenu() {
         enable('ungroup', sel.some(o => o.groupId));
         // Paste here: only with something copied, landing on the right-clicked point.
         ctxPoint = canvas.getPointer(e);
+        ctxClient = { x: e.clientX, y: e.clientY };
         menu.querySelector('[data-action="paste"]').hidden = !canvasClipboard;
         open(e.clientX, e.clientY);
     });
@@ -426,6 +428,13 @@ function initCanvasContextMenu() {
                 const active = canvas.getActiveObjects ? canvas.getActiveObjects() : [];
                 const objs = active.length ? active : (ctxTarget ? [ctxTarget] : null);
                 if (typeof setSelectionSize === 'function') setSelectionSize(objs);
+                break;
+            }
+            case 'style': {
+                // The selection, else the right-clicked object.
+                const active = canvas.getActiveObjects ? canvas.getActiveObjects() : [];
+                const objs = active.length ? active : (ctxTarget ? [ctxTarget] : []);
+                if (typeof openShapeStylePanel === 'function') openShapeStylePanel(objs, ctxClient.x, ctxClient.y);
                 break;
             }
             case 'unicode': {

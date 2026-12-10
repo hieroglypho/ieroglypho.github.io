@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=749df97d">
+    <link rel="stylesheet" href="main.css?v=8e100778">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -201,17 +201,19 @@
             <button onclick="addCartouche()" title="Add a Cartouche">Cartouche</button>
             <!-- Shapes: one button, the tools in a menu above it (initShapesMenu). -->
             <div class="shapes-wrap">
-                <button id="shapesBtn" title="Lines, arrows, frames, freehand, brackets" aria-haspopup="true" aria-expanded="false">◯ Shapes ▴</button>
+                <button id="shapesBtn" title="Lines, arrows, frames, hatching, brackets, freehand, speech bubble" aria-haspopup="true" aria-expanded="false">◯ Shapes ▴</button>
                 <div id="shapesMenu" class="save-menu hidden" role="menu">
                     <button data-icon="──" onclick="addLine()">Line</button>
                     <button data-icon="→" onclick="addArrow()">Arrow</button>
                     <button data-icon="▭" onclick="addCustomRect()">Rectangle</button>
                     <button data-icon="◯" onclick="addCircle()">Circle</button>
+                    <button data-icon="▨" onclick="addHatch()" title="For damaged or lost parts of a text">Hatched area</button>
+                    <button data-icon="[ ]" onclick="addSquareBracket()" title="Lost signs: drag each bracket to enclose them">Bracket pair [ ]</button>
+                    <button data-icon="⸢ ⸣" onclick="addHalfBrackets()" title="Partly preserved signs: drag each half bracket over them">Half brackets ⸢ ⸣</button>
                     <button data-icon="✎" onclick="addPencilLine()">Freehand line</button>
-                    <button data-icon="[ ]" onclick="addSquareBracket()" title="Drag each bracket to enclose text">Bracket pair [ ]</button>
+                    <button data-icon="💬" onclick="addSpeechBubble()">Speech bubble</button>
                 </div>
             </div>
-            <button onclick="addSpeechBubble()" title="Add a Speech Bubble">💬</button>
             <button id="pageGuideBtn" onclick="cyclePageGuide()" title="Page guide (US-Letter): hidden — click for portrait">Page</button>
 
             <input type="file" id="bgImageInput" accept="image/*" class="hidden-input">
@@ -288,6 +290,7 @@
         <button data-action="identify">𓂀 What does this say?</button>
         <button data-action="inspect">𓏞 Inspect / Convert</button>
         <button data-action="resize">𓂁 Set size…</button>
+        <button data-action="style" title="Colour of signs, text and shapes; thickness and dashes of shapes">🖌 Colour &amp; line…</button>
         <div class="ctx-sub" id="ctxArrange">
             <button class="ctx-sub-open" type="button">⇔ Arrange<span class="ctx-key">▸</span></button>
             <div class="canvas-ctx-menu ctx-submenu">
@@ -320,7 +323,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=c0ca879c" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=fd66c91b" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -330,6 +333,31 @@
             <h2>Keyboard shortcuts</h2>
             <div class="shortcut-groups" id="shortcutGroups"></div>
             <p class="shortcut-foot">Letter keys act on the selection. Right-click → <strong>Arrange</strong> has the same tools. More in Help.</p>
+        </div>
+    </div>
+
+    <!-- Colour & line panel (right-click → Colour & line…; drawing-tools.js) -->
+    <div id="shapeStylePanel" class="shape-style-panel" role="dialog" aria-label="Colour and line" hidden>
+        <div class="ssp-head"><span>Colour &amp; line <span class="ssp-count"></span></span>
+            <button type="button" class="ssp-close" title="Close (Esc)" aria-label="Close">×</button></div>
+        <div class="ssp-row" role="group" aria-label="Colour">
+            <button type="button" class="ts-btn ts-swatch" data-sc="#000000" style="--sw:#000000" title="Black" aria-label="Black"></button>
+            <button type="button" class="ts-btn ts-swatch" data-sc="#ffffff" style="--sw:#ffffff" title="White" aria-label="White"></button>
+            <button type="button" class="ts-btn ts-swatch" data-sc="#b3261e" style="--sw:#b3261e" title="Red" aria-label="Red"></button>
+            <button type="button" class="ts-btn ts-swatch" data-sc="#1f4e9c" style="--sw:#1f4e9c" title="Blue" aria-label="Blue"></button>
+            <input type="color" id="shapeColourPick" class="ts-pick" value="#000000" title="Other colour" aria-label="Other colour">
+        </div>
+        <div class="ssp-row" role="group" aria-label="Thickness">
+            <button type="button" class="ts-btn ssp-w" data-sw="1" title="1 px" aria-label="1 px"><span style="height:1px"></span></button>
+            <button type="button" class="ts-btn ssp-w" data-sw="2" title="2 px" aria-label="2 px"><span style="height:2px"></span></button>
+            <button type="button" class="ts-btn ssp-w" data-sw="3" title="3 px" aria-label="3 px"><span style="height:3px"></span></button>
+            <button type="button" class="ts-btn ssp-w" data-sw="5" title="5 px" aria-label="5 px"><span style="height:5px"></span></button>
+            <button type="button" class="ts-btn ssp-w" data-sw="8" title="8 px" aria-label="8 px"><span style="height:8px"></span></button>
+        </div>
+        <div class="ssp-row" role="group" aria-label="Line">
+            <button type="button" class="ts-btn ssp-d" data-dash="solid" title="Solid"><svg viewBox="0 0 36 8" width="36" height="8" aria-hidden="true"><path d="M2 4h32" stroke="currentColor" stroke-width="2"/></svg></button>
+            <button type="button" class="ts-btn ssp-d" data-dash="dashed" title="Dashed"><svg viewBox="0 0 36 8" width="36" height="8" aria-hidden="true"><path d="M2 4h32" stroke="currentColor" stroke-width="2" stroke-dasharray="7 4"/></svg></button>
+            <button type="button" class="ts-btn ssp-d" data-dash="dotted" title="Dotted"><svg viewBox="0 0 36 8" width="36" height="8" aria-hidden="true"><path d="M3 4h31" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 5"/></svg></button>
         </div>
     </div>
 
@@ -574,18 +602,18 @@
         <script>window.SHARE_API = 'https://www.hieroglyphica.org/s';</script>
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="editor-core.js?v=36d96d62"></script>
-        <script defer src="canvas-interactions.js?v=00146a84"></script>
+        <script defer src="canvas-interactions.js?v=79840288"></script>
         <script defer src="workspace.js?v=d64cc8e8"></script>
         <script defer src="export.js?v=84a07ae1"></script>
         <script defer src="pdf-export.js?v=3257fdc2"></script>
-        <script defer src="drawing-tools.js?v=f1f2f77a"></script>
+        <script defer src="drawing-tools.js?v=8411118c"></script>
         <script defer src="text-style.js?v=a824ee93"></script>
         <script defer src="glyph-input.js?v=f6c50027"></script>
         <script defer src="photo-trace.js?v=60666049"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
         <script defer src="shortcuts.js?v=c04d1dcd"></script>
-        <script defer src="editor-init.js?v=f117a9a9"></script>
+        <script defer src="editor-init.js?v=c45fc433"></script>
         <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>
         <script defer src="word-finder.js?v=042fa74c"></script>

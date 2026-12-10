@@ -190,9 +190,9 @@ function initBackgroundImage() {
     const opacityValue = document.getElementById('opacityValue');
 
     if (opacitySlider && opacityValue) {
-        // Photo α fades the tracing photo(s) only; signs have no opacity control.
+        // The Opacity slider (photo panel) fades the tracing photo(s) only; signs have no opacity control.
         // It works whatever is selected (a locked photo can't be selected, and
-        // that's when you trace), and is greyed out while there is no photo.
+        // that's when you trace). The panel opens only once a photo is loaded.
         opacitySlider.addEventListener('input', function () {
             const opacity = this.value / 100;
             canvas.getObjects().filter(obj => obj.type === 'image')
@@ -209,8 +209,7 @@ function initBackgroundImage() {
             const photos = canvas.getObjects().filter(obj => obj.type === 'image');
             const has = photos.length > 0;
             opacitySlider.disabled = !has;
-            opacitySlider.closest('.slider-group')?.classList.toggle('disabled', !has);
-            opacitySlider.title = has ? 'Photo opacity' : 'Load a photo (BG) to fade it';
+            opacitySlider.title = has ? 'Photo opacity' : 'Load a photo (Photo button) to fade it';
             const pct = has ? Math.round((photos[photos.length - 1].opacity ?? 1) * 100) : 100;
             opacitySlider.value = pct;
             opacityValue.textContent = `${pct}%`;

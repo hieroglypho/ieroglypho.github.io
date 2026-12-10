@@ -243,7 +243,7 @@
         }
         .tool-grid .icon {
             display: inline-block;
-            min-width: 3.6em;   /* fits the widest label ("Photo α") so text never runs into it */
+            min-width: 3.6em;   /* fits the widest label ("Photo") so text never runs into it */
             margin-right: 4px;
             white-space: nowrap;
             color: var(--accent);
@@ -463,8 +463,7 @@
                 <div><span class="icon">⌨</span>Text input (incl. transliteration &amp; Coptic)</div>
                 <div><span class="icon">?</span>Keyboard shortcuts at a glance (also the <kbd>?</kbd> key; right-click → <strong>Arrange</strong> has the arrange tools with their keys)</div>
                 <div><span class="icon glyph-icon">𓂀</span><strong>Hieroglyph input</strong> (highlighted button) — opens the dialog for a text run, individual signs (MdC spatial layout), or a three-line block</div>
-                <div><span class="icon">BG</span>Load a photo to trace; then opens the photo tools</div>
-                <div><span class="icon">Photo&nbsp;α</span>Fades the tracing photo (works whether or not it is selected or locked; greyed out until you load a photo). Signs are never faded</div>
+                <div><span class="icon">Photo</span>Load a photo to trace; then opens the photo tools (lock, opacity, rotate, fit, hide, replace)</div>
                 <div><span class="icon">🎨</span>Set the canvas color</div>
             </div>
         </div>
@@ -591,11 +590,11 @@
 
             <h3>Tracing a photo</h3>
             <ul>
-                <li><strong>BG</strong> loads a photo behind the canvas (a stela, a papyrus, a tomb wall). Once a photo is loaded, <strong>BG</strong> opens the <strong>Photo</strong> tools.</li>
+                <li><strong>Photo</strong> loads a photo behind the canvas (a stela, a papyrus, a tomb wall). Once a photo is loaded, the same button opens the photo tools.</li>
                 <li><strong>Place it:</strong> drag the photo and its corner handles to move and size it, or use <strong>⤢ Fit to view</strong>.</li>
                 <li><strong>Turn it:</strong> use the slider or <strong>−</strong> / <strong>+</strong> (half a degree); <strong>⟲ 90°</strong> / <strong>⟳ 90°</strong> fix a sideways photo; <strong>↺ 0°</strong> undoes all turning. Ctrl+Z undoes each step.</li>
                 <li><strong>Lock it:</strong> <strong>🔒 Lock</strong> makes the photo ignore the mouse, so you can place, move and drag-select signs on top of it without grabbing the photo. Unlock to move it again.</li>
-                <li><strong>Photo α</strong> sets its opacity; <strong>👁 Hide</strong> hides it to check your tracing.</li>
+                <li><strong>Opacity</strong> fades the photo (signs are never faded), whether or not it is selected or locked; <strong>👁 Hide</strong> hides it to check your tracing.</li>
                 <li><strong>Exports:</strong> untick <strong>Include photo…</strong> to save PNG, PDF, SVG and copied images with your signs only. A hidden photo is never exported. Share links never carry the photo; <em>Save workspace</em> files always do.</li>
                 <li><strong>Replace…</strong> loads another photo in the same place, size and angle; <strong>Remove</strong> takes it away (Ctrl+Z brings it back).</li>
             </ul>

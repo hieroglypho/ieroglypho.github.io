@@ -1430,57 +1430,13 @@ a.tla-link:focus-visible {
     display: none;
 }
 
-/* Compact slider controls (BG photo panel) */
-.slider-group {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex-direction: column;
-}
-
-.slider-group label {
-    font-size: 0.9em;
-    color: #666;
-}
-
+/* Holds the canvas colour and help buttons (the photo opacity slider moved
+   into the photo panel, December 2026). */
 .slider-controls {
     display: flex;
     gap: 15px;
     align-items: center;
 }
-
-.slider-label {
-    font-weight: bold;
-    min-width: 10px;
-}
-
-.compact-slider {
-    width: 70px;
-    height: 6px;
-    -webkit-appearance: none;
-    background: #ddd;
-    border-radius: 3px;
-    outline: none;
-}
-
-.compact-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px;
-    height: 16px;
-    background: #007bff;
-    border-radius: 50%;
-    cursor: pointer;
-}
-
-.slider-value {
-    min-width: 40px;
-    text-align: right;
-    font-family: monospace;
-}
-
-/* Photo α with no photo on the canvas: greyed out (see initBackgroundImage). */
-.slider-group.disabled { opacity: 0.4; }
-.slider-group.disabled .compact-slider { cursor: not-allowed; }
 
 /* Save As buttons and submenu */
 .workspace-actions {
@@ -2093,8 +2049,8 @@ time {
     transform: translateX(-50%) translateY(0);
 }
 /* ============= PHOTO TRACING PANEL (photo-trace.js) ================= */
-/* Opens above the BG button. .tool-group is the positioned parent; BG is its
-   last button, so right:0 lines the panel up with it. */
+/* Opens above the Photo button. .tool-group is the positioned parent; Photo is
+   its last button, so right:0 lines the panel up with it. */
 .photo-panel {
     position: absolute;
     bottom: calc(100% + 14px);
@@ -2141,7 +2097,7 @@ time {
     border-color: transparent;
     background: transparent;
 }
-#photoAngle {
+#photoAngle, #bgOpacity {
     flex: 1;
     min-width: 60px;
     accent-color: #5a96ff;
@@ -2152,6 +2108,7 @@ time {
     font-variant-numeric: tabular-nums;
 }
 #tools .photo-panel span.photo-angle { color: #eee; font-weight: normal; margin: 0; }
+.photo-label { min-width: 58px; color: #eee; }
 .photo-check {
     display: flex;
     align-items: center;

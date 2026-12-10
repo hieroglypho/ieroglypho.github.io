@@ -91,7 +91,7 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       `signInkBox`) → `mdcStringForObjs` (MdC) and `unicodeStringForObjs`
       (Unicode with format controls U+13430…, `copySelectionAsUnicode`, key `u`);
       `unicodeLayoutToMdC` turns pasted Unicode-with-layout back into MdC.
-   6b. `photo-trace.js` — photo tracing (BG photo panel): lock, rotate,
+   6b. `photo-trace.js` — photo tracing (panel of the Photo button): lock, opacity, rotate,
       fit, hide, replace, "include photo in exports" (`hidePhotosForExport`, used by
       `export.js`). Its `initPhotoTrace()` is called from editor-init's dispatcher.
    6c. `jsesh-codes.js` (data: JSesh sign codes → Unicode from Unikemet, MdC sound codes,

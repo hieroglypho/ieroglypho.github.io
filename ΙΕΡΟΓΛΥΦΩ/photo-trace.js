@@ -1,12 +1,13 @@
 /*!
  * ΙΕΡΟΓΛΥΦΩ editor — photo tracing
  *
- * A photo loaded with the BG button is a Fabric image on the canvas, sent to
+ * A photo loaded with the Photo button is a Fabric image on the canvas, sent to
  * the back. This file adds the tools for tracing over it, in a small panel
- * that the BG button opens once a photo is loaded:
+ * that the Photo button opens once a photo is loaded:
  *   • lock      — the photo stops reacting to the mouse, so signs can be placed,
  *                 moved and drag-selected on top of it without grabbing it
  *   • rotate    — slider, ±0.5° nudges, ±90° turns
+ *   • opacity   — slider (#bgOpacity; its handler lives in editor-init.js)
  *   • fit to view, reset angle, hide, replace, remove
  *   • "Include photo in exports" — PNG / PDF / SVG / Copy image with or
  *                 without the photo
@@ -15,7 +16,7 @@
  * State lives on the image itself, so it saves, autosaves and undoes with it:
  *   photoLocked (bool), photoExport (bool, default true).
  * Every image object on the canvas is a tracing photo: the editor adds images
- * only through the BG button.
+ * only through the Photo button.
  *
  * Classic <script defer>, loaded just before editor-init.js, whose
  * DOMContentLoaded dispatcher calls initPhotoTrace(). Shares the editor's
@@ -217,7 +218,7 @@ function closePhotoPanel() {
     document.getElementById('bgBtn')?.classList.remove('active');
 }
 
-// BG button: no photo yet → choose one; otherwise open/close the panel.
+// Photo button: no photo yet → choose one; otherwise open/close the panel.
 function onBgButton(e) {
     e?.stopPropagation();
     if (!getPhotos().length) { document.getElementById('bgImageInput').click(); return; }

@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=42ecde9d">
+    <link rel="stylesheet" href="main.css?v=da268f3f">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -223,8 +223,8 @@
             <button id="glyphWidgetBtn" title="Add hieroglyphs (text run, individual signs, or three-line block)" onclick="openGlyphTextDialog()">𓂀…</button>
             <button title="Copy the selected signs as Manuel de Codage (MdC) code (shortcut: m)" onclick="exportSelectionToMdC()">→MdC</button>
             <button id="bgBtn" onclick="onBgButton(event)"
-                title="Background photo: load one to trace over it; once loaded, opens the photo tools">BG</button>
-            <!-- Photo tracing tools (photo-trace.js); opened by BG once a photo is loaded. -->
+                title="Photo: load one to trace over it; once loaded, opens the photo tools (lock, opacity, rotate)">Photo</button>
+            <!-- Photo tracing tools (photo-trace.js); opened by the Photo button once a photo is loaded. -->
             <div id="photoPanel" class="photo-panel" hidden role="dialog" aria-label="Photo tools">
                 <div class="photo-panel-head">
                     <strong>Photo</strong>
@@ -233,6 +233,11 @@
                 <div class="photo-row">
                     <button data-photo="lock">🔓 Lock</button>
                     <button data-photo="hide" title="Hide or show the photo (a hidden photo is never exported)">👁 Hide</button>
+                </div>
+                <div class="photo-row">
+                    <label for="bgOpacity" class="photo-label">Opacity</label>
+                    <input type="range" id="bgOpacity" min="0" max="100" value="100" title="Photo opacity" aria-label="Photo opacity">
+                    <span class="photo-angle" id="opacityValue">100%</span>
                 </div>
                 <div class="photo-row">
                     <button data-photo="ccw90" title="Turn 90° anticlockwise">⟲ 90°</button>
@@ -251,17 +256,10 @@
                     <button data-photo="replace" title="Load another photo in the same place, size and angle">Replace…</button>
                     <button data-photo="remove" title="Remove the photo (undo brings it back)">Remove</button>
                 </div>
-                <p class="photo-tip">Place, size and turn the photo, then lock it and trace. Opacity: the Photo α slider. Share links never include the photo.</p>
+                <p class="photo-tip">Place, size and turn the photo, then lock it, lower its opacity and trace. Share links never include the photo.</p>
             </div>
         </div>
-        <!-- Background Controls -->
         <div class="slider-controls">
-            <div class="slider-group">
-                <label class="slider-label" title="Photo opacity" for="bgOpacity">Photo α:</label>
-                <input type="range" id="bgOpacity" min="0" max="100" value="100" class="compact-slider">
-                <span class="slider-value" id="opacityValue">100%</span>
-            </div>
-
             <!-- Workspace Actions -->
             <div class="workspace-actions">
                 <button id="colorPopupBtn" title="Choose canvas color" onclick="toggleColorPopup(event)">🎨</button>
@@ -324,7 +322,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=b9db0f3a" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=c3f87d14" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -629,11 +627,11 @@
         <script defer src="drawing-tools.js?v=f8ef855b"></script>
         <script defer src="text-style.js?v=a824ee93"></script>
         <script defer src="glyph-input.js?v=9883d48b"></script>
-        <script defer src="photo-trace.js?v=60666049"></script>
+        <script defer src="photo-trace.js?v=1f59b9da"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
         <script defer src="shortcuts.js?v=8378c334"></script>
-        <script defer src="editor-init.js?v=e8b19530"></script>
+        <script defer src="editor-init.js?v=d77e992f"></script>
         <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>
         <script defer src="word-finder.js?v=042fa74c"></script>

@@ -87,6 +87,9 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       composite signs) and `jsesh-import.js` (`jseshToMdC`, `importJSeshText`; ≡ → Open
       JSesh file, or a `.gly` dropped on the canvas). `initJSeshImport()` is called from
       editor-init's dispatcher.
+   6d. `shortcuts.js` — every keyboard shortcut in one list; builds the quick card (? key /
+      ? button) and the Help table ("Editing & shortcuts"), and the right-click Arrange
+      submenu's key labels. Add or change a shortcut here only.
    7. `editor-init.js` — `initMainMenu`, DOM event wiring, background image,
       the single `DOMContentLoaded` dispatcher, color popup, layout/resize/keydown
       lifecycle. Runs last because it wires everything defined above. Also the palette's
@@ -104,6 +107,9 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       hidden: it is the ledger saved in workspaces and used by undo.
 4. `dictionary-search.js` — loads the bundled dictionary files and searches them
    (formerly `fjgus.js`). `word-finder.js` — "What does this say?".
+   `dict-author.js` — **localhost-only** authoring tool (right-click → Save to dictionary,
+   writes `../dict-additions.txt` via File System Access; reads `gardiner-map.json`).
+   It disables itself on the live site.
 
 `pdf-lib` + `fontkit` (`vendor/`, MIT, see `vendor/LICENSES.md`) are **lazy-loaded** on the
 first PDF save (`ensurePdfLibLoaded()` in `pdf-export.js`) — they are not in the page `<head>`.
@@ -114,18 +120,25 @@ jsPDF was used until 2026-11-24 and removed: it could not map hieroglyphs (Unico
 |------|------|
 | `main.css` | The editor's only stylesheet (linked). |
 | `help-content.html` | Loaded in an `<iframe>` for the in-app help overlay. |
-| `mobile.html` | Standalone "please visit on desktop" page (loads no app scripts). |
-| `mazzon-dictionary.txt` | Bundled dictionary data the user uploads manually via "Upload Dictionary". **Not auto-loaded** by code; referenced by name in `help-content.html`. |
+| `gardiner-map.json` | Gardiner code ↔ sign map used by `dict-author.js` (written by `tools/build-gardiner-map.py`). |
 | `fonts/NotoSansEgyptianHieroglyphs-Regular.ttf` | Embedded (subset) in PDFs for hieroglyphs U+13000–1345F. |
-| `fonts/HieroglyphicaExtended-Regular.woff2` | Web font (`@font-face` in `main.css`). |
-| `fonts/HieroglyphicaExtended-Regular.ttf` | PDF copy of the woff2, made by `tools/build-pdf-fonts.py`. **Re-run it after every edit of the woff2.** |
+| `fonts/HieroglyphicaGardiner-Light.woff2` / `.ttf` | Extended-A signs (U+13460–143FF): NewGardiner with lighter strokes (`tools/build-gardiner-light.py`); web font + PDF copy. |
+| `fonts/NewGardiner.ttf` | NewGardiner source (Nederhof, OFL, `fonts/NewGardiner-OFL.txt`) for the two build scripts; not served to pages. |
+| `fonts/HieroglyphicaExtended-Regular.woff2` / `.ttf` | Magna subset: only the 568 Extended-A signs NewGardiner lacks. Both files and the `MAGNA-RANGES` lists are written by `tools/build-magna-subset.py`; re-run it after any change to Magna or NewGardiner. |
+| `fonts/EgyptianText.woff2` | Egyptian Text (Microsoft, OFL): renders Unicode layout controls; used only by the Inspect preview. |
 | `fonts/GentiumPlus-*.ttf`, `fonts/NotoSans-*.ttf` | PDF fonts for serif (transliteration) and sans text, regular + italic (OFL, `fonts/GentiumPlus-NotoSans-OFL.txt`). |
-| `favicon.ico`, `robot.txt` | Misc. |
 | `MDC-TIERS.md` | Roadmap + status for Manuel de Codage layout support (the `handleMdCInput` engine in `glyph-input.js`). Source of truth for which MdC operators are implemented; update as tiers land. |
 
 ### Orphans removed (2026-05-29)
 - `pdf.js` — was a dead standalone PDF snippet; the real export is `saveToPDF()` (now in `pdf-export.js`).
 - `keyboard-styles.css` — was unlinked; keyboard styles live in `main.css`.
+
+### Orphans removed (2026-12-09)
+- `robot.txt` (empty; the real one is the root `robots.txt`), `mobile.html` (phones go to the
+  root `/mobile.html`), `favicon.ico` (pages use the root `/favicon.ico`),
+  `mazzon-dictionary.txt` (3.8 MB; no code or Help used it — the dictionary loads `../dictionary.txt`).
+- Dead code: `setupTextSubmission`, `storeAndRemoveCharacter`, `window.removeBackground`, and
+  11 CSS rules that matched nothing (plus overridden/invalid slider duplicates).
 
 > The editor's major sections now live in the files listed under **Load order** above.
 > `editor-core.js` opens with a module map in its header comment. There is no longer a

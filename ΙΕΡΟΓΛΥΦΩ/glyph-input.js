@@ -428,6 +428,7 @@ function initKeyboardAndSearch() {
     // Attach the keydown handler once; openKeyboard/closeKeyboard just toggle visibility.
     keyboardInput.addEventListener('keydown', handleKeyboardKeydown);
     // Handle search input filtering
+    const searchInput = document.getElementById('searchInput');
     searchInput.addEventListener('input', e =>
         filterAndDisplayCharacters(characters, e.target.value)
     );
@@ -677,7 +678,7 @@ function handleMdCInputNow(mdcString, opts = {}) {
     try {
         tree = parseMdCTree(tokenizeMdC(mdcString));
     } catch (_) {
-        tree = null;  // fall through to the flat layout below
+        // parse error: fall through to the flat layout below
     }
 
     if (!tree || !tree.children.some(c => c.kind === 'cadrat')) {

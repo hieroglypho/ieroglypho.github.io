@@ -33,43 +33,6 @@ sentences.forEach(sentence => {
 function generateUniqueId() {
     return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
 }
-function setupTextSubmission(x, y) {
-    var textBox = new fabric.IText('Type here...', {
-        left: x,
-        top: y,
-        fontSize: 20,
-        borderColor: '#CCCCCC',
-        cornerColor: '#CCCCCC',
-        cornerSize: 6,
-        transparentCorners: false
-    });
-
-    textBox.id = textBox.id || generateUniqueId();
-    canvas.add(textBox);
-    canvas.setActiveObject(textBox);
-
-    // Show keyboard dialog when entering edit mode
-    textBox.on('editing:entered', function () {
-        openKeyboard();
-        const keyboardInput = document.getElementById('keyboardInput');
-        keyboardInput.value = this.text;
-
-        // Update IText content as user types in keyboard dialog
-        keyboardInput.addEventListener('input', function () {
-            textBox.text = this.value;
-            canvas.renderAll();
-        });
-    });
-
-    textBox.enterEditing();
-    textBox.selectAll();
-
-    pushUndo({
-        type: 'add',
-        object: textBox.toJSON(),
-        id: textBox.id
-    });
-}
 // Cumulative offset for tool spawns so repeated clicks don't stack on top of
 // each other. Steps diagonally and wraps after 10 placements.
 let toolSpawnCounter = 0;

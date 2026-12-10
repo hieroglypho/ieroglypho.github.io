@@ -317,26 +317,9 @@ bgImageInput.addEventListener('change', function (e) {
     bgImageInput.value = '';
 });
 
-// Add these attributes to your input element for additional security
+// Images only; on phones, offer the rear camera.
 bgImageInput.setAttribute('accept', 'image/*');
 bgImageInput.setAttribute('capture', 'environment');
-
-    // Modified remove background function
-    window.removeBackground = function () {
-        const activeObject = canvas.getActiveObject();
-        if (activeObject && activeObject.type === 'image') {
-            // Store the removal in undo history
-            pushUndo({
-                type: 'delete',
-                object: activeObject.toJSON(['id']),
-                id: activeObject.id
-            });
-
-            // Remove the image
-            canvas.remove(activeObject);
-            canvas.requestRenderAll();
-        }
-    };
 }
 
 // =============================================================================

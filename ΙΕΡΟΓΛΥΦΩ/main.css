@@ -37,12 +37,6 @@
     font-display: swap;
 }
 
-.noto-sans-egyptian-hieroglyphs-regular {
-    font-family: "Noto Sans Egyptian Hieroglyphs", "Hieroglyphica Extended", sans-serif;
-    font-weight: 400;
-    font-style: normal;
-}
-
 body {
     font-family: 'Noto Sans Egyptian Hieroglyphs', 'Hieroglyphica Extended';
     color: #5d1414;
@@ -611,13 +605,6 @@ a.tla-link:focus-visible {
 }
 #gardinerBarClose:hover { opacity: 1; }
 
-#searchContainer {
-    position: relative;
-    margin-top: 0px;
-    /* Add enough margin to prevent overlap with pastedNamesContainer */
-}
-
-
 .dropdown {
     position: absolute;
     right: 13px;
@@ -649,17 +636,6 @@ a.tla-link:focus-visible {
 
 .dropdown-content a:hover {
     background-color: #905900;
-}
-
-.text-input-field {
-    position: absolute;
-    z-index: 10;
-    padding: 8px;
-    border: 2px solid #ccc;
-    border-radius: 4px;
-    font-size: 16px;
-    color: #333;
-    background: #fff;
 }
 
 /* Help overlay styling */
@@ -963,13 +939,6 @@ a.tla-link:focus-visible {
     align-items: center;
 }
 
-.tool-separator {
-    width: 1px;
-    height: 24px;
-    background-color: #4a4a4a;
-    margin: 0 8px;
-}
-
 #tools span {
     color: #ffffff;
     margin-right: 10px;
@@ -1114,7 +1083,6 @@ a.tla-link:focus-visible {
     margin: 4px 0;
 }
 
-.coptic-label span,
 .section-label span {
     font-size: 0.8em;
     font-style: italic;
@@ -1155,53 +1123,6 @@ a.tla-link:focus-visible {
 
 /* (Duplicate .keyboard-overlay removed — see canonical def near line 395.) */
 /* ==================== end keyboard =================== */
-/* Ensure proper sizing for workspace elements */
-.workspace-wrapper {
-    flex: 1;
-    display: flex;
-    height: 100%;
-    width: 100%;
-    /* Ensure full width */
-}
-
-.workspace-container {
-    position: relative;
-    flex: 1;
-    min-height: 500px;
-    border: 1px solid #ccc;
-    background: #f8f9fa;
-    overflow: hidden;
-    padding: 0;
-}
-
-.background-container {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-}
-
-.background-image {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    max-width: 100%;
-    max-height: 100%;
-    transform: translate(-50%, -50%);
-    opacity: 0.5;
-    display: none;
-    transition: transform 0.2s, opacity 0.2s;
-}
-
-.main-canvas {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-}
-
 /* Scoped to #tools so width/height/padding outrank the generic
    `#tools button` rule (higher specificity) — the donate button stays big. */
 #tools .rainbow-donate {
@@ -1255,46 +1176,17 @@ a.tla-link:focus-visible {
     display: none;
 }
 
-/* Compact slider controls */
-.slider-controls {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-}
-
+/* Compact slider controls (BG photo panel) */
 .slider-group {
     display: flex;
     align-items: center;
     gap: 5px;
-    display: flex;
     flex-direction: column;
 }
 
 .slider-group label {
     font-size: 0.9em;
     color: #666;
-}
-
-.compact-slider {
-    height: 50px;
-    width: 6px;
-}
-
-/* Thumb styles for both browsers */
-.compact-slider::-webkit-slider-thumb,
-.compact-slider::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
-    background: #666;
-    border-radius: 50%;
-    cursor: pointer;
-    border: none;
-}
-
-/* Hover effect */
-.compact-slider:hover::-webkit-slider-thumb,
-.compact-slider:hover::-moz-range-thumb {
-    background: #444;
 }
 
 .slider-controls {
@@ -1504,13 +1396,6 @@ a.tla-link:focus-visible {
     /* Required for Firefox */
 }
 
-/* Adjust the overall container */
-#searchContainer {
-    display: flex;
-    flex-direction: column;
-    gap: 0px;
-}
-
 /* Highlight styling for Dictionary results */
 .highlight {
     background-color: #ffeb3b;
@@ -1530,16 +1415,6 @@ a.tla-link:focus-visible {
   user-select: text;
   -webkit-user-select: text;
 }
-.gardiner-highlight {
-    background-color: #ffeb3b;
-    /* Light yellow */
-}
-
-.hieroglyph-highlight {
-    background-color: #698faa57;
-    /* Light blue */
-}
-
 /* Result styling */
 .result-header {
     color: #fff;
@@ -1578,11 +1453,6 @@ time {
 /* brief green confirmation that a click dropped the signs onto the canvas */
 .large-text.inserted-flash {
     background-color: rgba(80, 200, 120, 0.45);
-}
-
-.search-button:disabled {
-    background-color: #cccccc;
-    cursor: not-allowed;
 }
 
 /* Media query for minimum width support */

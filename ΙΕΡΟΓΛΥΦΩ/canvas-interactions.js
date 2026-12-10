@@ -758,13 +758,6 @@ function collectDeletion(obj, actions, solo = false) {
     removeCharacterFromCanvas(obj);
 }
 
-// Remove one object as a single undo step (keeps existing single-object callers).
-function storeAndRemoveCharacter(obj) {
-    const actions = [];
-    collectDeletion(obj, actions);
-    recordBatch(actions);
-}
-
 // =============================================================================
 // Group / Ungroup (Ctrl+G / Ctrl+Shift+G, right-click menu)
 // =============================================================================

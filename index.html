@@ -168,6 +168,68 @@
             border: 2px solid var(--header-bg);
         }
 
+        /* Three close-ups of the editor under the main screenshot, picture and
+           caption side by side (sides alternate); each opens its tutorial. */
+        .showcase {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            max-width: 800px;
+            width: 90%;
+            margin: 10px auto 30px;
+        }
+        .showcase a {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            align-items: center;
+            text-decoration: none;
+            color: var(--text-color);
+            background: var(--feature-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+            transition: transform .15s, box-shadow .15s;
+        }
+        .showcase a:nth-child(even) { grid-template-columns: 2fr 3fr; }
+        .showcase a:nth-child(even) img { order: 2; }
+        .showcase a:hover, .showcase a:focus-visible {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+        }
+        .showcase img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            height: auto;
+        }
+        .showcase div { padding: 14px 20px; }
+        .showcase strong {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+        .showcase span {
+            display: block;
+            font-size: 15px;
+            line-height: 1.5;
+            opacity: .85;
+        }
+        .showcase em {
+            display: inline-block;
+            margin-top: 10px;
+            font-style: normal;
+            font-size: 14px;
+            color: var(--button-bg);
+            font-weight: 600;
+        }
+        @media (prefers-color-scheme: dark) {
+            .showcase em { color: #2fc4a6; }
+        }
+        @media (max-width: 600px) {
+            .showcase a, .showcase a:nth-child(even) { grid-template-columns: 1fr; }
+            .showcase a:nth-child(even) img { order: 0; }
+        }
+
         .features-container {
             display: flex;
             justify-content: center;
@@ -389,6 +451,35 @@
                 <img src="screenshot.png" alt="Interface Preview" class="interface-preview">
             </a>
         </div>
+    </div>
+    <div class="showcase">
+        <a href="tutorials.html#mdc-layout">
+            <img src="assets/landing/type-the-layout.jpg" width="900" height="675" loading="lazy"
+                 alt="The sign box with the code M23-X1:R4-X8-Q1-D4-A40 typed in, and the signs it makes on the canvas, the loaf stacked over the offering mat">
+            <div>
+                <strong>Type the layout</strong>
+                <span>Gardiner codes in, signs out: colons stack them, the preview shows them as you type.</span>
+                <em>See how →</em>
+            </div>
+        </a>
+        <a href="tutorials.html#dictionary">
+            <img src="assets/landing/dictionary.jpg" width="900" height="675" loading="lazy"
+                 alt="A dictionary search for &quot;scribe&quot; listing words with their signs, transliteration and codes, and one of them written on the canvas with its transliteration and translation">
+            <div>
+                <strong>Look it up</strong>
+                <span>Search 64,000+ dictionary entries in English, transliteration or Gardiner codes.</span>
+                <em>See how →</em>
+            </div>
+        </a>
+        <a href="tutorials.html#trace-photo">
+            <img src="assets/landing/trace-photo.jpg" width="900" height="675" loading="lazy"
+                 alt="A photo of a carved line from the stela of Mentuwoser with matching signs typed over it, and the Photo panel with lock, opacity and rotation controls">
+            <div>
+                <strong>Trace a real inscription</strong>
+                <span>Load a photo, lock it, fade it and type the signs right over the carving.</span>
+                <em>See how →</em>
+            </div>
+        </a>
     </div>
     <div class="features-container" style="display: flex; flex-direction: column; align-items: center; background-color: #1a1a1a; padding: 5px; max-width: 600px; margin: 0 auto;">
         <div class="button-row" style="display: flex; flex-direction: row; justify-content: center; align-items: center; margin-bottom: 20px; gap: 20px;">

@@ -989,8 +989,13 @@ a.tla-link:focus-visible {
     align-items: center;
 }
 
-#tools .tool-group {
-    flex-wrap: wrap;
+/* The button groups take no box of their own, so when the toolbar is too
+   narrow its buttons wrap one by one, like words, instead of each group
+   breaking onto its own row (≡ alone, Photo alone…). The menus that must open
+   above their own button keep a wrapper (.workspace-actions, .shapes-wrap). */
+#tools > .tool-group,
+#tools > .slider-controls {
+    display: contents;
 }
 
 .tool-group {
@@ -2049,8 +2054,8 @@ time {
     transform: translateX(-50%) translateY(0);
 }
 /* ============= PHOTO TRACING PANEL (photo-trace.js) ================= */
-/* Opens above the Photo button. .tool-group is the positioned parent; Photo is
-   its last button, so right:0 lines the panel up with it. */
+/* Opens above the toolbar, at its right end. .tool-group takes no box
+   (display: contents), so the positioned parent is #tools itself. */
 .photo-panel {
     position: absolute;
     bottom: calc(100% + 14px);

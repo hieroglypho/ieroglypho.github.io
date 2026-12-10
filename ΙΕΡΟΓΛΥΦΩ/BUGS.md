@@ -14,7 +14,15 @@ _(none open)_
 
 ## TODO
 
-_(none open; TODO-7 fixed, see below)_
+### TODO-8 — 𓂀… dialog: preview the real layout (added 2026-12-10)
+The dialog's live preview (`updateGlyphPreview`, glyph-input.js) shows the
+signs side by side, with unknown codes in red. The full version would show
+the arrangement Add will make: stacks (`:` `*` `( )`), cartouches and other
+enclosures, brackets, shading. That means running the MdC layout engine
+(`layoutMdCRow`) on a small off-screen Fabric canvas instead of the main one;
+the engine adds straight to `canvas` and records undo, so it needs a target
+canvas passed in (and no undo, autosave or Gardiner bar updates for the
+preview). About 150–200 lines; test that the canvas result is unchanged.
 
 ---
 

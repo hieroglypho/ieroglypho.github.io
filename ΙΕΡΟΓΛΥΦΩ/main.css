@@ -1108,6 +1108,40 @@ a.tla-link:focus-visible {
     font-size: 11px;
     color: #aaa;
 }
+/* 𓂀… dialog: the signs as typed so far; unknown codes in red. */
+.glyph-preview {
+    margin: -4px 0 10px;
+    padding: 4px 8px;
+    min-height: 34px;
+    max-height: 92px;
+    overflow-y: auto;
+    background: #151515;
+    border: 1px solid #2c2c2c;
+    border-radius: 4px;
+    font-family: 'Noto Sans Egyptian Hieroglyphs', 'Hieroglyphica Extended';
+    font-size: 26px;
+    line-height: 40px;
+    color: #e8e8e8;
+    overflow-wrap: anywhere;
+}
+.glyph-preview .gp-sign {
+    display: inline-block;
+}
+.glyph-preview .gp-unknown {
+    display: inline-block;
+    margin: 0 3px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: #4a2323;
+    color: #ff8a80;
+    font: 600 13px/22px system-ui, sans-serif;
+    vertical-align: middle;
+}
+.glyph-preview .gp-note {
+    display: block;
+    color: #ff8a80;
+    font: 12px/18px system-ui, sans-serif;
+}
 /* "No signs recognised" and the like, in the 𓂀… dialog itself. */
 .glyph-text-msg {
     margin: -2px 0 10px;

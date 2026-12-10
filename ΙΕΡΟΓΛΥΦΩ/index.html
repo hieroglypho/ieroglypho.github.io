@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=9ea9c9a1">
+    <link rel="stylesheet" href="main.css?v=c2bb72c9">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -324,7 +324,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=87900467" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=e365c402" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -543,6 +543,8 @@
                     <input type="number" id="glyphTextFontSize" class="font-size-input" value="60" min="8" max="400">
                 </label>
             </div>
+            <!-- Live preview of the signs (updateGlyphPreview, glyph-input.js). -->
+            <div class="glyph-preview" id="glyphPreview" hidden></div>
             <div class="glyph-mode-row" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px; font-size:12px; color:#ddd;">
                 <label style="cursor:pointer; user-select:none;">
                     <input type="radio" name="glyphMode" value="textRun" checked>
@@ -626,7 +628,7 @@
         <script defer src="pdf-export.js?v=3257fdc2"></script>
         <script defer src="drawing-tools.js?v=f8ef855b"></script>
         <script defer src="text-style.js?v=a824ee93"></script>
-        <script defer src="glyph-input.js?v=8a7039cd"></script>
+        <script defer src="glyph-input.js?v=8786e306"></script>
         <script defer src="photo-trace.js?v=60666049"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>

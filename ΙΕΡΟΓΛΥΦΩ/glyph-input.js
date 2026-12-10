@@ -172,6 +172,7 @@ function openGlyphTextDialog() {
     if (sizeField && typeof paletteDropSize === 'function') sizeField.value = paletteDropSize();
     fitGlyphTextInput();
     glyphTextMessage('');
+    updateGlyphPreview();
     // Text left from last time (closed without adding) is kept, selected so
     // typing replaces it.
     const input = document.getElementById('glyphTextInput');
@@ -202,6 +203,7 @@ function closeGlyphTextDialog() {
 function clearGlyphTextDialog() {
     document.getElementById('glyphTextInput').value = '';
     fitGlyphTextInput();
+    updateGlyphPreview();
     const translit = document.getElementById('threeLineTranslit');
     const translation = document.getElementById('threeLineTranslation');
     if (translit) translit.value = '';
@@ -217,6 +219,50 @@ function glyphInputHasSigns(raw) {
         if (tree && tree.children.some(c => c.kind === 'cadrat')) return true;
     } catch (_) { /* fall through */ }
     return parseMdCInput(mdc).length > 0;
+}
+
+// The strip under the 𓂀… text box: the signs as they will be read, in order,
+// with any code that isn't recognised in red. Read with the layout engine's
+// own tokenizer, so it shows what Add will place (side by side; stacks and
+// frames are left to the canvas).
+function updateGlyphPreview() {
+    const box = document.getElementById('glyphPreview');
+    if (!box) return;
+    const raw = document.getElementById('glyphTextInput').value;
+    box.textContent = '';
+    if (!raw.trim()) { box.hidden = true; return; }
+    let tokens = [];
+    try { tokens = tokenizeMdC(unicodeLayoutToMdC(raw), { keepUnknown: true }); } catch (_) { }
+    let unknown = 0;
+    for (const t of tokens) {
+        if (t.type === 'glyph') {
+            const span = document.createElement('span');
+            span.className = 'gp-sign';
+            span.textContent = t.entry[1];
+            span.title = t.entry[0];
+            if (t.mirror) span.style.transform = 'scaleX(-1)';
+            if (t.color) span.style.color = t.color;
+            box.appendChild(span);
+        } else if (t.type === 'unknown') {
+            unknown++;
+            const span = document.createElement('span');
+            span.className = 'gp-unknown';
+            span.textContent = t.word;
+            span.title = 'Not a sign code: left out when added';
+            box.appendChild(span);
+        } else if (t.type === 'op' && (t.op === '!' || t.op === '!!')) {
+            box.appendChild(document.createElement('br'));
+        } else if (t.type === 'op' && (t.op === 'wgap' || t.op === 'sgap')) {
+            box.appendChild(document.createTextNode(' '));
+        }
+    }
+    if (unknown) {
+        const note = document.createElement('span');
+        note.className = 'gp-note';
+        note.textContent = unknown === 1 ? '1 code not recognised' : `${unknown} codes not recognised`;
+        box.appendChild(note);
+    }
+    box.hidden = !box.childNodes.length;
 }
 
 function addedFromGlyphTextDialog() {
@@ -521,7 +567,7 @@ function initKeyboardAndSearch() {
     });
     const glyphInput = document.getElementById('glyphTextInput');
     if (glyphInput) {
-        glyphInput.addEventListener('input', () => { fitGlyphTextInput(); glyphTextMessage(''); });
+        glyphInput.addEventListener('input', () => { fitGlyphTextInput(); glyphTextMessage(''); updateGlyphPreview(); });
         glyphInput.addEventListener('keydown', (e) => {
             if (e.key === 'Backspace') e.stopPropagation();
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -858,7 +904,7 @@ function mdcLookupCode(word) {
 // A "word" is resolved as a whole Gardiner code first; failing that it is
 // treated as a run of raw Unicode glyphs (each becomes its own leaf, joined by
 // an implicit '-' so plain pasted Unicode still lays out as a row).
-function tokenizeMdC(input) {
+function tokenizeMdC(input, opts = {}) {
     const tokens = [];
     let word = '';
     let curColor = null;    // stream state: ink colour (null = black)
@@ -893,6 +939,8 @@ function tokenizeMdC(input) {
                 if (i > 0) tokens.push({ type: 'op', op: '-' });
                 tokens.push(glyph(g));
             });
+            // The 𓂀… dialog's preview shows what was not recognised.
+            if (!leaves.length && opts.keepUnknown) tokens.push({ type: 'unknown', word });
         }
         word = '';
     };

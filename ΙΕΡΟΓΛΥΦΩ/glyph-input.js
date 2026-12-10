@@ -485,6 +485,11 @@ function initMainMenu() {
     menuBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         menu.classList.toggle('hidden');
+        // The menu opens upward: on a short window it scrolls instead of
+        // running off the top (8 px gap above the button, 8 px margin).
+        if (!menu.classList.contains('hidden')) {
+            menu.style.maxHeight = Math.max(160, menuBtn.getBoundingClientRect().top - 16) + 'px';
+        }
     });
 
     const close = () => menu.classList.add('hidden');
@@ -502,6 +507,8 @@ function initMainMenu() {
     const shareBtn = document.getElementById('shareLinkBtn');
     if (shareBtn) shareBtn.addEventListener('click', (e) => { e.stopPropagation(); shareWorkspace(); close(); });
     if (aboutBtn) aboutBtn.addEventListener('click', (e) => { e.stopPropagation(); openAbout(); close(); });
+    const shortcutsRow = document.getElementById('menuShortcutsBtn');
+    if (shortcutsRow) shortcutsRow.addEventListener('click', (e) => { e.stopPropagation(); close(); toggleShortcutCard(true); });
     wikiBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         window.open('https://en.wikipedia.org/wiki/List_of_Egyptian_hieroglyphs#Letter_classification_by_Gardiner', '_blank');

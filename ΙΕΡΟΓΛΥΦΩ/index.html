@@ -90,7 +90,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=01b91963">
+    <link rel="stylesheet" href="main.css?v=fc490ce0">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -173,26 +173,28 @@
         <div class="workspace-actions" style="position: relative;">
             <button id="mainMenuBtn" class="action-btn" title="File menu">≡</button>
             <div id="mainMenu" class="save-menu hidden">
-                <!-- Workspace (native, round-trippable JSON) -->
-                <button id="saveAsJsonBtn" data-icon="💾" title="Save the workspace (a JSON file): the first time you choose where, then it saves to the same file (Ctrl+S)">Save</button>
-                <button id="saveWorkspaceAsBtn" data-icon="💾" title="Save the workspace to a new file or folder (Ctrl+Shift+S)">Save as…</button>
-                <button id="loadWorkspaceBtn" data-icon="📂">Open JSON…</button>
-                <button id="openJSeshBtn" data-icon="𓏞" title="Open a JSesh text (.gly). You can also drop the file on the canvas.">Open JSesh file (.gly)…</button>
-                <button id="shareLinkBtn" data-icon="🔗">Copy share link</button>
+                <!-- Icons: simple line drawings (own), 20×20, stroke = currentColor. -->
+                <div class="mm-head" role="presentation">File</div>
+                <button id="loadWorkspaceBtn" class="mm-item" title="Open a saved workspace (.json). Save then writes back to it."><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6A1.5 1.5 0 0 1 4 4.5h3.5l2 2H16A1.5 1.5 0 0 1 17.5 8v6.5A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5z"/></svg></span><span class="mm-label">Open…</span></button>
+                <button id="openJSeshBtn" class="mm-item" title="Open a JSesh text (.gly). You can also drop the file on the canvas."><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6.5l3.5 3.5v11.5H5z"/><path d="M11.5 2.5V6H15"/><path d="M10 9v5.5M7.6 12.2l2.4 2.4 2.4-2.4"/></svg></span><span class="mm-label">Open JSesh file (.gly)…</span></button>
+                <button id="saveAsJsonBtn" class="mm-item" title="Save the workspace (a JSON file): the first time you choose where, then it saves to the same file"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h9.5L17 6.5V17H4z"/><path d="M7 3v4h6V3"/><path d="M7 17v-5h7v5"/></svg></span><span class="mm-label">Save</span><span class="mm-key">Ctrl+S</span></button>
+                <button id="saveWorkspaceAsBtn" class="mm-item" title="Save the workspace to a new file or folder"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17H4V3h9.5L16 5.5V9"/><path d="M7 3v4h5.5V3"/><path d="M12 17.5l.6-2.4 4.2-4.2 1.8 1.8-4.2 4.2z"/></svg></span><span class="mm-label">Save as…</span><span class="mm-key">Ctrl+Shift+S</span></button>
+                <button id="shareLinkBtn" class="mm-item" title="Copy a link that opens this canvas"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg></span><span class="mm-label">Copy share link</span></button>
                 <hr class="save-menu-sep">
-                <!-- Export (flattened image / document formats) -->
-                <button id="saveAsPngBtn" data-icon="🖼">Save as PNG</button>
-                <button id="saveAsSvgBtn" data-icon="🖌">Save as SVG</button>
-                <button id="saveAsPdfBtn" data-icon="📄" title="The canvas as a picture, with selectable and searchable text">Save as PDF</button>
-                <button id="saveAsPdfTextBtn" data-icon="📄" title="Real text in embedded fonts and vector shapes: sharp at any zoom, small file">Save as PDF (vector text)</button>
+                <div class="mm-head" role="presentation">Export</div>
+                <button id="saveAsPngBtn" class="mm-item" title="Save the canvas as a PNG picture"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><circle cx="13" cy="7.5" r="1.3"/><path d="M2.5 14l4.5-4.5 4 4 2-2 4.5 4.5"/></svg></span><span class="mm-label">PNG image</span></button>
+                <button id="saveAsSvgBtn" class="mm-item" title="Save the canvas as an SVG drawing"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5C6 9 9 5.5 15.5 4.5"/><rect x="2.5" y="14.5" width="3" height="3" rx=".5"/><rect x="14.5" y="2.5" width="3" height="3" rx=".5"/><path d="M4.5 15.5L11 11"/></svg></span><span class="mm-label">SVG drawing</span></button>
+                <button id="saveAsPdfBtn" class="mm-item" title="The canvas as a picture, with selectable and searchable text"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6.5l3.5 3.5v11.5H5z"/><path d="M11.5 2.5V6H15"/><path d="M7.5 10.5h5M7.5 13.5h5"/></svg></span><span class="mm-label">PDF</span></button>
+                <button id="saveAsPdfTextBtn" class="mm-item" title="Real text in embedded fonts and vector shapes: sharp at any zoom, small file"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6.5l3.5 3.5v11.5H5z"/><path d="M11.5 2.5V6H15"/><path d="M7.3 14.5c.8-3 2.3-4.5 5.4-4.8"/></svg></span><span class="mm-label">PDF, vector text</span></button>
                 <hr class="save-menu-sep">
-                <!-- View -->
-                <button id="gardinerBarBtn" data-icon="🏷" aria-pressed="true" title="Show or hide the strip of Gardiner codes above the canvas">Hide Gardiner codes</button>
+                <div class="mm-head" role="presentation">View</div>
+                <button id="gardinerBarBtn" class="mm-item" role="switch" aria-checked="true" title="Show or hide the strip of Gardiner codes above the canvas"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h6.5l7.5 7.5-6 6-7.5-7.5z"/><circle cx="7" cy="7.5" r="1.2"/></svg></span><span class="mm-label">Gardiner codes</span><span class="mm-switch" aria-hidden="true"></span></button>
                 <hr class="save-menu-sep">
-                <!-- Reference -->
-                <button id="courseBtn" data-icon="🎓" onclick="window.open('../course/', '_blank', 'noopener')">Learn to read hieroglyphs (course)</button>
-                <button id="wikiBtn" data-icon="📖">Gardiner signs (Wiki)</button>
-                <button id="aboutBtn" data-icon="𓂀">About</button>
+                <div class="mm-head" role="presentation">Help</div>
+                <button id="menuShortcutsBtn" class="mm-item"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="16" height="10" rx="1.5"/><path d="M5 8h.01M8 8h.01M11 8h.01M14 8h.01M6 11.8h8"/></svg></span><span class="mm-label">Keyboard shortcuts</span><span class="mm-key">?</span></button>
+                <button id="courseBtn" class="mm-item" title="The hieroglyphs course (new tab)" onclick="window.open('../course/', '_blank', 'noopener')"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 8L10 4l8.5 4L10 12z"/><path d="M5 9.8v3.4c0 1.4 2.3 2.6 5 2.6s5-1.2 5-2.6V9.8"/></svg></span><span class="mm-label">Learn to read hieroglyphs</span><span class="mm-key">↗</span></button>
+                <button id="wikiBtn" class="mm-item" title="Wikipedia's list of signs by Gardiner number (new tab)"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5c2.6-1 5.2-.9 7.5.6v11c-2.3-1.5-4.9-1.6-7.5-.6z"/><path d="M17.5 4.5c-2.6-1-5.2-.9-7.5.6v11c2.3-1.5 4.9-1.6 7.5-.6z"/></svg></span><span class="mm-label">Gardiner signs (Wiki)</span><span class="mm-key">↗</span></button>
+                <button id="aboutBtn" class="mm-item"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.4v.01"/></svg></span><span class="mm-label">About</span></button>
             </div>
         </div>
         <div class="tool-group">
@@ -318,7 +320,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=d16b11ef" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=0c569553" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -546,17 +548,17 @@
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="editor-core.js?v=36d96d62"></script>
         <script defer src="canvas-interactions.js?v=dab8e0c1"></script>
-        <script defer src="workspace.js?v=18624b40"></script>
+        <script defer src="workspace.js?v=d64cc8e8"></script>
         <script defer src="export.js?v=9da87904"></script>
         <script defer src="pdf-export.js?v=068d67b2"></script>
         <script defer src="drawing-tools.js?v=f1f2f77a"></script>
-        <script defer src="glyph-input.js?v=5b1f9f57"></script>
+        <script defer src="glyph-input.js?v=dda3c644"></script>
         <script defer src="photo-trace.js?v=60666049"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=bcad1097"></script>
         <script defer src="shortcuts.js?v=c04d1dcd"></script>
-        <script defer src="editor-init.js?v=a9f96ed7"></script>
-        <script defer src="gardiner-bar.js?v=f2fcc64f"></script>
+        <script defer src="editor-init.js?v=d65acdad"></script>
+        <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>
         <script defer src="word-finder.js?v=042fa74c"></script>
         <!-- Authoring tool: self-disables unless served from localhost. -->

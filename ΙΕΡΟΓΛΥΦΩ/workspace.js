@@ -396,7 +396,7 @@ function bringContentIntoView(savedView) {
 
 // Share links and autosaves leave out empty `styles` (minifyForShare). Fabric
 // 5 then loads the text with styles = undefined, and every later toJSON of it
-// throws, so Save as JSON, sharing again and autosave all failed after opening
+// throws, so Save, sharing again and autosave all failed after opening
 // a share link. Give such text objects (and any inside groups) an empty one.
 function addMissingTextStyles(objects) {
     for (const o of objects || []) {
@@ -431,7 +431,7 @@ function addLegacyBackground(bg) {
     });
 }
 
-// Open JSON…: with the File System Access API the opened file is remembered,
+// ≡ → Open…: with the File System Access API the opened file is remembered,
 // so Save writes back to it; other browsers use a plain file input.
 async function loadWorkspace() {
     if (typeof window.showOpenFilePicker === 'function') {
@@ -487,7 +487,7 @@ function loadWorkspaceFromInput() {
 // =============================================================================
 // A quiet background snapshot of the workspace so an involuntary loss —
 // browser/OS crash, killed tab, power cut — doesn't wipe unsaved work. This is
-// NOT a replacement for "Save as JSON" (the durable, shareable artefact) nor
+// NOT a replacement for ≡ → Save (the durable, shareable artefact) nor
 // for the beforeunload nudge (deliberate navigation): it only buys back the
 // *current* session if the page dies unexpectedly.
 //
@@ -568,7 +568,7 @@ function writeAutosave() {
         const ok = await saveSnapshotNow();
         if (!ok && !autosaveFailShown) {
             autosaveFailShown = true;
-            showToast('Autosave could not save this canvas. Use ≡ → Save as JSON to keep your work.', 8000);
+            showToast('Autosave could not save this canvas. Use ≡ → Save to keep your work.', 8000);
         }
     });
 }

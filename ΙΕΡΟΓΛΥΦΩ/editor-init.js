@@ -88,11 +88,8 @@ function openAbout() {
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
     if (closeBtn) closeBtn.addEventListener('click', close);
 })();
-document.getElementById('searchInput').addEventListener('input', (e) => {
-    // Filter and display characters based on the search query
-    filterAndDisplayCharacters(characters, e.target.value);
-});
-// Save / Open / Wiki are wired up inside the main file menu init above.
+// The palette search box is wired in initKeyboardAndSearch (glyph-input.js);
+// the ≡ menu in initMainMenu (glyph-input.js).
 
 //============================ Size of dropped signs =========================
 // The palette's "Size of dropped signs" field: every sign dragged from the

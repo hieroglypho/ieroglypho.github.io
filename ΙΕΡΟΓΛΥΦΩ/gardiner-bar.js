@@ -33,10 +33,7 @@
     function setShown(on, remember = true) {
         shown = on;
         bar.hidden = !on;
-        if (menuBtn) {
-            menuBtn.textContent = on ? 'Hide Gardiner codes' : 'Show Gardiner codes';
-            menuBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        }
+        if (menuBtn) menuBtn.setAttribute('aria-checked', on ? 'true' : 'false');
         if (remember) {
             try { localStorage.setItem(KEY, on ? 'shown' : 'hidden'); } catch (_) {}
         }
@@ -48,7 +45,7 @@
         e.stopPropagation();
         setShown(false);
         if (typeof showCanvasToast === 'function') {
-            showCanvasToast('Gardiner codes hidden: ≡ menu → Show Gardiner codes brings them back');
+            showCanvasToast('Gardiner codes hidden: ≡ menu → Gardiner codes brings them back');
         }
     });
     if (menuBtn) menuBtn.addEventListener('click', (e) => {

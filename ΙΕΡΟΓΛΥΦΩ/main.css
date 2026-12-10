@@ -1312,6 +1312,77 @@ a.tla-link:focus-visible {
     margin: 5px 6px;
 }
 
+/* ≡ menu: section headings, one icon column, labels left-aligned, shortcut
+   keys (or ↗ for a new tab) grey on the right, like the right-click menu.
+   Scoped to #tools #mainMenu so it outranks `#tools button` (which centres
+   toolbar buttons) and `#tools span` (bold + margin, meant for toolbar labels). */
+#tools #mainMenu {
+    min-width: 272px;
+    /* max-height is set on opening (initMainMenu) to the room above the
+       button; the menu scrolls if it needs more. */
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+#tools #mainMenu .mm-item {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 7px 10px;
+    font-weight: 400;
+}
+#tools #mainMenu span { font-weight: 400; margin-right: 0; color: inherit; }
+#tools #mainMenu .mm-ico {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    display: inline-flex;
+    color: #b9b9b9;
+}
+#tools #mainMenu .mm-label { flex: 1 1 auto; text-align: left; }
+#tools #mainMenu .mm-key {
+    color: #8a8a8a;
+    font-size: 11.5px;
+    margin-left: 18px;
+    font-family: system-ui, sans-serif;
+}
+#tools #mainMenu .mm-item:hover .mm-ico,
+#tools #mainMenu .mm-item:hover .mm-key,
+#tools #mainMenu .mm-item:focus-visible .mm-ico,
+#tools #mainMenu .mm-item:focus-visible .mm-key { color: #c9a227; }
+#mainMenu .mm-head {
+    font: 600 10.5px/1 system-ui, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #7d7d7d;
+    padding: 8px 10px 4px;
+    user-select: none;
+}
+#mainMenu .save-menu-sep { margin: 5px 4px; }
+/* When the menu scrolls, flex must not squeeze rows or dividers. */
+#tools #mainMenu > * { flex-shrink: 0; }
+/* On/off switch (Gardiner codes): state from aria-checked. */
+#tools #mainMenu .mm-switch {
+    position: relative;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 14px;
+    border-radius: 7px;
+    background: #555;
+    transition: background .15s;
+}
+#tools #mainMenu .mm-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ddd;
+    transition: left .15s;
+}
+#tools #mainMenu [aria-checked="true"] .mm-switch { background: #a8862a; }
+#tools #mainMenu [aria-checked="true"] .mm-switch::after { left: 14px; }
+
 
 .hidden {
     display: none;

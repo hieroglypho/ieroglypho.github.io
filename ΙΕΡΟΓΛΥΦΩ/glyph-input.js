@@ -159,12 +159,17 @@ function openGlyphTextDialog() {
     const radio = document.querySelector(`input[name="glyphMode"][value="${mode}"]`);
     if (radio) radio.checked = true;
     const rtlBox = document.getElementById('glyphRtl');
-    if (rtlBox) { try { rtlBox.checked = localStorage.getItem('glyphRtl') === '1'; } catch (_) { } }
+    if (rtlBox) {
+        try { rtlBox.checked = localStorage.getItem('glyphRtl') === '1'; } catch (_) { }
+        delete rtlBox.dataset.wasRun;
+        rtlBox.onchange = syncRtlMode;
+    }
     // Bind once per open via onchange (replaces, so no listener buildup).
+    // A mode picked by hand is kept when Right to left is unticked.
     document.querySelectorAll('input[name="glyphMode"]').forEach(r => {
-        r.onchange = syncThreeLineExtras;
+        r.onchange = () => { if (rtlBox) delete rtlBox.dataset.wasRun; syncThreeLineExtras(); };
     });
-    syncThreeLineExtras();
+    syncRtlMode();
     setupTranslitPalette();
     // The size starts at the palette's "Size of dropped signs" (one setting
     // for every way of adding signs); it can still be changed for this text.
@@ -195,6 +200,29 @@ function glyphTextMessage(text) {
 
 // Cancel, Esc and a click outside only close the dialog: what was typed stays
 // for next time. It is emptied once it has been added.
+// Right to left always lays the text out as individual signs, so "Single text
+// run" is greyed out while it is ticked (a chosen text run switches to
+// individual signs, and comes back when the box is unticked).
+function syncRtlMode() {
+    const rtl = document.getElementById('glyphRtl');
+    const run = document.querySelector('input[name="glyphMode"][value="textRun"]');
+    const signs = document.querySelector('input[name="glyphMode"][value="individual"]');
+    if (!rtl || !run || !signs) return;
+    if (rtl.checked) {
+        if (run.checked) { signs.checked = true; rtl.dataset.wasRun = '1'; }
+    } else if (rtl.dataset.wasRun) {
+        run.checked = true;
+        delete rtl.dataset.wasRun;
+    }
+    run.disabled = rtl.checked;
+    const label = run.closest('label');
+    if (label) {
+        label.classList.toggle('mode-off', rtl.checked);
+        label.title = rtl.checked ? 'Right to left always lays the text out as individual signs' : '';
+    }
+    syncThreeLineExtras();
+}
+
 function closeGlyphTextDialog() {
     document.getElementById('glyphTextDialog').style.display = 'none';
     document.getElementById('glyphTextOverlay').style.display = 'none';

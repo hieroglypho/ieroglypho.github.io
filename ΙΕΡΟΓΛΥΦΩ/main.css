@@ -1108,6 +1108,12 @@ a.tla-link:focus-visible {
     font-size: 11px;
     color: #aaa;
 }
+/* 𓂀… dialog: "Single text run" while Right to left is ticked. */
+.glyph-mode-row label.mode-off {
+    opacity: 0.4;
+    cursor: default !important;
+}
+
 /* 𓂀… dialog: the signs as typed so far; unknown codes in red. */
 .glyph-preview {
     margin: -4px 0 10px;

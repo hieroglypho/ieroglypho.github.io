@@ -1,6 +1,6 @@
 {
-  "name": "Hieroglyphica — Write hieroglyphs",
-  "short_name": "Hieroglyphs",
+  "name": "ΙΕΡΟΓΛΥΦΩ",
+  "short_name": "ΙΕΡΟΓΛΥΦΩ",
   "description": "Write Egyptian hieroglyphs with Gardiner codes, laid out by the Hieroglyphica editor's engine.",
   "start_url": "/compose/",
   "scope": "/compose/",

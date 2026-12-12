@@ -8,6 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, follow">
     <title>ΙΕΡΟΓΛΥΦΩ on a phone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -112,6 +113,24 @@
         #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 88vw;
             background: rgba(0,0,0,.85); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; }
 
+
+        .brand { margin: 0 0 14px; font-size: 22px; font-weight: bold; letter-spacing: 2px; color: #2c3e50; }
+        .hero { background: linear-gradient(160deg, #16a085, #11806a); color: #fff; border-radius: 14px;
+            padding: 22px 18px 16px; margin-bottom: 18px; }
+        .hero h1 { color: #fff; margin: 6px 0 10px; font-size: 22px; }
+        .hero p { margin-bottom: 14px; font-size: 15px; line-height: 1.55; }
+        /* The editor's Egyptian Text font draws Unicode's cartouche controls as one ring. */
+        @font-face { font-family: 'Egyptian Text Preview'; src: url('ΙΕΡΟΓΛΥΦΩ/fonts/EgyptianText.woff2') format('woff2'); font-display: swap; }
+        .hero-signs { font-family: "Egyptian Text Preview", "Noto Sans Egyptian Hieroglyphs", sans-serif; font-size: 44px;
+            line-height: 1.2; background: #fff; color: #1f1a12; border-radius: 10px; padding: 6px 0; }
+        .hero-btn { background: #fff; color: #11806a; font-size: 18px; margin-bottom: 8px; }
+        .hero .small { font-size: 13px; opacity: .9; margin: 0; }
+        .desktop { text-align: left; border: 1px solid #dfe7e5; border-radius: 14px; padding: 16px; }
+        .desktop h2 { text-align: center; }
+        .desktop p { font-size: 15px; margin-bottom: 8px; }
+        .features { margin: 0 0 16px; padding-left: 20px; font-size: 15px; line-height: 1.5; }
+        .features li { margin-bottom: 4px; }
+
         /* Dark when the phone is set to dark, like the rest of the site (course colours). */
         :root { color-scheme: light dark; }
         @media (prefers-color-scheme: dark) {
@@ -126,6 +145,10 @@
             .links a b { color: #4cc3a8; }
             .links a span { color: #a0a0a0; }
             .shared img { border-color: #3a3a3a; }
+            .brand { color: #e4e4e4; }
+            .hero { background: linear-gradient(160deg, #147d6c, #0f5e51); }
+            .hero-btn { background: #f3f3f3; color: #0f5e51; }
+            .desktop { border-color: #3a3a3a; }
             #linkBox { background: #262626; color: #e4e4e4; border: 1px solid #3a3a3a; }
         }
     </style>
@@ -139,22 +162,42 @@
             <button id="saveBtn" class="btn secondary" hidden>🖼️ Save as image</button>
         </section>
 
-        <div class="desktop-icon">🖥️</div>
-        <h1>The editor needs a computer</h1>
-        <p>ΙΕΡΟΓΛΥΦΩ is built for a mouse and keyboard and a big screen. Send yourself the link and open it on a desktop or laptop.</p>
-        <button id="sendBtn" class="btn">📨 Send the editor to my computer</button>
-        <input id="linkBox" readonly hidden aria-label="Link to copy">
+        <p class="brand">ΙΕΡΟΓΛΥΦΩ</p>
 
-        <p class="muted" style="margin-top:22px">These work well on a phone:</p>
+        <section class="hero">
+            <div class="hero-signs" aria-hidden="true">𓍹𓐼𓇳𓏠𓆣𓐽𓍺</div>
+            <h1>Write hieroglyphs on your phone</h1>
+            <p>ΙΕΡΟΓΛΥΦΩ for phones lays your signs out as you type, with the editor's own engine:
+                names in cartouches, stacked signs, right to left. Copy them as text, save a picture,
+                or send them to your computer to finish there.</p>
+            <a class="btn hero-btn" href="/compose/">✍️ Start writing</a>
+            <p class="small">Works offline too: add it to your home screen.</p>
+        </section>
+
+        <section class="desktop">
+            <h2>🖥️ The full editor is built for a computer</h2>
+            <p>On a desktop or laptop, ΙΕΡΟΓΛΥΦΩ does much more than the phone version:</p>
+            <ul class="features">
+                <li>Drag, resize and arrange every sign freely on the page</li>
+                <li>Transliteration and translation lines linked under the signs</li>
+                <li>Cartouches, brackets, arrows and hatched areas for damaged parts</li>
+                <li>Trace over a photo of an inscription</li>
+                <li>Export to PNG, SVG and PDF with searchable Unicode text</li>
+                <li>Open JSesh files, search a dictionary of over 60,000 entries</li>
+            </ul>
+            <button id="sendBtn" class="btn">📨 Send the editor to my computer</button>
+            <input id="linkBox" readonly hidden aria-label="Link to copy">
+        </section>
+
+        <p class="muted" style="margin-top:22px">Also good on a phone:</p>
         <div class="links">
-            <a href="/compose/"><b>✍️ ΙΕΡΟΓΛΥΦΩ for phones</b><span>Write hieroglyphs: type sign codes, see them laid out, copy or share them</span></a>
             <a href="/course/"><b>🎓 Learn to read hieroglyphs</b><span>The course: short lessons with a Listen button</span></a>
             <a href="/dictionary.html"><b>📖 Dictionary</b><span>Look up Egyptian words and their signs</span></a>
-            <a href="/tutorials.html"><b>▶️ Tutorials</b><span>See what the editor can do</span></a>
+            <a href="/tutorials.html"><b>▶️ Tutorials</b><span>See what the full editor can do</span></a>
         </div>
 
         <details>
-            <summary>Try the editor on this device anyway</summary>
+            <summary>Try the full editor on this device anyway</summary>
             <p class="muted">It was not made for touch screens: dragging, menus and the keyboard shortcuts may not work well. A tablet with a large screen does best.</p>
             <button id="anywayBtn" class="btn secondary">Open the editor anyway</button>
         </details>

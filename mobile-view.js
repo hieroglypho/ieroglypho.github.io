@@ -3,9 +3,8 @@
  * picture, and offers ways to carry the work to a computer.
  *
  * Phones never load the editor (ΙΕΡΟΓΛΥΦΩ/index.html sends them here, keeping
- * the #c= part of a share link). This file reads the same link format as the
- * editor (workspace.js: packString / unpackString, stripOutsideImages) and draws
- * it with the same Fabric version, read-only.
+ * the #c= part of a share link). The link is read with the editor's own
+ * ΙΕΡΟΓΛΥΦΩ/share-format.js and drawn with the same Fabric version, read-only.
  *
  * The editor's own shape types (cartouche, arrow, hatched area) come from
  * ΙΕΡΟΓΛΥΦΩ/shape-classes.js, the same file the editor loads (its versioned
@@ -65,52 +64,8 @@
     $('sendBtn').textContent = '📨 Send this composition to my computer';
     const status = $('shareStatus');
 
-    function b64urlToBytes(s) {
-        s = s.replace(/-/g, '+').replace(/_/g, '/');
-        while (s.length % 4) s += '=';
-        const bin = atob(s);
-        const out = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-        return out;
-    }
-    async function unpackString(packed) {
-        const tag = packed[0];
-        const bytes = b64urlToBytes(packed.slice(1));
-        if (tag === 'd') {
-            if (typeof DecompressionStream !== 'function') throw new Error('no DecompressionStream');
-            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-            return new TextDecoder().decode(new Uint8Array(await new Response(stream).arrayBuffer()));
-        }
-        return new TextDecoder().decode(bytes);
-    }
-    // As in workspace.js: a crafted link must not make this phone fetch
-    // pictures from other sites.
-    function stripOutsideImages(data) {
-        const outside = v => {
-            if (!v || typeof v !== 'object') return false;
-            for (const k of ['src', 'source']) {
-                if (typeof v[k] !== 'string') continue;
-                if (/^data:/i.test(v[k])) continue;
-                try { if (new URL(v[k], location.href).origin === location.origin) continue; } catch (_) {}
-                return true;
-            }
-            return false;
-        };
-        const walk = node => {
-            if (Array.isArray(node)) {
-                for (let i = node.length - 1; i >= 0; i--) {
-                    if (outside(node[i])) node.splice(i, 1); else walk(node[i]);
-                }
-            } else if (node && typeof node === 'object') {
-                for (const k of Object.keys(node)) {
-                    if (outside(node[k])) delete node[k]; else walk(node[k]);
-                }
-            }
-        };
-        if (outside(data)) return {};
-        walk(data);
-        return data;
-    }
+    // unpackString and stripOutsideImages come from ΙΕΡΟΓΛΥΦΩ/share-format.js,
+    // the editor's own share-link code (loaded by mobile.html).
     function loadScript(src) {
         return new Promise((res, rej) => {
             const s = document.createElement('script');

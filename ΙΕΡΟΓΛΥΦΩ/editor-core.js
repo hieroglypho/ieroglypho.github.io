@@ -65,10 +65,8 @@ let initialScaleState = null;
 const undoHistory = [];
 const redoHistory = [];
 
-// Properties an undo snapshot keeps besides Fabric's own, so an undone delete
-// comes back still linked (three-line block, enclosure, user group), named and locked.
-const UNDO_PROPS = ['id', 'characterKey', 'isGlyphTextRun', 'blockId', 'blockRow', 'enclosureId', 'groupId',
-                    'photoLocked', 'photoExport', 'mdcEnclosure', 'mdcBracket', 'mdcBracketSide'];
+// UNDO_PROPS (the app's own object properties that undo, files and share links
+// keep) is in sign-table.js, shared with the phone composer.
 
 // Record a new user action. Any fresh action invalidates the redo stack —
 // you can't redo past a branch you just diverged from. This is the single

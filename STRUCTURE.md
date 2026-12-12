@@ -50,7 +50,8 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
 2. `chars.js` — glyph data: the encoded `table` (decoded by `loadCharacters`) + the
    `horizontalGlyphs` / `verticalGlyphs` / `smallGlyphs` / `largeGlyphs` category arrays.
 2b. `sign-table.js` — decodes `table` (`loadCharacters`) into `characters`, `charsByCode`,
-   `charsByGlyph`. Shared with the phone composer.
+   `charsByGlyph`, and `UNDO_PROPS` (the app's own object properties kept by undo, files
+   and share links). Shared with the phone composer.
 3. **The editor, split into 7 parts** (formerly one 3174-line `script.js`). Load order is
    load-bearing — they share one global scope; see the breakdown below.
    0. `shape-classes.js` — the editor's own Fabric shape types (`fabric.Cartouche`,
@@ -64,6 +65,9 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
    2. `canvas-interactions.js` — `canvas.on(...)` mouse handlers (drag, marquee, pan,
       zoom, drop, dblclick, moving/rotating/scaling/modified), undo, delete/cleanup,
       `mirrorTextObject`, `alignObjects`.
+   2b. `share-format.js` — the share-link format (`packString` / `unpackString`,
+      `SHARE_DEFAULTS`, `minifyForShare`) and `stripOutsideImages`; moved from workspace.js,
+      shared with the phone pages (`mobile.html`, `compose/`).
    3. `workspace.js` — `saveWorkspace` (Save / Save as…), `loadWorkspace`, `newWorkspace` (≡ → New) and `askAboutUnsavedWork` (Save / Don't save / Cancel before New and Open), `syncPastedNamesWithCanvas`,
       and the save-window helpers every export uses (`chooseSaveTarget`, `writeSaveTarget`,
       `saveExport`, `suggestedSaveName`): File System Access API where the browser has it

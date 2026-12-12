@@ -24,6 +24,8 @@
             :root { --green: #147d6c; --dark: #4cc3a8; --ink: #e4e4e4; --muted: #a0a0a0; --line: #3a3a3a;
                 --bg: #1a1a1a; --card: #262626; --soft: #1f3631; --key: #2f2f2f; --codebg: #333; --bad: #ff7b6b; }
         }
+        /* "hidden" always wins over a display set below (else an empty picture shows as broken). */
+        [hidden] { display: none !important; }
         * { box-sizing: border-box; }
         body { margin: 0; font-family: Arial, sans-serif; background: var(--bg); color: var(--ink); }
         header { background: var(--card); padding: 12px 16px; display: flex; align-items: center; gap: 10px;

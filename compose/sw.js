@@ -27,11 +27,21 @@ self.addEventListener('fetch', e => {
             const res = await fetch(req);
             if (res && (res.ok || res.type === 'opaque')) {
                 const copy = res.clone();
-                caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+                // One copy per file: drop older ?v= versions, so the cache
+                // does not grow with every site update.
+                caches.open(CACHE)
+                    .then(async c => {
+                        for (const old of await c.keys(req, { ignoreSearch: true })) {
+                            if (old.url !== req.url) await c.delete(old);
+                        }
+                        await c.put(req, copy);
+                    })
+                    .catch(() => {});
             }
             return res;
         } catch (err) {
-            const hit = await caches.match(req, { ignoreSearch: url.pathname.endsWith('/') || url.pathname.endsWith('.html') });
+            // Offline: this exact file, else any stored version of it.
+            const hit = await caches.match(req) || await caches.match(req, { ignoreSearch: true });
             if (hit) return hit;
             throw err;
         }

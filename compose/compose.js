@@ -100,13 +100,7 @@
         showNote(tokens);
         canvas.clear();
         lastObjs = [];
-        if (!raw.trim() || !hasSigns(raw)) {
-            pngUrl = null;
-            preview.hidden = true;
-            $('empty').hidden = false;
-            setActions(false);
-            return;
-        }
+        if (!raw.trim() || !hasSigns(raw)) { showEmpty(); return; }
         // The engine measures sign ink with the Canvas API: the fonts must be in.
         const signs = tokens.filter(t => t.type === 'glyph').map(t => t.entry[1]).join('');
         await fontsReady;
@@ -115,7 +109,7 @@
         canvas.clear();
         handleMdCInputNow(raw, { rtl: $('rtl').checked, unbounded: true });
         lastObjs = canvas.getObjects().slice();
-        if (!lastObjs.length) { setActions(false); return; }
+        if (!lastObjs.length) { showEmpty(); return; }   // never leave an old picture up
         const out = picture(lastObjs);
         pngUrl = out.url;
         preview.src = out.url;
@@ -123,6 +117,12 @@
         preview.hidden = false;
         $('empty').hidden = true;
         setActions(true);
+    }
+    function showEmpty() {
+        pngUrl = null;
+        preview.hidden = true;
+        $('empty').hidden = false;
+        setActions(false);
     }
     let renderTimer = null;
     function renderSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 220); }

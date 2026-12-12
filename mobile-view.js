@@ -7,9 +7,9 @@
  * editor (workspace.js: packString / unpackString, stripOutsideImages) and draws
  * it with the same Fabric version, read-only.
  *
- * KEEP IN STEP: the Cartouche, Arrow and Hatch classes below are copies of the
- * ones in ΙΕΡΟΓΛΥΦΩ/drawing-tools.js (that file can't be loaded here: its top
- * level needs the editor's page). If those change, copy them again.
+ * The editor's own shape types (cartouche, arrow, hatched area) come from
+ * ΙΕΡΟΓΛΥΦΩ/shape-classes.js, the same file the editor loads (its versioned
+ * URL is the #shapeClasses link in mobile.html).
  */
 (function () {
     'use strict';
@@ -154,147 +154,6 @@
         await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]);
     }
 
-    function defineShapeClasses() {
-        // ---- Copied from ΙΕΡΟΓΛΥΦΩ/drawing-tools.js (see the note at the top) ----
-        function cartoucheBarSpace(sw) {
-            const tb = Math.max(3, sw * 2), gap = Math.max(2, sw * 1.25);
-            return { tb, gap, total: tb + gap };
-        }
-        function roundRectCmds(x, y, w, h, r) {
-            const k = 0.5523 * r;
-            return [
-                ['M', x + r, y], ['L', x + w - r, y],
-                ['C', x + w - r + k, y, x + w, y + r - k, x + w, y + r], ['L', x + w, y + h - r],
-                ['C', x + w, y + h - r + k, x + w - r + k, y + h, x + w - r, y + h], ['L', x + r, y + h],
-                ['C', x + r - k, y + h, x, y + h - r + k, x, y + h - r], ['L', x, y + r],
-                ['C', x, y + r - k, x + r - k, y, x + r, y], ['Z'],
-            ];
-        }
-        fabric.Cartouche = fabric.util.createClass(fabric.Rect, {
-            type: 'cartouche',
-            cartBar: 'right',
-            objectCaching: false,
-            mdcEnclosure: 'C',
-            _cartGeom() {
-                const sx = Math.abs(this.scaleX) || 1, sy = Math.abs(this.scaleY) || 1;
-                const W = this.width * sx, H = this.height * sy;
-                const { tb, total } = cartoucheBarSpace(this.strokeWidth || 1);
-                let loop, bar;
-                if (this.cartBar === 'bottom') {
-                    loop = [-W / 2, -H / 2, W, Math.max(1, H - total)];
-                    bar = [-W / 2, H / 2 - tb, W, tb];
-                } else if (this.cartBar === 'left') {
-                    loop = [-W / 2 + total, -H / 2, Math.max(1, W - total), H];
-                    bar = [-W / 2, -H / 2, tb, H];
-                } else {
-                    loop = [-W / 2, -H / 2, Math.max(1, W - total), H];
-                    bar = [W / 2 - tb, -H / 2, tb, H];
-                }
-                const r = Math.min(loop[2], loop[3]) / 2;
-                const toObj = (c) => [c[0], ...c.slice(1).map((v, i) => v / (i % 2 ? sy : sx))];
-                return {
-                    loop: roundRectCmds(loop[0], loop[1], loop[2], loop[3], r).map(toObj),
-                    bar: [bar[0] / sx, bar[1] / sy, bar[2] / sx, bar[3] / sy],
-                };
-            },
-            _render(ctx) {
-                const g = this._cartGeom();
-                ctx.beginPath();
-                for (const c of g.loop) {
-                    if (c[0] === 'M') ctx.moveTo(c[1], c[2]);
-                    else if (c[0] === 'L') ctx.lineTo(c[1], c[2]);
-                    else if (c[0] === 'C') ctx.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
-                    else ctx.closePath();
-                }
-                if (this.stroke) this._renderStroke(ctx);
-                if (!this.stroke) return;
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(...g.bar);
-                ctx.fillStyle = this.stroke;
-                ctx.fill();
-                ctx.restore();
-            },
-        });
-        fabric.Cartouche.fromObject = (object, callback) => fabric.Object._fromObject('Cartouche', object, callback);
-
-        fabric.Arrow = fabric.util.createClass(fabric.Line, {
-            type: 'arrow',
-            objectCaching: false,
-            _arrowGeom() {
-                const p = this.calcLinePoints();
-                const sx = Math.abs(this.scaleX) || 1, sy = Math.abs(this.scaleY) || 1;
-                let dx = (p.x2 - p.x1) * sx, dy = (p.y2 - p.y1) * sy;
-                const len = Math.hypot(dx, dy);
-                if (len < 1e-6) return { p, tip: null };
-                dx /= len; dy /= len;
-                const w = this.strokeWidth || 1;
-                const L = Math.min(len * 0.6, Math.max(12, w * 5));
-                const W = Math.max(5, w * 2.4);
-                const bx = p.x2 * sx - dx * L, by = p.y2 * sy - dy * L;
-                const back = Math.min(L * 0.5, w);
-                return {
-                    p,
-                    tip: [p.x2, p.y2],
-                    left: [(bx - dy * W) / sx, (by + dx * W) / sy],
-                    right: [(bx + dy * W) / sx, (by - dx * W) / sy],
-                    shaftEnd: [(bx + dx * back) / sx, (by + dy * back) / sy],
-                };
-            },
-            _render(ctx) {
-                const g = this._arrowGeom();
-                const end = g.tip ? g.shaftEnd : [g.p.x2, g.p.y2];
-                ctx.beginPath();
-                ctx.moveTo(g.p.x1, g.p.y1);
-                ctx.lineTo(end[0], end[1]);
-                ctx.lineWidth = this.strokeWidth;
-                const orig = ctx.strokeStyle;
-                ctx.strokeStyle = this.stroke || ctx.fillStyle;
-                if (this.stroke) this._renderStroke(ctx);
-                ctx.strokeStyle = orig;
-                if (!g.tip || !this.stroke) return;
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(g.tip[0], g.tip[1]);
-                ctx.lineTo(g.left[0], g.left[1]);
-                ctx.lineTo(g.right[0], g.right[1]);
-                ctx.closePath();
-                ctx.fillStyle = this.stroke;
-                ctx.fill();
-                ctx.restore();
-            },
-        });
-        fabric.Arrow.fromObject = function (object, callback) {
-            const options = fabric.util.object.clone(object, true);
-            options.points = [object.x1, object.y1, object.x2, object.y2];
-            fabric.Object._fromObject('Arrow', options, inst => { delete inst.points; callback && callback(inst); }, 'points');
-        };
-
-        fabric.Hatch = fabric.util.createClass(fabric.Rect, {
-            type: 'hatch',
-            objectCaching: false,
-            hatchGap: 9,
-            _hatchSegments() {
-                const sx = Math.abs(this.scaleX) || 1, sy = Math.abs(this.scaleY) || 1;
-                const w = this.width, h = this.height, x0 = -w / 2, y0 = -h / 2;
-                const segs = [[x0, y0, x0 + w, y0], [x0 + w, y0, x0 + w, y0 + h], [x0 + w, y0 + h, x0, y0 + h], [x0, y0 + h, x0, y0]];
-                const W = w * sx, H = h * sy, gap = Math.max(3, this.hatchGap + (this.strokeWidth || 1));
-                for (let k = gap; k < W + H; k += gap) {
-                    const xa = Math.max(0, k - H), xb = Math.min(W, k);
-                    if (xb - xa < 0.5) continue;
-                    segs.push([x0 + xa / sx, y0 + (k - xa) / sy, x0 + xb / sx, y0 + (k - xb) / sy]);
-                }
-                return segs;
-            },
-            _render(ctx) {
-                ctx.beginPath();
-                for (const [a, b, c, d] of this._hatchSegments()) { ctx.moveTo(a, b); ctx.lineTo(c, d); }
-                if (this.stroke) this._renderStroke(ctx);
-            },
-        });
-        fabric.Hatch.fromObject = (object, callback) => fabric.Object._fromObject('Hatch', object, callback);
-    }
-
     // Draw the composition, cropped to its content, as a PNG.
     function render(canvasData) {
         return new Promise((resolve, reject) => {
@@ -349,7 +208,8 @@
             canvasData.objects = (canvasData.objects || [])
                 .filter(o => !o.isGridGroup && !o.grid && !o._pageGuide && o.type !== 'image');
             await Promise.all([loadScript(FABRIC_URL), installFonts()]);
-            defineShapeClasses();
+            // The editor's cartouche, arrow and hatched-area types (they need Fabric).
+            await loadScript($('shapeClasses').href);
             await loadFontsFor(canvasData.objects);
             const out = await render(canvasData);
             pngUrl = out.url;

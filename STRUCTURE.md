@@ -27,7 +27,7 @@ Font Awesome CDN for icons. **None of these pages link `main.css`.**
 | `research.html` | Research paper page. |
 | `tutorials.html` | Tutorials. |
 | `TOS.html` | Terms of service / legal. |
-| `mobile.html` | "Desktop only" notice. |
+| `mobile.html` + `mobile-view.js` | Phone page (the editor sends phones here with the `#c=` share link): shows a shared composition as a picture (Fabric + `ΙΕΡΟΓΛΥΦΩ/shape-classes.js`), Save as image, Send to my computer, links to course/dictionary/tutorials, "Open the editor anyway" (sessionStorage `hgEditorAnyway`). |
 | `sitemap.xml` | Sitemap, written by `node tools/build-sitemap.mjs` from every page's canonical link (pages with `noindex` left out; dates from git). Re-run after adding a page or a course deploy. |
 | `CNAME` | Custom domain (`hieroglyphica.org`). |
 | `dictionary.txt` | Large (~3.8 MB) dictionary data file. |
@@ -51,6 +51,10 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
    `horizontalGlyphs` / `verticalGlyphs` / `smallGlyphs` / `largeGlyphs` category arrays.
 3. **The editor, split into 7 parts** (formerly one 3174-line `script.js`). Load order is
    load-bearing — they share one global scope; see the breakdown below.
+   0. `shape-classes.js` — the editor's own Fabric shape types (`fabric.Cartouche`,
+      `fabric.Arrow`, `fabric.Hatch`, plus `cartoucheBarSpace`, `roundRectCmds`). Needs only
+      Fabric; also loaded by the phone page (`mobile-view.js`), so after editing it run
+      cache-bust on `mobile.html` too.
    1. `editor-core.js` — state/globals, canvas + grid init, glyph table decode +
       catalog rendering, `addCharacterToCanvas`. Runs the load-time bootstrap
       (`drawGrid()`, `displayCharactersInRows()`), so it must stay first.
@@ -74,7 +78,7 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       (`addCartouche`, `addLine`, `addArrow`, `addCustomRect`, `addCircle`, `addHatch`,
       `addSquareBracket`, `addHalfBrackets`, `addPencilLine`, `addSpeechBubble`). New
       shapes land in the view (`shapeSpawnPoint`), selected, black 2 px, strokeUniform.
-      Three own Fabric classes, saved by type: `fabric.Arrow` ('arrow', head sized on
+      Three own Fabric classes (defined in `shape-classes.js`), saved by type: `fabric.Arrow` ('arrow', head sized on
       screen), `fabric.Hatch` ('hatch') and `fabric.Cartouche` ('cartouche', round
       ends, bar 'right' / 'left' / 'bottom' in `cartBar`, mdcEnclosure 'C'; also drawn
       by MdC `<…>` via buildEnclosureFrame). `addCartouche` fits the ring to the

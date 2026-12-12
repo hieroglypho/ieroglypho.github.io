@@ -27,7 +27,7 @@ Font Awesome CDN for icons. **None of these pages link `main.css`.**
 | `research.html` | Research paper page. |
 | `tutorials.html` | Tutorials. |
 | `TOS.html` | Terms of service / legal. |
-| `compose/` | Phone composer ("Write hieroglyphs"): type MdC, live layout by the editor's own `mdc-layout.js`, Copy as text (Unicode), Save picture, Send to my computer (editor share link). Loads the shared editor files (`chars.js`, `sign-table.js`, `shape-classes.js`, `share-format.js`, `mdc-layout.js`, `jsesh-codes.js`); `compose-host.js` stands in for the editor names the engine uses (canvas, addCharacterToCanvas, undo, toast). Installable (`manifest.webmanifest`); `sw.js` keeps it working offline, scope `/compose/` only, network first. After editing a shared file, run `node tools/cache-bust.mjs compose/index.html` too. |
+| `compose/` | Phone composer ("Write hieroglyphs"): type MdC, live layout by the editor's own `mdc-layout.js`, Copy as text (Unicode), Save picture, Send to my computer (editor share link). Loads the shared editor files (`chars.js`, `sign-table.js`, `shape-classes.js`, `share-format.js`, `web-fonts.js`, `mdc-layout.js`, `jsesh-codes.js`); `compose-host.js` stands in for the editor names the engine uses (canvas, addCharacterToCanvas, undo, toast). Installable (`manifest.webmanifest`); `sw.js` keeps it working offline, scope `/compose/` only, network first. After editing a shared file, run `node tools/cache-bust.mjs compose/index.html` too. |
 | `mobile.html` + `mobile-view.js` | Phone page (the editor sends phones here with the `#c=` share link): shows a shared composition as a picture (Fabric + `ΙΕΡΟΓΛΥΦΩ/shape-classes.js`), Save as image, Send to my computer, links to course/dictionary/tutorials, "Open the editor anyway" (sessionStorage `hgEditorAnyway`). |
 | `sitemap.xml` | Sitemap, written by `node tools/build-sitemap.mjs` from every page's canonical link (pages with `noindex` left out; dates from git). Re-run after adding a page or a course deploy. |
 | `CNAME` | Custom domain (`hieroglyphica.org`). |
@@ -69,6 +69,7 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
    2b. `share-format.js` — the share-link format (`packString` / `unpackString`,
       `SHARE_DEFAULTS`, `minifyForShare`), `stripOutsideImages` and `shortenLink` (short /s/ links via `window.SHARE_API`, 4 s timeout); moved from workspace.js,
       shared with the phone pages (`mobile.html`, `compose/`).
+   2c. `web-fonts.js` — phone pages only (the editor does not load it): registers main.css's @font-face rules with the FontFace API and loads the faces a text needs before a canvas draws it (Safari can answer document.fonts.load too early, which drew Extended-A signs as boxes).
    3. `workspace.js` — `saveWorkspace` (Save / Save as…), `loadWorkspace`, `newWorkspace` (≡ → New) and `askAboutUnsavedWork` (Save / Don't save / Cancel before New and Open), `syncPastedNamesWithCanvas`,
       and the save-window helpers every export uses (`chooseSaveTarget`, `writeSaveTarget`,
       `saveExport`, `suggestedSaveName`): File System Access API where the browser has it

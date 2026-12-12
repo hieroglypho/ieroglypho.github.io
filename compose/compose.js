@@ -10,7 +10,6 @@
     'use strict';
 
     const EDITOR = 'https://www.hieroglyphica.org/%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9/';
-    const EDITOR_DIR = '/%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9/';
     const KEY_TEXT = 'composeText', KEY_RTL = 'composeRtl';
     const GROUPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'O',
         'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Aa'];
@@ -30,17 +29,8 @@
         msgTimer = setTimeout(() => { t.hidden = true; }, 2600);
     };
 
-    // ---- Fonts: the editor's own @font-face rules --------------------------
-    const fontsReady = (async () => {
-        try {
-            const css = await (await fetch(EDITOR_DIR + 'main.css')).text();
-            const faces = (css.match(/@font-face\s*\{[^}]*\}/g) || [])
-                .map(f => f.replace(/url\((['"]?)fonts\//g, 'url($1' + EDITOR_DIR + 'fonts/'));
-            const st = document.createElement('style');
-            st.textContent = faces.join('\n');
-            document.head.appendChild(st);
-        } catch (_) { /* signs fall back to the Google font */ }
-    })();
+    // ---- Fonts: the editor's own @font-face rules (ΙΕΡΟΓΛΥΦΩ/web-fonts.js) --
+    installEditorFonts();
 
     // ---- Reading the text -------------------------------------------------
     function tokensOf(raw) {
@@ -103,8 +93,7 @@
         if (!raw.trim() || !hasSigns(raw)) { showEmpty(); return; }
         // The engine measures sign ink with the Canvas API: the fonts must be in.
         const signs = tokens.filter(t => t.type === 'glyph').map(t => t.entry[1]).join('');
-        await fontsReady;
-        try { await document.fonts.load(`${MDC_BASE}px ${MDC_FONT}`, signs || '𓀀'); } catch (_) { }
+        await loadEditorFontsFor([{ text: signs || '𓀀', fontFamily: MDC_FONT }]);
         if (seq !== renderSeq) return;             // newer typing came in meanwhile
         canvas.clear();
         handleMdCInputNow(raw, { rtl: $('rtl').checked, unbounded: true });

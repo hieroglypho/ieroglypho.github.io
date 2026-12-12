@@ -84,14 +84,7 @@
         g.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap';
         document.head.appendChild(g);
         await new Promise(r => { g.onload = g.onerror = r; });
-        try {
-            const css = await (await fetch(EDITOR_LOCAL + 'main.css')).text();
-            const faces = (css.match(/@font-face\s*\{[^}]*\}/g) || [])
-                .map(f => f.replace(/url\((['"]?)fonts\//g, 'url($1' + EDITOR_LOCAL + 'fonts/'));
-            const st = document.createElement('style');
-            st.textContent = faces.join('\n');
-            document.head.appendChild(st);
-        } catch (_) { /* the signs fall back to the Google font */ }
+        await installEditorFonts();   // ΙΕΡΟΓΛΥΦΩ/web-fonts.js; on failure the signs fall back to the Google font
     }
     function eachText(objs, fn) {
         for (const o of objs || []) {
@@ -99,15 +92,13 @@
             if (Array.isArray(o.objects)) eachText(o.objects, fn);
         }
     }
-    // Fabric measures text when it builds an object, so the fonts must be
-    // in before loadFromJSON.
+    // Fabric measures text when it builds an object, and a canvas draws only
+    // what is loaded, so the fonts must be in before loadFromJSON
+    // (loadEditorFontsFor loads the font files themselves: web-fonts.js).
     async function loadFontsFor(objs) {
-        const jobs = [];
-        eachText(objs, o => {
-            const spec = `${o.fontStyle || 'normal'} ${o.fontWeight || 'normal'} 40px ${o.fontFamily || 'Times New Roman'}`;
-            try { jobs.push(document.fonts.load(spec, o.text).catch(() => {})); } catch (_) {}
-        });
-        await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]);
+        const items = [];
+        eachText(objs, o => items.push(o));
+        await loadEditorFontsFor(items);
     }
 
     // Draw the composition, cropped to its content, as a PNG.
@@ -171,6 +162,10 @@
             pngUrl = out.url;
             const img = $('shareImg');
             img.src = out.url;
+            // Draw once more when every font is in, in case one was late.
+            document.fonts.ready.then(() => setTimeout(async () => {
+                try { const again = await render(canvasData); if (again.url !== pngUrl) { pngUrl = again.url; img.src = again.url; } } catch (_) { }
+            }, 400));
             // Small pieces (one name) are drawn larger, up to 3×.
             img.style.maxWidth = Math.min(out.w * 3, 2000) + 'px';
             img.hidden = false;

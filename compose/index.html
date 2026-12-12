@@ -71,6 +71,7 @@
         .sign .g { display: block; font-size: 30px; line-height: 38px;
             font-family: "Noto Sans Egyptian Hieroglyphs", "Hieroglyphica Extended", sans-serif; }
         .sign .c { display: block; font-size: 11px; color: var(--muted); }
+        .sign.ext .c { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         #gridNote { color: var(--muted); font-size: 13px; margin-top: 6px; }
         details { font-size: 15px; line-height: 1.55; }
         summary { font-weight: bold; color: var(--dark); cursor: pointer; padding: 4px 0; }
@@ -128,6 +129,7 @@
                 autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Find a sign by its code">
             <div id="groups" aria-label="Gardiner groups"></div>
             <div id="grid"></div>
+            <button type="button" id="moreBtn" class="btn secondary" hidden style="width:100%;margin-top:8px"></button>
             <div id="gridNote"></div>
         </div>
 
@@ -161,6 +163,6 @@
     <script defer src="compose-host.js?v=3621d882"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/mdc-layout.js?v=8f7eb5a9"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/jsesh-codes.js?v=4cbe549b"></script>
-    <script defer src="compose.js?v=bc057098"></script>
+    <script defer src="compose.js?v=0806ad26"></script>
 </body>
 </html>

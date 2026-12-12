@@ -132,23 +132,34 @@
     }
 
     // ---- Typing helpers -----------------------------------------------------
+    // Where the cursor was last seen in the text box: a phone can lose it when
+    // another button takes the focus, and taps should still go where it was.
+    let sel = null;
+    const keepSel = () => { sel = { s: input.selectionStart, e: input.selectionEnd }; };
+    ['keyup', 'click', 'select', 'input', 'blur'].forEach(ev => input.addEventListener(ev, keepSel));
+    function cursor() {
+        const n = input.value.length;
+        if (document.activeElement === input) return { s: input.selectionStart, e: input.selectionEnd };
+        if (!sel) return { s: n, e: n };
+        return { s: Math.min(sel.s, n), e: Math.min(sel.e, n) };
+    }
+    function setCursor(pos) { input.setSelectionRange(pos, pos); sel = { s: pos, e: pos }; }
     function insertAtCursor(text, { join = false } = {}) {
-        const s = input.selectionStart ?? input.value.length, e = input.selectionEnd ?? s;
+        const { s, e } = cursor();
         const before = input.value.slice(0, s), after = input.value.slice(e);
         let ins = text;
         // A tapped sign follows the previous one as the next quadrat.
         if (join && before && !/[\s\-:*(<!]$/.test(before)) ins = '-' + ins;
         input.value = before + ins + after;
-        const pos = before.length + ins.length;
-        input.setSelectionRange(pos, pos);
+        setCursor(before.length + ins.length);
         renderSoon();
     }
     function wrapSelection(open, close) {
-        const s = input.selectionStart ?? 0, e = input.selectionEnd ?? s;
+        const { s, e } = cursor();
         const v = input.value;
-        if (s === e && !v.trim()) { input.value = open + close; input.setSelectionRange(open.length, open.length); }
-        else if (s === e) { input.value = open + v + close; input.setSelectionRange(input.value.length, input.value.length); }
-        else { input.value = v.slice(0, s) + open + v.slice(s, e) + close + v.slice(e); input.setSelectionRange(e + open.length + close.length, e + open.length + close.length); }
+        if (s === e && !v.trim()) { input.value = open + close; setCursor(open.length); }
+        else if (s === e) { input.value = open + v + close; setCursor(input.value.length); }
+        else { input.value = v.slice(0, s) + open + v.slice(s, e) + close + v.slice(e); setCursor(e + open.length + close.length); }
         renderSoon();
     }
     document.querySelectorAll('[data-ins]').forEach(btn => {
@@ -158,9 +169,10 @@
             if (v === '<>') wrapSelection('<-', '->');
             else if (v === '()') wrapSelection('(', ')');
             else if (v === 'BS') {
-                const s = input.selectionStart, e = input.selectionEnd;
+                const { s, e } = cursor();
                 if (s !== e) input.setRangeText('', s, e, 'end');
                 else if (s > 0) input.setRangeText('', s - 1, s, 'end');
+                keepSel();
                 renderSoon();
             } else insertAtCursor(v === 'NL' ? '!' : v === 'SP' ? ' ' : v);
             input.focus({ preventScroll: true });
@@ -171,44 +183,67 @@
         try { localStorage.setItem(KEY_RTL, $('rtl').checked ? '1' : '0'); } catch (_) { }
         render();
     });
-    $('clearBtn').addEventListener('click', () => { input.value = ''; render(); input.focus(); });
+    $('clearBtn').addEventListener('click', () => { input.value = ''; sel = null; render(); input.focus(); });
     document.querySelectorAll('[data-example]').forEach(a => a.addEventListener('click', e => {
         e.preventDefault();
         input.value = a.dataset.example;
+        sel = null;
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
 
     // ---- Sign picker --------------------------------------------------------
-    const isCode = c => /^(Aa|[A-Z])\d/.test(c);
-    const groupOf = c => (c.match(/^(Aa|[A-Z])\d/) || [])[1];
-    let currentGroup = 'A';
-    function showSigns(list, label) {
+    // Core signs have Gardiner codes (A1, Aa15); Extended-A signs have
+    // Unicode's catalogue codes (A-01-002, AA-…), whose dashes MdC would read
+    // as separators. So a tapped sign goes in as a code the engine reads back
+    // as that very sign (its JSesh code for most Extended-A signs), else as the
+    // sign character itself, which the engine also reads.
+    const groupOf = c => {
+        const m = c.match(/^(AA|Aa|[A-Z])(?=\d|-\d)/);
+        return m ? (m[1] === 'AA' ? 'Aa' : m[1]) : null;
+    };
+    const isExt = sign => sign.codePointAt(0) >= 0x13460;
+    function typedFor(code, sign) {
+        if (!code.includes('-')) return code;
+        const js = jseshNameOf(sign);
+        if (js) { const e = mdcLookupCode(js); if (e && e[1] === sign) return js; }
+        return sign;
+    }
+    let currentGroup = 'A', shownList = [], shownCount = 0;
+    function addSignButtons(from, to) {
         const grid = $('grid');
-        grid.textContent = '';
-        list.slice(0, GRID_MAX).forEach(([code, sign]) => {
+        shownList.slice(from, to).forEach(([code, sign]) => {
+            const typed = typedFor(code, sign);
             const b = document.createElement('button');
             b.type = 'button';
-            b.className = 'sign';
-            b.title = code;
+            b.className = 'sign' + (isExt(sign) ? ' ext' : '');
+            b.title = typed === code ? code : `${code} (typed as ${typed === sign ? 'the sign itself' : typed})`;
             b.innerHTML = `<span class="g"></span><span class="c"></span>`;
             b.firstChild.textContent = sign;
-            b.lastChild.textContent = code;
+            b.lastChild.textContent = typed === sign ? code : typed;
             b.addEventListener('mousedown', e => e.preventDefault());
-            b.addEventListener('click', () => insertAtCursor(code, { join: true }));
+            b.addEventListener('click', () => insertAtCursor(typed, { join: true }));
             grid.appendChild(b);
         });
-        $('gridNote').textContent = list.length > GRID_MAX
-            ? `${label}: first ${GRID_MAX} of ${list.length}. Type more of the code to narrow it down.`
-            : list.length ? '' : 'No sign with that code.';
+        shownCount = Math.min(to, shownList.length);
+        const left = shownList.length - shownCount;
+        $('moreBtn').hidden = left <= 0;
+        $('moreBtn').textContent = `Show more (${left} left)`;
+        $('gridNote').textContent = shownList.length ? '' : 'No sign with that code.';
     }
+    function showSigns(list) {
+        $('grid').textContent = '';
+        shownList = list;
+        addSignButtons(0, GRID_MAX);
+    }
+    $('moreBtn').addEventListener('click', () => addSignButtons(shownCount, shownCount + GRID_MAX));
     function showGroup(g) {
         currentGroup = g;
         document.querySelectorAll('#groups button').forEach(b => b.classList.toggle('on', b.dataset.g === g));
         // Core signs first (the Gardiner list), Extended-A after.
-        const list = characters.filter(([c, s]) => isCode(c) && groupOf(c) === g)
-            .sort((a, b) => (a[1].codePointAt(0) >= 0x13460) - (b[1].codePointAt(0) >= 0x13460));
-        showSigns(list, 'Group ' + g);
+        const list = characters.filter(([c]) => groupOf(c) === g)
+            .sort((a, b) => isExt(a[1]) - isExt(b[1]));
+        showSigns(list);
     }
     function searchSigns(q) {
         q = q.trim();
@@ -216,12 +251,12 @@
         document.querySelectorAll('#groups button').forEach(b => b.classList.remove('on'));
         const lq = q.toLowerCase();
         // What the engine itself reads for the text first (case matters in
-        // sound codes: H is not h), then sound words (nfr, anx…) and Gardiner
-        // codes that start with it. Each shows the code that is typed in.
+        // sound codes: H is not h), then sound words (nfr, anx…), then
+        // Gardiner, JSesh and Unicode catalogue codes that start with it.
         const out = [], seen = new Set();
         const add = (code, entry) => {
-            if (!entry || seen.has(code)) return;
-            seen.add(code);
+            if (!entry || seen.has(entry[1] + '|' + code)) return;
+            seen.add(entry[1] + '|' + code);
             out.push([code, entry[1]]);
         };
         add(q, mdcLookupCode(q));
@@ -231,7 +266,8 @@
             }
         }
         for (const [c, s] of characters) if (c.toLowerCase().startsWith(lq)) add(c, [c, s]);
-        showSigns(out, 'Matches');
+        for (const [c, s] of jseshSignMap()) if (c.toLowerCase().startsWith(lq) && !charsByCode.has(c)) add(c, [c, s]);
+        showSigns(out);
     }
     const groupsBox = $('groups');
     GROUPS.forEach(g => {

@@ -7,9 +7,14 @@
 
     <!-- mobiles redirects (kept early so mobile users bounce before loading heavy assets) -->
     <script>
-        if (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-            window.location.href = "https://www.hieroglyphica.org/mobile.html";
-        }
+        // The #c= part of a share link goes along (mobile.html shows it), and
+        // "Open the editor anyway" there lets a phone in for this session.
+        // replace(), so Back doesn't land here and bounce again.
+        (function () {
+            if (!/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return;
+            try { if (sessionStorage.getItem('hgEditorAnyway') === '1') return; } catch (_) {}
+            window.location.replace("https://www.hieroglyphica.org/mobile.html" + location.hash);
+        })();
     </script>
 
     <title>Hieroglyphica — Egyptian Hieroglyph Composer | Gardiner Signs, MdC, Transliteration</title>

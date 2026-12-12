@@ -7,7 +7,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, follow">
-    <title>ΙΕΡΟΓΛΥΦΩ - Desktop Only</title>
+    <title>ΙΕΡΟΓΛΥΦΩ on a phone</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -89,27 +89,67 @@
             0% { background-position: 0 center; }
             100% { background-position: -200% center; }
         }
+
+        .container { width: 100%; box-sizing: border-box; }
+        body.has-share { justify-content: flex-start; }
+        h2 { font-size: 18px; color: #16a085; margin: 0 0 12px; }
+        .shared { margin-bottom: 26px; }
+        .shared img { display: block; width: 100%; height: auto; margin: 0 auto 14px;
+            border: 1px solid #e0e0e0; border-radius: 8px; background: #fff; }
+        .muted { color: #6b7b8c; font-size: 14px; }
+        .btn { display: block; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 13px 16px;
+            font-size: 16px; font-weight: bold; border-radius: 10px; border: 0; cursor: pointer;
+            background: #16a085; color: #fff; text-decoration: none; font-family: inherit; }
+        .btn.secondary { background: #eef6f4; color: #11806a; }
+        .links { display: grid; gap: 10px; margin: 6px 0 22px; text-align: left; }
+        .links a { display: block; padding: 12px 14px; border: 1px solid #dfe7e5; border-radius: 10px;
+            color: #2c3e50; text-decoration: none; }
+        .links a b { color: #16a085; }
+        .links a span { display: block; font-size: 14px; color: #6b7b8c; margin-top: 2px; }
+        details { text-align: left; margin: 4px 0 20px; font-size: 15px; }
+        summary { cursor: pointer; color: #11806a; font-weight: bold; padding: 6px 0; }
+        #linkBox { width: 100%; box-sizing: border-box; font-size: 13px; padding: 8px; margin-bottom: 10px; }
+        #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 88vw;
+            background: rgba(0,0,0,.85); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; }
     </style>
 </head>
 <body>
     <div class="container">
+        <section id="shared" class="shared" hidden>
+            <h2>Someone shared hieroglyphs with you</h2>
+            <p id="shareStatus" class="muted">Drawing the signs…</p>
+            <img id="shareImg" alt="The shared hieroglyphic composition" hidden>
+            <button id="saveBtn" class="btn secondary" hidden>🖼️ Save as image</button>
+        </section>
+
         <div class="desktop-icon">🖥️</div>
-        <h1>Desktop Experience Recommended</h1>
-        <p>ΙΕΡΟΓΛΥΦΩ is designed to provide the best experience on desktop computers. For optimal use of our hieroglyphic writing tools, please visit us on a desktop or laptop computer.</p>
-        <p>Thank you for your interest in exploring ancient Egyptian writing with us!</p>
+        <h1>The editor needs a computer</h1>
+        <p>ΙΕΡΟΓΛΥΦΩ is built for a mouse and keyboard and a big screen. Send yourself the link and open it on a desktop or laptop.</p>
+        <button id="sendBtn" class="btn">📨 Send the editor to my computer</button>
+        <input id="linkBox" readonly hidden aria-label="Link to copy">
+
+        <p class="muted" style="margin-top:22px">These work well on a phone:</p>
+        <div class="links">
+            <a href="/course/"><b>🎓 Learn to read hieroglyphs</b><span>The course: short lessons with a Listen button</span></a>
+            <a href="/dictionary.html"><b>📖 Dictionary</b><span>Look up Egyptian words and their signs</span></a>
+            <a href="/tutorials.html"><b>▶️ Tutorials</b><span>See what the editor can do</span></a>
+        </div>
+
+        <details>
+            <summary>Try the editor on this device anyway</summary>
+            <p class="muted">It was not made for touch screens: dragging, menus and the keyboard shortcuts may not work well. A tablet with a large screen does best.</p>
+            <button id="anywayBtn" class="btn secondary">Open the editor anyway</button>
+        </details>
+
         <p><a href="mailto:ieroglypho@hieroglyphica.org" class="link">Contact Support</a></p>
-<div style="display: flex; justify-content: center; margin-bottom: 15px;">
+        <div style="display: flex; justify-content: center; margin-bottom: 15px;">
             <button onclick="window.open('https://www.paypal.com/ncp/payment/PMWMHAY55RZSE', '_blank')" class="rainbow-donate" title="Donate!">
                 <span>$:)</span>
             </button>
         </div>
-            </div>
+    </div>
+    <div id="toast" role="status" hidden></div>
 
-    <script>
-        // Add this to prevent mobile users from bypassing by going back
-        if (!isMobile()) {
-            window.location.href = 'index.html';
-        }
-    </script>
+    <script src="mobile-view.js?v=b62526a1"></script>
 </body>
 </html>

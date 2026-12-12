@@ -6,7 +6,8 @@
     <title>Write hieroglyphs — Hieroglyphica</title>
     <meta name="description" content="Write Egyptian hieroglyphs on your phone with Gardiner codes (Manuel de Codage): see them laid out, copy them as Unicode, save a picture or finish in the Hieroglyphica editor.">
     <link rel="canonical" href="https://www.hieroglyphica.org/compose/">
-    <meta name="theme-color" content="#16a085">
+    <meta name="theme-color" content="#16a085" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -15,58 +16,67 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
     <style>
-        :root { --green: #16a085; --dark: #11806a; --ink: #2c3e50; --muted: #6b7b8c; --line: #dfe7e5; }
+        :root { --green: #16a085; --dark: #11806a; --ink: #2c3e50; --muted: #6b7b8c; --line: #dfe7e5;
+            --bg: #f1f1f1; --card: #ffffff; --soft: #eef6f4; --key: #f7faf9; --codebg: #f2f5f4; --bad: #c0392b;
+            color-scheme: light dark; }
+        /* Dark when the phone is set to dark, like the rest of the site (course colours). */
+        @media (prefers-color-scheme: dark) {
+            :root { --green: #147d6c; --dark: #4cc3a8; --ink: #e4e4e4; --muted: #a0a0a0; --line: #3a3a3a;
+                --bg: #1a1a1a; --card: #262626; --soft: #1f3631; --key: #2f2f2f; --codebg: #333; --bad: #ff7b6b; }
+        }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: Arial, sans-serif; background: #f1f1f1; color: var(--ink); }
-        header { background: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+        body { margin: 0; font-family: Arial, sans-serif; background: var(--bg); color: var(--ink); }
+        header { background: var(--card); padding: 12px 16px; display: flex; align-items: center; gap: 10px;
             border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
-        header h1 { font-size: 18px; margin: 0; color: var(--green); flex: 1; }
+        header h1 { font-size: 18px; margin: 0; color: var(--dark); flex: 1; }
         header a { color: var(--dark); font-size: 14px; text-decoration: none; }
         main { max-width: 720px; margin: 0 auto; padding: 12px; }
-        .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px;
+        .card { background: var(--card); border-radius: 12px; padding: 12px; margin-bottom: 12px;
             box-shadow: 0 1px 4px rgba(0,0,0,.06); }
         .previewBox { min-height: 120px; display: flex; align-items: center; justify-content: center; }
-        #preview { display: block; width: 100%; height: auto; }
+        #preview { display: block; width: 100%; height: auto; border-radius: 6px; }
         #empty { color: var(--muted); text-align: center; font-size: 15px; line-height: 1.5; }
         #empty b { color: var(--ink); }
         textarea { width: 100%; font-size: 18px; font-family: "Courier New", monospace; padding: 10px;
-            border: 1px solid var(--line); border-radius: 10px; resize: vertical; min-height: 64px; }
+            border: 1px solid var(--line); border-radius: 10px; resize: vertical; min-height: 64px;
+            background: var(--card); color: var(--ink); }
         textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
         .keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
         .keys button { font-size: 17px; padding: 10px 0; border-radius: 8px; border: 1px solid var(--line);
-            background: #f7faf9; color: var(--ink); font-family: "Courier New", monospace; font-weight: bold; }
+            background: var(--key); color: var(--ink); font-family: "Courier New", monospace; font-weight: bold; }
         .keys button small { display: block; font-family: Arial, sans-serif; font-size: 10px; font-weight: normal;
             color: var(--muted); margin-top: 2px; }
         .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
         .row label { font-size: 15px; display: flex; align-items: center; gap: 6px; }
         .row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--green); }
         .link { background: none; border: 0; color: var(--dark); font-size: 15px; padding: 4px 0; cursor: pointer; }
-        #note { color: #c0392b; font-size: 14px; margin-top: 8px; }
+        #note { color: var(--bad); font-size: 14px; margin-top: 8px; }
         .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .btn { padding: 13px 10px; font-size: 15px; font-weight: bold; border-radius: 10px; border: 0;
             background: var(--green); color: #fff; font-family: inherit; }
-        .btn.secondary { background: #eef6f4; color: var(--dark); }
+        .btn.secondary { background: var(--soft); color: var(--dark); }
         .btn.wide { grid-column: 1 / -1; }
         .btn:disabled { opacity: .45; }
-        #linkBox { width: 100%; font-size: 13px; padding: 8px; margin-top: 8px; }
+        #linkBox { width: 100%; font-size: 13px; padding: 8px; margin-top: 8px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
         h2 { font-size: 16px; margin: 0 0 8px; }
-        #signSearch { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+        #signSearch { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px;
+            background: var(--card); color: var(--ink); }
         #groups { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; -webkit-overflow-scrolling: touch; }
         #groups button { flex: 0 0 auto; min-width: 40px; padding: 8px 10px; border-radius: 18px;
-            border: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--ink); }
+            border: 1px solid var(--line); background: var(--card); font-size: 14px; color: var(--ink); }
         #groups button.on { background: var(--green); color: #fff; border-color: var(--green); }
         #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px;
             max-height: 340px; overflow-y: auto; }
-        .sign { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px 2px 4px; }
+        .sign { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 6px 2px 4px; }
         .sign .g { display: block; font-size: 30px; line-height: 38px;
             font-family: "Noto Sans Egyptian Hieroglyphs", "Hieroglyphica Extended", sans-serif; }
         .sign .c { display: block; font-size: 11px; color: var(--muted); }
         #gridNote { color: var(--muted); font-size: 13px; margin-top: 6px; }
         details { font-size: 15px; line-height: 1.55; }
         summary { font-weight: bold; color: var(--dark); cursor: pointer; padding: 4px 0; }
-        code { background: #f2f5f4; padding: 1px 5px; border-radius: 4px; }
+        code { background: var(--codebg); padding: 1px 5px; border-radius: 4px; }
         .examples a { display: inline-block; margin: 4px 6px 0 0; padding: 6px 10px; border-radius: 16px;
-            background: #eef6f4; color: var(--dark); text-decoration: none; font-family: "Courier New", monospace; }
+            background: var(--soft); color: var(--dark); text-decoration: none; font-family: "Courier New", monospace; }
         footer { text-align: center; font-size: 13px; color: var(--muted); padding: 8px 0 28px; }
         footer a { color: var(--dark); }
         #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 88vw; z-index: 10;

@@ -1,0 +1,14 @@
+{
+  "name": "Hieroglyphica — Write hieroglyphs",
+  "short_name": "Hieroglyphs",
+  "description": "Write Egyptian hieroglyphs with Gardiner codes, laid out by the Hieroglyphica editor's engine.",
+  "start_url": "/compose/",
+  "scope": "/compose/",
+  "display": "standalone",
+  "background_color": "#f1f1f1",
+  "theme_color": "#16a085",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/compose/icon-256.png", "sizes": "256x256", "type": "image/png" }
+  ]
+}

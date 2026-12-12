@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Write hieroglyphs — Hieroglyphica</title>
+    <meta name="description" content="Write Egyptian hieroglyphs on your phone with Gardiner codes (Manuel de Codage): see them laid out, copy them as Unicode, save a picture or finish in the Hieroglyphica editor.">
+    <link rel="canonical" href="https://www.hieroglyphica.org/compose/">
+    <meta name="theme-color" content="#16a085">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
+    <style>
+        :root { --green: #16a085; --dark: #11806a; --ink: #2c3e50; --muted: #6b7b8c; --line: #dfe7e5; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f1f1f1; color: var(--ink); }
+        header { background: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 10px;
+            border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+        header h1 { font-size: 18px; margin: 0; color: var(--green); flex: 1; }
+        header a { color: var(--dark); font-size: 14px; text-decoration: none; }
+        main { max-width: 720px; margin: 0 auto; padding: 12px; }
+        .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+        .previewBox { min-height: 120px; display: flex; align-items: center; justify-content: center; }
+        #preview { display: block; width: 100%; height: auto; }
+        #empty { color: var(--muted); text-align: center; font-size: 15px; line-height: 1.5; }
+        #empty b { color: var(--ink); }
+        textarea { width: 100%; font-size: 18px; font-family: "Courier New", monospace; padding: 10px;
+            border: 1px solid var(--line); border-radius: 10px; resize: vertical; min-height: 64px; }
+        textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
+        .keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
+        .keys button { font-size: 17px; padding: 10px 0; border-radius: 8px; border: 1px solid var(--line);
+            background: #f7faf9; color: var(--ink); font-family: "Courier New", monospace; font-weight: bold; }
+        .keys button small { display: block; font-family: Arial, sans-serif; font-size: 10px; font-weight: normal;
+            color: var(--muted); margin-top: 2px; }
+        .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+        .row label { font-size: 15px; display: flex; align-items: center; gap: 6px; }
+        .row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--green); }
+        .link { background: none; border: 0; color: var(--dark); font-size: 15px; padding: 4px 0; cursor: pointer; }
+        #note { color: #c0392b; font-size: 14px; margin-top: 8px; }
+        .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn { padding: 13px 10px; font-size: 15px; font-weight: bold; border-radius: 10px; border: 0;
+            background: var(--green); color: #fff; font-family: inherit; }
+        .btn.secondary { background: #eef6f4; color: var(--dark); }
+        .btn.wide { grid-column: 1 / -1; }
+        .btn:disabled { opacity: .45; }
+        #linkBox { width: 100%; font-size: 13px; padding: 8px; margin-top: 8px; }
+        h2 { font-size: 16px; margin: 0 0 8px; }
+        #signSearch { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+        #groups { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; -webkit-overflow-scrolling: touch; }
+        #groups button { flex: 0 0 auto; min-width: 40px; padding: 8px 10px; border-radius: 18px;
+            border: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--ink); }
+        #groups button.on { background: var(--green); color: #fff; border-color: var(--green); }
+        #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px;
+            max-height: 340px; overflow-y: auto; }
+        .sign { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px 2px 4px; }
+        .sign .g { display: block; font-size: 30px; line-height: 38px;
+            font-family: "Noto Sans Egyptian Hieroglyphs", "Hieroglyphica Extended", sans-serif; }
+        .sign .c { display: block; font-size: 11px; color: var(--muted); }
+        #gridNote { color: var(--muted); font-size: 13px; margin-top: 6px; }
+        details { font-size: 15px; line-height: 1.55; }
+        summary { font-weight: bold; color: var(--dark); cursor: pointer; padding: 4px 0; }
+        code { background: #f2f5f4; padding: 1px 5px; border-radius: 4px; }
+        .examples a { display: inline-block; margin: 4px 6px 0 0; padding: 6px 10px; border-radius: 16px;
+            background: #eef6f4; color: var(--dark); text-decoration: none; font-family: "Courier New", monospace; }
+        footer { text-align: center; font-size: 13px; color: var(--muted); padding: 8px 0 28px; }
+        footer a { color: var(--dark); }
+        #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 88vw; z-index: 10;
+            background: rgba(0,0,0,.85); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>𓏞 Write hieroglyphs</h1>
+        <a href="/mobile.html">More ›</a>
+    </header>
+    <main>
+        <div class="card previewBox">
+            <img id="preview" alt="Your hieroglyphs, laid out" hidden>
+            <p id="empty">Type sign codes below, or tap signs in the list.<br>
+                Try <b>ra-mn-xpr</b> or <b>&lt;-ra-ms-s-&gt;</b></p>
+        </div>
+
+        <div class="card">
+            <textarea id="mdc" rows="2" placeholder="e.g. i-m:n  or  &lt;-ra-mn-xpr-&gt;" autocapitalize="off"
+                autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Sign codes (Manuel de Codage)"></textarea>
+            <div class="keys" aria-label="Layout keys">
+                <button type="button" data-ins="-">-<small>next</small></button>
+                <button type="button" data-ins=":">:<small>stack</small></button>
+                <button type="button" data-ins="*">*<small>beside</small></button>
+                <button type="button" data-ins="()">( )<small>group</small></button>
+                <button type="button" data-ins="<>">&lt; &gt;<small>cartouche</small></button>
+                <button type="button" data-ins="SP">␣<small>word</small></button>
+                <button type="button" data-ins="NL">!<small>new line</small></button>
+                <button type="button" data-ins="BS">⌫<small>delete</small></button>
+            </div>
+            <div class="row">
+                <label><input type="checkbox" id="rtl"> Right to left</label>
+                <button type="button" id="clearBtn" class="link">Clear</button>
+            </div>
+            <div id="note" hidden></div>
+        </div>
+
+        <div class="card actions">
+            <button type="button" id="copyBtn" class="btn" disabled>Copy as text</button>
+            <button type="button" id="imageBtn" class="btn" disabled>Save picture</button>
+            <button type="button" id="sendBtn" class="btn secondary wide" disabled>📨 Send to my computer, to finish in the editor</button>
+            <input id="linkBox" class="wide" readonly hidden aria-label="Text to copy">
+        </div>
+
+        <div class="card">
+            <h2>Signs</h2>
+            <input id="signSearch" type="search" placeholder="Find a code: G17, ra, nfr…" autocapitalize="off"
+                autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Find a sign by its code">
+            <div id="groups" aria-label="Gardiner groups"></div>
+            <div id="grid"></div>
+            <div id="gridNote"></div>
+        </div>
+
+        <div class="card">
+            <details>
+                <summary>How to type</summary>
+                <p>Each sign has a code: a Gardiner number such as <code>G17</code> (owl) or a sound such as
+                    <code>m</code>, <code>ra</code>, <code>nfr</code>. Join the codes with:</p>
+                <p><code>-</code> next group of signs &nbsp; <code>:</code> one above the other &nbsp;
+                    <code>*</code> side by side &nbsp; <code>( )</code> to group &nbsp;
+                    <code>&lt;- … -&gt;</code> a cartouche &nbsp; a space between words &nbsp; <code>!</code> a new line.</p>
+                <p class="examples">Examples:
+                    <a href="#" data-example="i-m:n">i-m:n</a>
+                    <a href="#" data-example="<-ra-mn-xpr->">&lt;-ra-mn-xpr-&gt;</a>
+                    <a href="#" data-example="p*t:pt">p*t:pt</a>
+                    <a href="#" data-example="anx-D-s">anx-D-s</a>
+                    <a href="#" data-example="nfr-Hr:r">nfr-Hr:r</a></p>
+                <p>For more, the <a href="/course/">course</a> teaches signs from the start, and the
+                    <a href="/tutorials.html#mdc-layout">tutorial</a> shows the codes in the editor.</p>
+            </details>
+        </div>
+        <footer>Uses the <a href="/">Hieroglyphica</a> editor's own layout. Your text stays on this phone.</footer>
+    </main>
+    <div id="toast" role="status" hidden></div>
+
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
+    <script defer src="../ΙΕΡΟΓΛΥΦΩ/chars.js?v=bfb3ef51"></script>
+    <script defer src="../ΙΕΡΟΓΛΥΦΩ/sign-table.js?v=ed60965c"></script>
+    <script defer src="../ΙΕΡΟΓΛΥΦΩ/shape-classes.js?v=5c6407cd"></script>
+    <script defer src="../ΙΕΡΟΓΛΥΦΩ/share-format.js?v=4db7d457"></script>
+    <script defer src="compose-host.js?v=3621d882"></script>
+    <script defer src="../ΙΕΡΟΓΛΥΦΩ/mdc-layout.js?v=8f7eb5a9"></script>
+    <script defer src="../ΙΕΡΟΓΛΥΦΩ/jsesh-codes.js?v=4cbe549b"></script>
+    <script defer src="compose.js?v=bc057098"></script>
+</body>
+</html>

@@ -27,6 +27,7 @@ Font Awesome CDN for icons. **None of these pages link `main.css`.**
 | `research.html` | Research paper page. |
 | `tutorials.html` | Tutorials. |
 | `TOS.html` | Terms of service / legal. |
+| `compose/` | Phone composer ("Write hieroglyphs"): type MdC, live layout by the editor's own `mdc-layout.js`, Copy as text (Unicode), Save picture, Send to my computer (editor share link). Loads the shared editor files (`chars.js`, `sign-table.js`, `shape-classes.js`, `share-format.js`, `mdc-layout.js`, `jsesh-codes.js`); `compose-host.js` stands in for the editor names the engine uses (canvas, addCharacterToCanvas, undo, toast). Installable (`manifest.webmanifest`); `sw.js` keeps it working offline, scope `/compose/` only, network first. After editing a shared file, run `node tools/cache-bust.mjs compose/index.html` too. |
 | `mobile.html` + `mobile-view.js` | Phone page (the editor sends phones here with the `#c=` share link): shows a shared composition as a picture (Fabric + `ΙΕΡΟΓΛΥΦΩ/shape-classes.js`), Save as image, Send to my computer, links to course/dictionary/tutorials, "Open the editor anyway" (sessionStorage `hgEditorAnyway`). |
 | `sitemap.xml` | Sitemap, written by `node tools/build-sitemap.mjs` from every page's canonical link (pages with `noindex` left out; dates from git). Re-run after adding a page or a course deploy. |
 | `CNAME` | Custom domain (`hieroglyphica.org`). |

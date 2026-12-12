@@ -18,14 +18,16 @@
 // to type="module" (inline onclick= handlers require these functions to stay
 // global), and never declare the same top-level name in two files.
 //
+//   sign-table.js ........... decodes the glyph table (characters, charsByCode)
+//   shape-classes.js ........ cartouche / arrow / hatch shape types, SHAPE_LOOK
 //   editor-core.js .......... state, canvas + grid, glyph table/catalog,
 //                              add-character-to-canvas              ← THIS FILE
 //   canvas-interactions.js .. mouse (pan/zoom), undo, delete, mirror, alignment
 //   workspace.js ............ save / load workspace, autosave, share links
 //   export.js ............... SVG / PDF / PNG / copy, watermark, font embed
 //   drawing-tools.js ........ search-filter dropdown + shape tools
-//   glyph-input.js .......... keyboard, glyph-text dialog, three-line blocks,
-//                              MdC input, MdC / Unicode export
+//   glyph-input.js .......... keyboard, glyph-text dialog, three-line blocks
+//   mdc-layout.js ........... MdC input + layout, MdC / Unicode export, ink extents
 //   photo-trace.js .......... photo tracing panel
 //   jsesh-codes.js, jsesh-import.js .. JSesh (.gly) import, sign-code data
 //   editor-init.js .......... main menu, DOM wiring, DOMContentLoaded dispatcher
@@ -34,7 +36,7 @@
 // Sections within this file:
 //   1. State (globals + constants)
 //   2. Canvas init + grid
-//   3. Character table — decode, render, filter
+//   3. Character table — render, filter
 //   4. Gardiner category labels
 //   5. Add character to canvas
 // =============================================================================
@@ -365,29 +367,10 @@ function _updatePageGuideBtn() {
 })();
 
 // =============================================================================
-// Character table — decode obfuscated chars.js, render rows, filter
+// Character table — render rows, filter
 // =============================================================================
-function loadCharacters(encoded) {
-    try {
-        const unshifted = encoded.split('').map(char =>
-            String.fromCharCode(char.charCodeAt(0) - 1)
-        ).join('');
-
-        // Decode base64 back to JSON string
-        const jsonStr = decodeURIComponent(escape(atob(unshifted)));
-        return JSON.parse(jsonStr);
-    } catch (err) {
-        console.error('Failed to decode character table:', err);
-        alert('Character table failed to load. The app may not work correctly.');
-        return [];
-    }
-}
-
-// Decode and use the data
-const characters = loadCharacters(table);
-// Indexes for O(1) lookup in hot paths (drag-drop, batch glyph paste).
-const charsByCode = new Map(characters.map(entry => [entry[0], entry]));
-const charsByGlyph = new Map(characters.map(entry => [entry[1], entry]));
+// The table itself (characters, charsByCode, charsByGlyph) is decoded in
+// sign-table.js, shared with the phone composer.
 
 // Trailing-edge throttle: ensures fn runs at most once per `wait` ms.
 function throttle(fn, wait) {

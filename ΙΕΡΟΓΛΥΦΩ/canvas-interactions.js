@@ -912,59 +912,8 @@ function mirrorTextObject() {
     }
 }
 
-// Visible ink extent of an object in absolute canvas coords. A glyph's fabric
-// line box is far taller than its rendered sign (the font's ascent/descent
-// padding), so aligning by the raw bounding box drops signs visually off — a
-// tall glyph box's bottom sits well below its ink. For single-line text we map
-// the font's real ink box (Canvas measureText) into the object's bounding rect;
-// everything else (shapes, multi-line, groups) already has a tight enough box
-// and uses the bounding rect as-is. Call after discardActiveObject so the
-// bounding rect is in true canvas coordinates.
-let _alignMeasureCtx = null;
-function objInkExtent(obj) {
-    const b = obj.getBoundingRect(true, true);
-    const box = { left: b.left, right: b.left + b.width, top: b.top, bottom: b.top + b.height };
-    const isText = obj.type === 'text' || obj.type === 'i-text';
-    const text = isText ? (obj.text || '') : '';
-    // Only single-line text gets ink mapping: a multi-line box spans several
-    // baselines that one measureText() call can't describe.
-    if (!isText || !text.trim() || text.indexOf('\n') !== -1) return box;
-
-    if (!_alignMeasureCtx) _alignMeasureCtx = document.createElement('canvas').getContext('2d');
-    _alignMeasureCtx.font = `100px ${obj.fontFamily || 'sans-serif'}`;
-    _alignMeasureCtx.textBaseline = 'alphabetic';
-    const m = _alignMeasureCtx.measureText(text);
-    if (typeof m.actualBoundingBoxAscent !== 'number' ||
-        typeof m.fontBoundingBoxAscent !== 'number') return box;
-    const lineH = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
-    if (!(lineH > 0)) return box;
-
-    // Ink top/bottom as a fraction of Fabric's text box, mapped onto the box on
-    // the canvas (so scaling counts). Fabric puts the baseline of a one-line
-    // text at fontSize × _fontSizeMult × (1 − _fontSizeFraction) below the box top,
-    // whatever the font's own ascent says; the ink runs from the glyph's actual
-    // ascent above that to its descent below. (Mapping the font's line box
-    // instead put tall hieroglyphs ~14 px too low at size 60: their ink starts
-    // above Fabric's box.)
-    //
-    // Hieroglyphs have no shared baseline with Latin and no descenders, so their
-    // "bottom" is the full visible ink. Latin/transliteration text instead aligns
-    // by its alphabetic baseline — descenders (g, j, y) hang below — which matches
-    // Egyptological typesetting and keeps words with and without descenders
-    // consistent with one another.
-    const fam = obj.fontFamily || '';
-    const isHiero = /Hieroglyph|Hieroglyphica/i.test(fam);
-    const fs = obj.fontSize || 40, boxH = obj.height || fs;
-    const base = fs * (obj._fontSizeMult || 1.13) * (1 - (obj._fontSizeFraction || 0.222));
-    const k = fs / 100;
-    const topFrac = (base - m.actualBoundingBoxAscent * k) / boxH;
-    const botFrac = (isHiero ? base + m.actualBoundingBoxDescent * k : base) / boxH;
-    return {
-        left: box.left, right: box.right,
-        top: box.top + topFrac * b.height,
-        bottom: box.top + botFrac * b.height
-    };
-}
+// objInkExtent (a sign's or text's ink top/bottom) is in mdc-layout.js,
+// shared with the MdC engine and the phone composer.
 
 // Group items into rows of text: walk top to bottom; an item joins the current
 // row when its box overlaps the row's band vertically (signs stacked inside a

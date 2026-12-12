@@ -172,12 +172,8 @@ function addCartouche() {
 // arrow keeps its head and the hatched area its spacing (both are drawn per
 // screen pixel, below). Colour, thickness and dashes: right-click → Colour &
 // line… (openShapeStylePanel).
-const SHAPE_STROKE = '#000000';
-const SHAPE_WIDTH = 2;
-const SHAPE_LOOK = {
-    stroke: SHAPE_STROKE, strokeWidth: SHAPE_WIDTH, strokeUniform: true,
-    fill: 'transparent', originX: 'center', originY: 'center',
-};
+// SHAPE_STROKE, SHAPE_WIDTH and SHAPE_LOOK (the look of new shapes) are in
+// shape-classes.js, shared with the MdC engine and the phone composer.
 
 // Where the next shape goes: the centre of the view, stepped diagonally.
 function shapeSpawnPoint() {

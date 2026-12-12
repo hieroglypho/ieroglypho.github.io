@@ -49,12 +49,15 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
 1. `fabric.min.js` — Fabric.js 5.2.4 from cdnjs (the canvas engine).
 2. `chars.js` — glyph data: the encoded `table` (decoded by `loadCharacters`) + the
    `horizontalGlyphs` / `verticalGlyphs` / `smallGlyphs` / `largeGlyphs` category arrays.
+2b. `sign-table.js` — decodes `table` (`loadCharacters`) into `characters`, `charsByCode`,
+   `charsByGlyph`. Shared with the phone composer.
 3. **The editor, split into 7 parts** (formerly one 3174-line `script.js`). Load order is
    load-bearing — they share one global scope; see the breakdown below.
    0. `shape-classes.js` — the editor's own Fabric shape types (`fabric.Cartouche`,
       `fabric.Arrow`, `fabric.Hatch`, plus `cartoucheBarSpace`, `roundRectCmds`). Needs only
-      Fabric; also loaded by the phone page (`mobile-view.js`), so after editing it run
-      cache-bust on `mobile.html` too.
+      Fabric; also `SHAPE_STROKE` / `SHAPE_WIDTH` / `SHAPE_LOOK`. Also loaded by the phone
+      pages (`mobile-view.js`, `compose/`), so after editing it run cache-bust on
+      `mobile.html` and `compose/index.html` too.
    1. `editor-core.js` — state/globals, canvas + grid init, glyph table decode +
       catalog rendering, `addCharacterToCanvas`. Runs the load-time bootstrap
       (`drawGrid()`, `displayCharactersInRows()`), so it must stay first.
@@ -89,8 +92,11 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       localStorage) and "Type transliteration" (MdC letters → Leiden as typed). Loads the
       text web fonts when a text needs them (`ensureTextFonts`, on `object:added`).
    6. `glyph-input.js` — on-screen keyboard dialog, glyph-text dialog, three-line
-      linked blocks, transliteration palette, MdC paste handler (`parseMdCInput`,
-      `handleMdCInput`).
+      linked blocks, transliteration palette, ≡ menu.
+   6a. `mdc-layout.js` — the MdC engine, moved out of glyph-input.js in December 2026 so
+      the phone composer (`compose/`) uses the same code: MdC paste handler
+      (`parseMdCInput`, `handleMdCInput`, `tokenizeMdC`, `parseMdCTree`, `layoutMdCRow`),
+      `objInkExtent` (moved from canvas-interactions.js; Align uses it too).
       Also the export side: `mdcLayoutTree` (layout detection on ink boxes,
       `signInkBox`) → `mdcStringForObjs` (MdC) and `unicodeStringForObjs`
       (Unicode with format controls U+13430…, `copySelectionAsUnicode`, key `u`);

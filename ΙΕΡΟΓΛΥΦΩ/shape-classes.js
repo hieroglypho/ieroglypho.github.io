@@ -7,9 +7,20 @@
  * which draws shared links with them. The buttons and tools that make these
  * shapes are in drawing-tools.js.
  *
+ * Also SHAPE_STROKE / SHAPE_WIDTH / SHAPE_LOOK, the look of new shapes (also
+ * used by the MdC engine for cartouches).
+ *
  * After editing, run `node tools/cache-bust.mjs` AND
  * `node tools/cache-bust.mjs mobile.html`, so both pages fetch the new copy.
  */
+
+// The look of new shapes: black, 2 px, the same thickness at any zoom.
+const SHAPE_STROKE = '#000000';
+const SHAPE_WIDTH = 2;
+const SHAPE_LOOK = {
+    stroke: SHAPE_STROKE, strokeWidth: SHAPE_WIDTH, strokeUniform: true,
+    fill: 'transparent', originX: 'center', originY: 'center',
+};
 
 // One cartouche, drawn by the Cartouche button and by MdC <…> alike
 // (buildEnclosureFrame): a loop with round ends and a tie bar closing the name

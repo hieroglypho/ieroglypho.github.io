@@ -36,6 +36,7 @@
     }
     // Phone share sheet, else copy, else show the link to copy by hand.
     async function sendLink(url, title) {
+        if (url.includes('#c=')) url = (await shortenLink(url)) || url;   // short /s/ link when the service answers
         if (navigator.share) {
             try { await navigator.share({ title, url }); return; }
             catch (e) { if (e && e.name === 'AbortError') return; }

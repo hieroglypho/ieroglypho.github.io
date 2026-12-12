@@ -791,26 +791,7 @@ function showToast(msg, ms = 2600) {
     setTimeout(() => t.remove(), ms);
 }
 
-// Ask the share-shortener Worker (configured via window.SHARE_API) to turn the
-// long #c= link into a short, permanent one. Returns null on any failure so the
-// caller falls back to the full in-URL link — the feature is inert until a
-// SHARE_API endpoint is set (see share-worker/README.md).
-async function shortenLink(longUrl) {
-    const api = ((typeof window !== 'undefined' && window.SHARE_API) || '').replace(/\/+$/, '');
-    if (!api) return null;
-    try {
-        const res = await fetch(api + '/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: longUrl })
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        return (data && data.url) || null;
-    } catch (_) {
-        return null;
-    }
-}
+// shortenLink (short /s/ links via window.SHARE_API) lives in share-format.js.
 
 // The Share action: native share sheet on touch devices, clipboard copy on
 // desktop. Uses the short link when the shortener is reachable, otherwise the

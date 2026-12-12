@@ -328,7 +328,8 @@
     }
     $('sendBtn').addEventListener('click', async () => {
         if (!lastObjs.length) return;
-        const url = await shareLink();
+        const longUrl = await shareLink();
+        const url = (await shortenLink(longUrl)) || longUrl;   // short /s/ link when the service answers
         if (navigator.share) {
             try { await navigator.share({ title: 'Hieroglyphs to finish in the editor', url }); return; }
             catch (e) { if (e && e.name === 'AbortError') return; }

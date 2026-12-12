@@ -67,7 +67,7 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       zoom, drop, dblclick, moving/rotating/scaling/modified), undo, delete/cleanup,
       `mirrorTextObject`, `alignObjects`.
    2b. `share-format.js` — the share-link format (`packString` / `unpackString`,
-      `SHARE_DEFAULTS`, `minifyForShare`) and `stripOutsideImages`; moved from workspace.js,
+      `SHARE_DEFAULTS`, `minifyForShare`), `stripOutsideImages` and `shortenLink` (short /s/ links via `window.SHARE_API`, 4 s timeout); moved from workspace.js,
       shared with the phone pages (`mobile.html`, `compose/`).
    3. `workspace.js` — `saveWorkspace` (Save / Save as…), `loadWorkspace`, `newWorkspace` (≡ → New) and `askAboutUnsavedWork` (Save / Don't save / Cancel before New and Open), `syncPastedNamesWithCanvas`,
       and the save-window helpers every export uses (`chooseSaveTarget`, `writeSaveTarget`,

@@ -111,3 +111,31 @@ function stripOutsideImages(data) {
     if (removed) console.warn(`Share link: left out ${removed} outside image(s)`);
     return data;
 }
+
+// Ask the share-shortener Worker (configured via window.SHARE_API) to turn the
+// long #c= link into a short, permanent one. Returns null on any failure so the
+// caller falls back to the full in-URL link — the feature is inert until a
+// SHARE_API endpoint is set (see share-worker/README.md).
+async function shortenLink(longUrl) {
+    const api = ((typeof window !== 'undefined' && window.SHARE_API) || '').replace(/\/+$/, '');
+    if (!api) return null;
+    // Give up after 4 s: the full link still works, and a phone's share sheet
+    // only opens soon after the tap.
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), 4000);
+    try {
+        const res = await fetch(api + '/', {
+            method: 'POST',
+            signal: ctl ? ctl.signal : undefined,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: longUrl })
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return (data && data.url) || null;
+    } catch (_) {
+        return null;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}

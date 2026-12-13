@@ -151,7 +151,48 @@
         return { s: Math.min(sel.s, n), e: Math.min(sel.e, n) };
     }
     function setCursor(pos) { input.setSelectionRange(pos, pos); sel = { s: pos, e: pos }; }
+
+    // ---- Undo ---------------------------------------------------------------
+    // The buttons change the text from code, which the phone's own undo loses,
+    // so the composer keeps its own: every button press is one step, typing is
+    // one step per burst (a pause of a second, or switching between typing
+    // and deleting, starts a new one).
+    const undoStack = [], UNDO_MAX = 200;
+    let lastTypeAt = 0, lastTypeKind = '';
+    function updateUndo() { $('undoBtn').disabled = !undoStack.length; }
+    function remember() {
+        const c = cursor();
+        if (undoStack.length && undoStack[undoStack.length - 1].v === input.value) return;
+        undoStack.push({ v: input.value, s: c.s, e: c.e });
+        if (undoStack.length > UNDO_MAX) undoStack.shift();
+        lastTypeAt = 0;                       // the next typing starts a new step
+        updateUndo();
+    }
+    input.addEventListener('beforeinput', e => {
+        const kind = (e.inputType || '').startsWith('delete') ? 'del' : 'ins';
+        const now = Date.now();
+        if (now - lastTypeAt > 1000 || kind !== lastTypeKind) remember();
+        lastTypeAt = now;
+        lastTypeKind = kind;
+    });
+    function undo() {
+        while (undoStack.length && undoStack[undoStack.length - 1].v === input.value) undoStack.pop();
+        const prev = undoStack.pop();
+        if (!prev) { updateUndo(); return; }
+        input.value = prev.v;
+        input.setSelectionRange(prev.s, prev.e);
+        sel = { s: prev.s, e: prev.e };
+        lastTypeAt = 0;
+        updateUndo();
+        render();
+    }
+    $('undoBtn').addEventListener('mousedown', e => e.preventDefault());   // keep the cursor in the box
+    $('undoBtn').addEventListener('click', undo);
+    input.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+    });
     function insertAtCursor(text, { join = false } = {}) {
+        remember();
         const { s, e } = cursor();
         const before = input.value.slice(0, s), after = input.value.slice(e);
         let ins = text;
@@ -162,6 +203,7 @@
         renderSoon();
     }
     function wrapSelection(open, close) {
+        remember();
         const { s, e } = cursor();
         const v = input.value;
         if (s === e && !v.trim()) { input.value = open + close; setCursor(open.length); }
@@ -176,6 +218,7 @@
             if (v === '<>') wrapSelection('<-', '->');
             else if (v === '()') wrapSelection('(', ')');
             else if (v === 'BS') {
+                remember();
                 const { s, e } = cursor();
                 if (s !== e) input.setRangeText('', s, e, 'end');
                 else if (s > 0) input.setRangeText('', s - 1, s, 'end');
@@ -196,9 +239,10 @@
         try { localStorage.setItem(KEY_RTL, $('rtl').checked ? '1' : '0'); } catch (_) { }
         render();
     });
-    $('clearBtn').addEventListener('click', () => { input.value = ''; sel = null; render(); input.focus(); });
+    $('clearBtn').addEventListener('click', () => { remember(); input.value = ''; sel = null; render(); input.focus(); });
     document.querySelectorAll('[data-example]').forEach(a => a.addEventListener('click', e => {
         e.preventDefault();
+        remember();
         input.value = a.dataset.example;
         sel = null;
         render();

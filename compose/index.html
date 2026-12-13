@@ -65,14 +65,15 @@
         /* Copy / Save picture / Send: small icon buttons at the end of the Right to left row. */
         .actions { display: flex; gap: 6px; margin-left: auto; }
         .icon-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-            width: 50px; height: 46px; padding: 0; border-radius: 10px; border: 0; cursor: pointer;
+            width: 46px; height: 46px; padding: 0; border-radius: 10px; border: 0; cursor: pointer;
             background: var(--green); color: #fff; font: 10px/1.1 Arial, sans-serif; }
         .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2;
             stroke-linecap: round; stroke-linejoin: round; }
         .icon-btn.secondary { background: var(--soft); color: var(--dark); }
+        .icon-btn.plain { background: var(--key); color: var(--ink); border: 1px solid var(--line); }
         .icon-btn:disabled { opacity: .4; cursor: default; }
         /* The smallest phones: icons only, so the row stays on one line. */
-        @media (max-width: 340px) { .icon-btn { width: 44px; font-size: 0; gap: 0; } }
+        @media (max-width: 372px) { .icon-btn { width: 42px; font-size: 0; gap: 0; } }
         .btn { padding: 13px 10px; font-size: 15px; font-weight: bold; border-radius: 10px; border: 0;
             background: var(--green); color: #fff; font-family: inherit; }
         .btn.secondary { background: var(--soft); color: var(--dark); }
@@ -134,10 +135,12 @@
             <div class="row">
                 <label><input type="checkbox" id="rtl"> Right to left</label>
                 <div class="actions">
+                    <button type="button" id="undoBtn" class="icon-btn plain" disabled title="Undo" aria-label="Undo">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
                     <button type="button" id="copyBtn" class="icon-btn" disabled title="Copy as text" aria-label="Copy as text">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>Copy</button>
                     <button type="button" id="imageBtn" class="icon-btn" disabled title="Save picture" aria-label="Save picture">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>Picture</button>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>Save</button>
                     <button type="button" id="sendBtn" class="icon-btn secondary" disabled title="Send to my computer, to finish in the editor" aria-label="Send to my computer, to finish in the editor">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 7v6M9 10l3 3 3-3"/></svg>Send</button>
                 </div>
@@ -188,6 +191,6 @@
     <script defer src="compose-host.js?v=3621d882"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/mdc-layout.js?v=31b81b0d"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/jsesh-codes.js?v=4cbe549b"></script>
-    <script defer src="compose.js?v=2cf8f69a"></script>
+    <script defer src="compose.js?v=9d461976"></script>
 </body>
 </html>

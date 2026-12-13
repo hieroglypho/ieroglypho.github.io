@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <title>ΙΕΡΟΓΛΥΦΩ — write hieroglyphs on your phone</title>
     <meta name="description" content="Write Egyptian hieroglyphs on your phone with Gardiner codes (Manuel de Codage): see them laid out, copy them as Unicode, save a picture or finish in the Hieroglyphica editor.">
     <link rel="canonical" href="https://www.hieroglyphica.org/compose/">
@@ -15,6 +15,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
+    <!-- The site's share icons; loaded without holding up the page (media swap). -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
     <style>
         :root { --green: #16a085; --dark: #11806a; --ink: #2c3e50; --muted: #6b7b8c; --line: #dfe7e5;
             --bg: #f1f1f1; --card: #ffffff; --soft: #eef6f4; --key: #f7faf9; --codebg: #f2f5f4; --bad: #c0392b;
@@ -47,7 +49,8 @@
             border: 1px solid var(--line); border-radius: 10px; resize: vertical; min-height: 64px;
             background: var(--card); color: var(--ink); }
         .inputWrap { position: relative; }
-        .inputWrap textarea { padding-right: 42px; display: block; }
+        .inputWrap textarea { display: block; }
+        .inputWrap textarea:not(:placeholder-shown) { padding-right: 42px; }   /* room for the × */
         /* Clear: an × inside the box, only when there is text. */
         .clear-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; border: 0;
             border-radius: 50%; background: var(--codebg); color: var(--muted); font-size: 18px; line-height: 30px; cursor: pointer; }
@@ -85,34 +88,88 @@
         #groups button { flex: 0 0 auto; min-width: 40px; padding: 8px 10px; border-radius: 18px;
             border: 1px solid var(--line); background: var(--card); font-size: 14px; color: var(--ink); }
         #groups button.on { background: var(--green); color: #fff; border-color: var(--green); }
-        #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px;
-            max-height: 340px; overflow-y: auto; }
+        #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; }
         .sign { border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); padding: 6px 2px 4px; }
         .sign .g { display: block; font-size: 30px; line-height: 38px;
             font-family: "Noto Sans Egyptian Hieroglyphs", "Hieroglyphica Extended", sans-serif; }
         .sign .c { display: block; font-size: 11px; color: var(--muted); }
         .sign.ext .c { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         #gridNote { color: var(--muted); font-size: 13px; margin-top: 6px; }
-        details { font-size: 15px; line-height: 1.55; }
-        summary { font-weight: bold; color: var(--dark); cursor: pointer; padding: 4px 0; }
+        #helpSheet .sheet-body { font-size: 15px; line-height: 1.55; }
+        #helpSheet .sheet-body p { margin: 0 0 12px; }
+        #helpSheet a { color: var(--dark); }
         code { background: var(--codebg); padding: 1px 5px; border-radius: 4px; }
         .examples a { display: inline-block; margin: 4px 6px 0 0; padding: 6px 10px; border-radius: 16px;
             background: var(--soft); color: var(--dark); text-decoration: none; font-family: "Courier New", monospace; }
         footer { text-align: center; font-size: 13px; color: var(--muted); padding: 8px 0 28px; }
         footer a { color: var(--dark); }
-        #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 88vw; z-index: 10;
+        /* Header: the scribe's palette (Y3, sš "scribe, write") opens How to type. */
+        .head-btn { display: flex; align-items: center; gap: 4px; padding: 4px 10px 4px 8px; border-radius: 16px;
+            border: 1px solid var(--line); background: var(--soft); color: var(--dark); font: bold 13px Arial, sans-serif; cursor: pointer; }
+        .head-btn .g { font: 22px/1 "Noto Sans Egyptian Hieroglyphs", sans-serif; }
+        @media (max-width: 359px) { .head-btn .t { display: none; } }
+
+        /* Signs button: opens the sign panel. */
+        .signs-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 10px; cursor: pointer; }
+        .signs-btn .g { font: normal 26px/1 "Noto Sans Egyptian Hieroglyphs", sans-serif; }
+        .signs-btn small { font-weight: normal; font-size: 13px; opacity: .8; }
+
+        /* Bottom panels. The sign panel leaves the page above it usable (preview,
+           text box): no dimming, and the page gets room to scroll above it. */
+        .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0 auto; max-width: 720px;
+            height: 52vh; height: 52dvh; display: flex; flex-direction: column;
+            background: var(--card); border-radius: 16px 16px 0 0; box-shadow: 0 -4px 22px rgba(0,0,0,.2);
+            padding-bottom: env(safe-area-inset-bottom);
+            transform: translateY(105%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+        .sheet.open { transform: none; visibility: visible; transition: transform .22s ease; }
+        .sheet.dragging { transition: none; }
+        #helpSheet { height: 80vh; height: 80dvh; z-index: 22; }
+        .sheet-head { position: relative; display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px; touch-action: none; }
+        .sheet-head::before { content: ""; position: absolute; top: 6px; left: 50%; width: 40px; height: 4px;
+            margin-left: -20px; border-radius: 2px; background: var(--line); }
+        .sheet-head h2 { flex: 1; margin: 0; font-size: 17px; }
+        .sheet-head .icon-btn { width: 44px; height: 38px; font-size: 0; gap: 0; }
+        .sheet-tools { padding: 0 12px; }
+        .sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; -webkit-overflow-scrolling: touch; }
+        #backdrop { position: fixed; inset: 0; z-index: 21; background: rgba(0,0,0,.35); }
+        /* While picking signs: the preview shrinks so it and the text box stay above the panel. */
+        body.picking main { padding-bottom: 52vh; padding-bottom: 52dvh; }
+        body.picking .previewBox { min-height: 60px; max-height: calc(48vh - 190px); max-height: calc(48dvh - 190px); }
+
+        /* Share row, as on the site's home page, smaller. Labels stay for screen readers (font-size: 0). */
+        .social { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .social a, .social button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+            padding: 0; font-size: 0; border-radius: 7px; text-decoration: none; cursor: pointer;
+            color: var(--muted); background: var(--key); border: 1px solid var(--line); }
+        .social i { font-size: 13px; }
+        .social a:hover, .social a:active { color: #fff; }
+        .social .facebook:hover, .social .facebook:active { background: #3b5998; border-color: #3b5998; }
+        .social .twitter:hover, .social .twitter:active { background: #1da1f2; border-color: #1da1f2; }
+        .social .tumblr:hover, .social .tumblr:active { background: #35465c; border-color: #35465c; }
+        .social .linkedin:hover, .social .linkedin:active { background: #0077b5; border-color: #0077b5; }
+        .social .reddit:hover, .social .reddit:active { background: #ff4500; border-color: #ff4500; }
+        .social .telegram:hover, .social .telegram:active { background: #0088cc; border-color: #0088cc; }
+        .social .rainbow-donate { background: #2a2a2a; border-color: #3a3a3a; font: bold 12px/1 Arial, sans-serif; }
+        .rainbow-donate span { background: linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #ff00ff, #ff0000);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            background-size: 200% auto; animation: rainbow 2s linear infinite; }
+        @keyframes rainbow { 0% { background-position: 0 center; } 100% { background-position: -200% center; } }
+
+        #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 88vw; z-index: 30;
             background: rgba(0,0,0,.85); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; }
     </style>
 </head>
 <body>
     <header>
         <h1>𓏞 ΙΕΡΟΓΛΥΦΩ</h1>
+        <button type="button" id="helpBtn" class="head-btn" title="How to type" aria-label="How to type" aria-haspopup="dialog">
+            <span class="g" aria-hidden="true">𓏞</span><span class="t">How to</span></button>
         <a href="/mobile.html">More ›</a>
     </header>
     <main>
         <div class="card previewBox">
             <img id="preview" alt="Your hieroglyphs, laid out" hidden>
-            <p id="empty">Type sign codes below, or tap signs in the list.<br>
+            <p id="empty">Type sign codes below, or pick them under <b>Signs</b>.<br>
                 Try <b>ra-mn-xpr</b> or <b>&lt;-ra-ms-s-&gt;</b></p>
         </div>
 
@@ -147,38 +204,67 @@
             </div>
             <input id="linkBox" readonly hidden aria-label="Text to copy">
             <div id="note" hidden></div>
+            <button type="button" id="signsBtn" class="btn secondary signs-btn" aria-haspopup="dialog" aria-controls="signSheet">
+                <span class="g" aria-hidden="true">𓀀</span> Signs <small>find and tap a sign</small></button>
         </div>
 
-        <div class="card">
+        <footer>Uses the <a href="/">Hieroglyphica</a> editor's own layout.
+            <div class="social" aria-label="Share">
+                <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwww.hieroglyphica.org%2Fcompose%2F" class="facebook" title="Share on Facebook" target="_blank" rel="noopener noreferrer"><i class="fab fa-facebook-f" aria-hidden="true"></i>Facebook</a>
+                <a href="https://x.com/intent/tweet?url=https%3A%2F%2Fwww.hieroglyphica.org%2Fcompose%2F&amp;text=Write%20Egyptian%20hieroglyphs%20on%20your%20phone%20-%20%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9" class="twitter" title="Share on Twitter / X" target="_blank" rel="noopener noreferrer"><i class="fab fa-twitter" aria-hidden="true"></i>Twitter</a>
+                <a href="https://www.tumblr.com/share/link?url=https%3A%2F%2Fwww.hieroglyphica.org%2Fcompose%2F&amp;name=%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9&amp;description=Write%20Egyptian%20hieroglyphs%20on%20your%20phone%20-%20%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9" class="tumblr" title="Share on Tumblr" target="_blank" rel="noopener noreferrer"><i class="fab fa-tumblr" aria-hidden="true"></i>Tumblr</a>
+                <button type="button" onclick="window.open('https://www.paypal.com/ncp/payment/PMWMHAY55RZSE', '_blank')" class="rainbow-donate" title="Donate!" aria-label="Donate"><span>$:)</span></button>
+                <a href="https://www.linkedin.com/shareArticle?mini=true&amp;url=https%3A%2F%2Fwww.hieroglyphica.org%2Fcompose%2F&amp;title=%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9&amp;summary=Write%20Egyptian%20hieroglyphs%20on%20your%20phone%20-%20%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9" class="linkedin" title="Share on LinkedIn" target="_blank" rel="noopener noreferrer"><i class="fab fa-linkedin-in" aria-hidden="true"></i>LinkedIn</a>
+                <a href="https://reddit.com/submit?url=https%3A%2F%2Fwww.hieroglyphica.org%2Fcompose%2F&amp;title=Write%20Egyptian%20hieroglyphs%20on%20your%20phone%20-%20%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9" class="reddit" title="Share on Reddit" target="_blank" rel="noopener noreferrer"><i class="fab fa-reddit-alien" aria-hidden="true"></i>Reddit</a>
+                <a href="https://t.me/share/url?url=https%3A%2F%2Fwww.hieroglyphica.org%2Fcompose%2F&amp;text=Write%20Egyptian%20hieroglyphs%20on%20your%20phone%20-%20%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9" class="telegram" title="Share on Telegram" target="_blank" rel="noopener noreferrer"><i class="fab fa-telegram-plane" aria-hidden="true"></i>Telegram</a>
+            </div>
+        </footer>
+    </main>
+    <section id="signSheet" class="sheet" role="dialog" aria-label="Signs" aria-hidden="true">
+        <div class="sheet-head">
             <h2>Signs</h2>
+            <button type="button" id="sheetUndoBtn" class="icon-btn plain" disabled title="Undo" aria-label="Undo">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+            <button type="button" class="icon-btn plain sheet-close" title="Close" aria-label="Close">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Close</button>
+        </div>
+        <div class="sheet-tools">
             <input id="signSearch" type="search" placeholder="Find a code: G17, ra, nfr…" autocapitalize="off"
                 autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Find a sign by its code">
             <div id="groups" aria-label="Gardiner groups"></div>
+        </div>
+        <div class="sheet-body">
             <div id="grid"></div>
             <button type="button" id="moreBtn" class="btn secondary" hidden style="width:100%;margin-top:8px"></button>
             <div id="gridNote"></div>
         </div>
+    </section>
 
-        <div class="card">
-            <details>
-                <summary>How to type</summary>
-                <p>Each sign has a code: a Gardiner number such as <code>G17</code> (owl) or a sound such as
-                    <code>m</code>, <code>ra</code>, <code>nfr</code>. Join the codes with:</p>
-                <p><code>-</code> next group of signs &nbsp; <code>:</code> one above the other &nbsp;
-                    <code>*</code> side by side &nbsp; <code>( )</code> to group &nbsp;
-                    <code>&lt;- … -&gt;</code> a cartouche &nbsp; a space between words &nbsp; <code>!</code> a new line.</p>
-                <p class="examples">Examples:
-                    <a href="#" data-example="i-m:n">i-m:n</a>
-                    <a href="#" data-example="<-ra-mn-xpr->">&lt;-ra-mn-xpr-&gt;</a>
-                    <a href="#" data-example="p*t:pt">p*t:pt</a>
-                    <a href="#" data-example="anx-D-s">anx-D-s</a>
-                    <a href="#" data-example="nfr-Hr:r">nfr-Hr:r</a></p>
-                <p>For more, the <a href="/course/">course</a> teaches signs from the start, and the
-                    <a href="/tutorials.html#mdc-layout">tutorial</a> shows the codes in the editor.</p>
-            </details>
+    <div id="backdrop" hidden></div>
+    <section id="helpSheet" class="sheet" role="dialog" aria-label="How to type" aria-hidden="true">
+        <div class="sheet-head">
+            <h2>How to type</h2>
+            <button type="button" class="icon-btn plain sheet-close" title="Close" aria-label="Close">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>Close</button>
         </div>
-        <footer>Uses the <a href="/">Hieroglyphica</a> editor's own layout. Your text stays on this phone.</footer>
-    </main>
+        <div class="sheet-body">
+            <p>Each sign has a code: a Gardiner number such as <code>G17</code> (owl) or a sound such as
+                <code>m</code>, <code>ra</code>, <code>nfr</code>. Join the codes with:</p>
+            <p><code>-</code> next group of signs &nbsp; <code>:</code> one above the other &nbsp;
+                <code>*</code> side by side &nbsp; <code>( )</code> to group &nbsp;
+                <code>&lt;- … -&gt;</code> a cartouche &nbsp; a space between words &nbsp; <code>!</code> a new line.</p>
+            <p class="examples">Examples:
+                <a href="#" data-example="i-m:n">i-m:n</a>
+                <a href="#" data-example="<-ra-mn-xpr->">&lt;-ra-mn-xpr-&gt;</a>
+                <a href="#" data-example="p*t:pt">p*t:pt</a>
+                <a href="#" data-example="anx-D-s">anx-D-s</a>
+                <a href="#" data-example="nfr-Hr:r">nfr-Hr:r</a></p>
+            <p>Don't know a code? Tap <b>Signs</b> and pick the sign from its group, or search for it.</p>
+            <p>For more, the <a href="/course/">course</a> teaches signs from the start, and the
+                <a href="/tutorials.html#mdc-layout">tutorial</a> shows the codes in the editor.</p>
+        </div>
+    </section>
+
     <div id="toast" role="status" hidden></div>
 
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -191,6 +277,6 @@
     <script defer src="compose-host.js?v=3621d882"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/mdc-layout.js?v=31b81b0d"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/jsesh-codes.js?v=4cbe549b"></script>
-    <script defer src="compose.js?v=d712b255"></script>
+    <script defer src="compose.js?v=963a1a99"></script>
 </body>
 </html>

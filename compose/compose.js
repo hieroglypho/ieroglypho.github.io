@@ -165,7 +165,7 @@
     // and deleting, starts a new one).
     const undoStack = [], UNDO_MAX = 200;
     let lastTypeAt = 0, lastTypeKind = '';
-    function updateUndo() { $('undoBtn').disabled = !undoStack.length; }
+    function updateUndo() { $('undoBtn').disabled = $('sheetUndoBtn').disabled = !undoStack.length; }
     function remember() {
         const c = cursor();
         if (undoStack.length && undoStack[undoStack.length - 1].v === input.value) return;
@@ -192,8 +192,10 @@
         updateUndo();
         render();
     }
-    $('undoBtn').addEventListener('mousedown', e => e.preventDefault());   // keep the cursor in the box
-    $('undoBtn').addEventListener('click', undo);
+    for (const id of ['undoBtn', 'sheetUndoBtn']) {
+        $(id).addEventListener('mousedown', e => e.preventDefault());   // keep the cursor in the box
+        $(id).addEventListener('click', undo);
+    }
     input.addEventListener('keydown', e => {
         if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
     });
@@ -252,8 +254,68 @@
         input.value = a.dataset.example;
         sel = null;
         render();
+        closeSheet();
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }));
+
+    // ---- Bottom panels (Signs, How to type) ---------------------------------
+    // One open at a time. Opening adds a history entry, so the phone's Back
+    // button closes the panel instead of leaving the page.
+    let openSheet = null;
+    function showSheet(sheet, on) {
+        sheet.classList.toggle('open', on);
+        sheet.setAttribute('aria-hidden', on ? 'false' : 'true');
+        if (sheet.id === 'signSheet') {
+            document.body.classList.toggle('picking', on);
+            const box = preview.parentElement;   // the preview's height changed: show its newest line again
+            box.scrollTop = box.scrollHeight;
+        }
+        if (sheet.id === 'helpSheet') $('backdrop').hidden = !on;
+    }
+    function openSheetEl(sheet) {
+        if (openSheet === sheet) return;
+        if (openSheet) showSheet(openSheet, false);
+        else history.pushState({ composeSheet: true }, '');
+        openSheet = sheet;
+        showSheet(sheet, true);
+        if (sheet.id === 'signSheet') window.scrollTo({ top: 0 });   // preview + text box above the panel
+    }
+    function closeSheet() {
+        if (!openSheet) return;
+        if (history.state && history.state.composeSheet) history.back();   // popstate closes it
+        else { showSheet(openSheet, false); openSheet = null; }
+    }
+    window.addEventListener('popstate', () => {
+        if (openSheet) { showSheet(openSheet, false); openSheet = null; }
+    });
+    $('signsBtn').addEventListener('click', () => openSheetEl($('signSheet')));
+    $('helpBtn').addEventListener('click', () => openSheetEl($('helpSheet')));
+    $('backdrop').addEventListener('click', closeSheet);
+    document.querySelectorAll('.sheet-close').forEach(b => b.addEventListener('click', closeSheet));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && openSheet) closeSheet(); });
+    // Swipe a panel down by its top bar to close it.
+    document.querySelectorAll('.sheet-head').forEach(head => {
+        let y0 = null, dy = 0;
+        const sheet = head.parentElement;
+        head.addEventListener('touchstart', e => {
+            if (e.target.closest('button')) return;
+            y0 = e.touches[0].clientY; dy = 0; sheet.classList.add('dragging');
+        }, { passive: true });
+        head.addEventListener('touchmove', e => {
+            if (y0 === null) return;
+            dy = Math.max(0, e.touches[0].clientY - y0);
+            sheet.style.transform = `translateY(${dy}px)`;
+        }, { passive: true });
+        const end = () => {
+            if (y0 === null) return;
+            y0 = null;
+            sheet.classList.remove('dragging');
+            sheet.style.transform = '';
+            if (dy > 70) closeSheet();
+        };
+        head.addEventListener('touchend', end);
+        head.addEventListener('touchcancel', end);
+    });
 
     // ---- Sign picker --------------------------------------------------------
     // Core signs have Gardiner codes (A1, Aa15); Extended-A signs have

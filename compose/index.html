@@ -42,6 +42,12 @@
         textarea { width: 100%; font-size: 18px; font-family: "Courier New", monospace; padding: 10px;
             border: 1px solid var(--line); border-radius: 10px; resize: vertical; min-height: 64px;
             background: var(--card); color: var(--ink); }
+        .inputWrap { position: relative; }
+        .inputWrap textarea { padding-right: 42px; display: block; }
+        /* Clear: an × inside the box, only when there is text. */
+        .clear-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; border: 0;
+            border-radius: 50%; background: var(--codebg); color: var(--muted); font-size: 18px; line-height: 30px; cursor: pointer; }
+        textarea:placeholder-shown + .clear-x { display: none; }
         textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
         .keys { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
         .keys button { font-size: 17px; padding: 10px 0; border-radius: 8px; border: 1px solid var(--line);
@@ -51,14 +57,21 @@
         .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
         .row label { font-size: 15px; display: flex; align-items: center; gap: 6px; }
         .row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--green); }
-        .link { background: none; border: 0; color: var(--dark); font-size: 15px; padding: 4px 0; cursor: pointer; }
         #note { color: var(--bad); font-size: 14px; margin-top: 8px; }
-        .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        /* Copy / Save picture / Send: small icon buttons at the end of the Right to left row. */
+        .actions { display: flex; gap: 6px; margin-left: auto; }
+        .icon-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+            width: 50px; height: 46px; padding: 0; border-radius: 10px; border: 0; cursor: pointer;
+            background: var(--green); color: #fff; font: 10px/1.1 Arial, sans-serif; }
+        .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round; }
+        .icon-btn.secondary { background: var(--soft); color: var(--dark); }
+        .icon-btn:disabled { opacity: .4; cursor: default; }
+        /* The smallest phones: icons only, so the row stays on one line. */
+        @media (max-width: 340px) { .icon-btn { width: 44px; font-size: 0; gap: 0; } }
         .btn { padding: 13px 10px; font-size: 15px; font-weight: bold; border-radius: 10px; border: 0;
             background: var(--green); color: #fff; font-family: inherit; }
         .btn.secondary { background: var(--soft); color: var(--dark); }
-        .btn.wide { grid-column: 1 / -1; }
-        .btn:disabled { opacity: .45; }
         #linkBox { width: 100%; font-size: 13px; padding: 8px; margin-top: 8px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
         h2 { font-size: 16px; margin: 0 0 8px; }
         #signSearch { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px;
@@ -99,8 +112,11 @@
         </div>
 
         <div class="card">
-            <textarea id="mdc" rows="2" placeholder="e.g. i-m:n  or  &lt;-ra-mn-xpr-&gt;" autocapitalize="off"
-                autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Sign codes (Manuel de Codage)"></textarea>
+            <div class="inputWrap">
+                <textarea id="mdc" rows="2" placeholder="e.g. i-m:n  or  &lt;-ra-mn-xpr-&gt;" autocapitalize="off"
+                    autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Sign codes (Manuel de Codage)"></textarea>
+                <button type="button" id="clearBtn" class="clear-x" title="Clear" aria-label="Clear">×</button>
+            </div>
             <div class="keys" aria-label="Layout keys">
                 <button type="button" data-ins="-">-<small>next</small></button>
                 <button type="button" data-ins=":">:<small>stack</small></button>
@@ -113,16 +129,17 @@
             </div>
             <div class="row">
                 <label><input type="checkbox" id="rtl"> Right to left</label>
-                <button type="button" id="clearBtn" class="link">Clear</button>
+                <div class="actions">
+                    <button type="button" id="copyBtn" class="icon-btn" disabled title="Copy as text" aria-label="Copy as text">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>Copy</button>
+                    <button type="button" id="imageBtn" class="icon-btn" disabled title="Save picture" aria-label="Save picture">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg>Picture</button>
+                    <button type="button" id="sendBtn" class="icon-btn secondary" disabled title="Send to my computer, to finish in the editor" aria-label="Send to my computer, to finish in the editor">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M12 7v6M9 10l3 3 3-3"/></svg>Send</button>
+                </div>
             </div>
+            <input id="linkBox" readonly hidden aria-label="Text to copy">
             <div id="note" hidden></div>
-        </div>
-
-        <div class="card actions">
-            <button type="button" id="copyBtn" class="btn" disabled>Copy as text</button>
-            <button type="button" id="imageBtn" class="btn" disabled>Save picture</button>
-            <button type="button" id="sendBtn" class="btn secondary wide" disabled>📨 Send to my computer, to finish in the editor</button>
-            <input id="linkBox" class="wide" readonly hidden aria-label="Text to copy">
         </div>
 
         <div class="card">

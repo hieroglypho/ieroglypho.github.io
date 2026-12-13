@@ -74,12 +74,25 @@
         return { url, w, h };
     }
 
-    function showNote(tokens) {
+    // The engine's own reading of the layout; false when it falls back to one plain row.
+    function layoutReads(raw) {
+        try { parseMdCTree(tokenizeMdC(unicodeLayoutToMdC(raw))); return true; }
+        catch (_) { return false; }
+    }
+    function showNote(tokens, raw) {
         const unknown = tokens.filter(t => t.type === 'unknown').map(t => t.word);
-        note.textContent = unknown.length
-            ? 'Not a sign code: ' + [...new Set(unknown)].slice(0, 6).join(', ') + (unknown.length > 6 ? '…' : '')
-            : '';
-        note.hidden = !unknown.length;
+        const msgs = [];
+        if (unknown.length) msgs.push('Not a sign code: ' + [...new Set(unknown)].slice(0, 6).join(', ') + (unknown.length > 6 ? '…' : ''));
+        if (raw.trim() && !layoutReads(raw)) msgs.push('The layout could not be read, so the signs are shown in one row: check that every ( has a ) and every < a >.');
+        note.textContent = msgs.join(' ');
+        note.hidden = !msgs.length;
+    }
+    // Rows wrap to the phone's width, so signs stay readable (at least ~0.7 of
+    // their size) and the picture grows downward instead of shrinking.
+    // The engine wraps at canvas.width - 150; the picture adds 2 × 20 padding.
+    function fitWrapWidth() {
+        const box = preview.parentElement.clientWidth || 360;
+        canvas.setDimensions({ width: Math.max(480, Math.round(box / 0.7) - 40 + 150), height: canvas.height });
     }
 
     async function render() {
@@ -87,7 +100,7 @@
         const raw = input.value;
         try { localStorage.setItem(KEY_TEXT, raw); } catch (_) { }
         const tokens = tokensOf(raw);
-        showNote(tokens);
+        showNote(tokens, raw);
         canvas.clear();
         lastObjs = [];
         if (!raw.trim() || !hasSigns(raw)) { showEmpty(); return; }
@@ -96,6 +109,7 @@
         await loadEditorFontsFor([{ text: signs || '𓀀', fontFamily: MDC_FONT }]);
         if (seq !== renderSeq) return;             // newer typing came in meanwhile
         canvas.clear();
+        fitWrapWidth();
         handleMdCInputNow(raw, { rtl: $('rtl').checked, unbounded: true });
         lastObjs = canvas.getObjects().slice();
         if (!lastObjs.length) { showEmpty(); return; }   // never leave an old picture up
@@ -168,6 +182,12 @@
         });
     });
     input.addEventListener('input', renderSoon);
+    // Turning the phone changes the width the rows wrap at.
+    let lastBoxW = 0;
+    window.addEventListener('resize', () => {
+        const w = preview.parentElement.clientWidth;
+        if (Math.abs(w - lastBoxW) > 20) { lastBoxW = w; renderSoon(); }
+    });
     $('rtl').addEventListener('change', () => {
         try { localStorage.setItem(KEY_RTL, $('rtl').checked ? '1' : '0'); } catch (_) { }
         render();

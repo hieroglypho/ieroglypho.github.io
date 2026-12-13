@@ -487,15 +487,21 @@ function parseMdCTree(tokens) {
         throw new Error('unexpected token');
     }
 
+    // A ':' or '*' with nothing to join after it (a space, '-', '!', a closing
+    // bracket or the end, e.g. "<-ra-ms-s->: <-…") is skipped, so one stray
+    // operator can't drop the whole text to the flat fallback.
+    const startsAtom = t => !!t && (t.type === 'glyph' || t.type === 'lacuna' || t.type === 'shadebox' ||
+        t.type === 'space' || isOp(t, '(') || isOp(t, 'encOpen') || isOp(t, 'brkOpen'));
+
     function parseJuxt() {
         const kids = [parseAtom()];
-        while (isOp(peek(), '*')) { eat(); kids.push(parseAtom()); }
+        while (isOp(peek(), '*')) { eat(); if (!startsAtom(peek())) break; kids.push(parseAtom()); }
         return kids.length === 1 ? kids[0] : { type: 'h', children: kids };
     }
 
     function parseStack() {
         const kids = [parseJuxt()];
-        while (isOp(peek(), ':')) { eat(); kids.push(parseJuxt()); }
+        while (isOp(peek(), ':')) { eat(); if (!startsAtom(peek())) break; kids.push(parseJuxt()); }
         return kids.length === 1 ? kids[0] : { type: 'v', children: kids };
     }
 

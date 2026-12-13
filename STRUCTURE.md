@@ -33,7 +33,7 @@ Font Awesome CDN for icons. **None of these pages link `main.css`.**
 | `CNAME` | Custom domain (`hieroglyphica.org`). |
 | `dictionary.txt` | Large (~3.8 MB) dictionary data file. |
 | `Hieroglyphica-paper.odt` / `.docx` | Research paper working drafts (gitignored draft excluded). |
-| `favicon.*`, `apple-touch-icon.png`, `splashscreen.*`, `screenshot.png` | Shared assets. |
+| `favicon.*`, `apple-touch-icon.png`, `screenshot.png` | Shared assets. |
 
 > **No code/CSS at root.** Earlier there were stale duplicates here (`script.js`, `chars.js`,
 > `main.css`) left over from an older editor that once lived at the root. They were loaded by

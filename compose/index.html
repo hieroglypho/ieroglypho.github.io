@@ -155,6 +155,14 @@
             background-size: 200% auto; animation: rainbow 2s linear infinite; }
         @keyframes rainbow { 0% { background-position: 0 center; } 100% { background-position: -200% center; } }
 
+        /* − / + sign size, tiny, in the preview's top-right corner (outside the scrolling box). */
+        .previewWrap { position: relative; }
+        .zoom { position: absolute; top: 6px; right: 6px; z-index: 2; display: flex; gap: 2px; }
+        .zoom button { width: 26px; height: 26px; padding: 0; border-radius: 6px; cursor: pointer;
+            border: 1px solid var(--line); background: var(--card); color: var(--muted);
+            font: bold 16px/1 Arial, sans-serif; opacity: .85; }
+        .zoom button:disabled { opacity: .35; cursor: default; }
+
         #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 88vw; z-index: 30;
             background: rgba(0,0,0,.85); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; }
     </style>
@@ -167,10 +175,16 @@
         <a href="/mobile.html">More ›</a>
     </header>
     <main>
+        <div class="previewWrap">
         <div class="card previewBox">
             <img id="preview" alt="Your hieroglyphs, laid out" hidden>
             <p id="empty">Type sign codes below, or pick them under <b>Signs</b>.<br>
                 Try <b>ra-mn-xpr</b> or <b>&lt;-ra-ms-s-&gt;</b></p>
+        </div>
+        <div class="zoom" id="zoom" hidden>
+            <button type="button" id="zoomOut" title="Smaller signs" aria-label="Smaller signs">−</button>
+            <button type="button" id="zoomIn" title="Larger signs" aria-label="Larger signs">+</button>
+        </div>
         </div>
 
         <div class="card">
@@ -277,6 +291,6 @@
     <script defer src="compose-host.js?v=3621d882"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/mdc-layout.js?v=31b81b0d"></script>
     <script defer src="../ΙΕΡΟΓΛΥΦΩ/jsesh-codes.js?v=4cbe549b"></script>
-    <script defer src="compose.js?v=963a1a99"></script>
+    <script defer src="compose.js?v=589f9039"></script>
 </body>
 </html>

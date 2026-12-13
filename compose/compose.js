@@ -10,7 +10,7 @@
     'use strict';
 
     const EDITOR = 'https://www.hieroglyphica.org/%CE%99%CE%95%CE%A1%CE%9F%CE%93%CE%9B%CE%A5%CE%A6%CE%A9/';
-    const KEY_TEXT = 'composeText', KEY_RTL = 'composeRtl';
+    const KEY_TEXT = 'composeText', KEY_RTL = 'composeRtl', KEY_SCALE = 'composeScale';
     const GROUPS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'K', 'L', 'M', 'N', 'O',
         'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 'Aa'];
     const GRID_MAX = 240;
@@ -87,18 +87,37 @@
         note.textContent = msgs.join(' ');
         note.hidden = !msgs.length;
     }
-    // One fixed size on screen: the picture is always shown at PREVIEW_SCALE
+    // One fixed size on screen: the picture is always shown at previewScale
     // CSS px per layout unit (a 60-unit sign ≈ 48 px), never stretched to the
     // box, and rows wrap where that size meets the box's edge. One sign or a
     // full text: every sign the same size; more text makes more rows.
     // The engine wraps at canvas.width - 150; the picture adds 2 × 20 padding.
-    const PREVIEW_SCALE = 0.8;
+    // The − / + buttons step through these (0.8 ≈ a 48 px sign); kept on the phone.
+    const SCALES = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4];
+    let previewScale = 0.8;
+    try { const v = parseFloat(localStorage.getItem(KEY_SCALE)); if (SCALES.includes(v)) previewScale = v; } catch (_) { }
+    function updateZoom() {
+        const i = SCALES.indexOf(previewScale);
+        $('zoomOut').disabled = i <= 0;
+        $('zoomIn').disabled = i >= SCALES.length - 1;
+    }
+    function zoomBy(step) {
+        const i = SCALES.indexOf(previewScale) + step;
+        if (i < 0 || i >= SCALES.length) return;
+        previewScale = SCALES[i];
+        try { localStorage.setItem(KEY_SCALE, String(previewScale)); } catch (_) { }
+        updateZoom();
+        render();
+    }
+    $('zoomOut').addEventListener('click', () => zoomBy(-1));
+    $('zoomIn').addEventListener('click', () => zoomBy(1));
+    updateZoom();
     function previewRoom() {
         const box = preview.parentElement, cs = getComputedStyle(box);
         return (box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) || 320;
     }
     function fitWrapWidth() {
-        canvas.setDimensions({ width: Math.max(300, Math.floor(previewRoom() / PREVIEW_SCALE) - 40 + 150), height: canvas.height });
+        canvas.setDimensions({ width: Math.max(300, Math.floor(previewRoom() / previewScale) - 40 + 150), height: canvas.height });
     }
 
     async function render() {
@@ -122,8 +141,9 @@
         const out = picture(lastObjs);
         pngUrl = out.url;
         preview.src = out.url;
-        preview.style.width = Math.round(out.w * PREVIEW_SCALE) + 'px';   // the box's max-width: 100% still guards a sign wider than a row
+        preview.style.width = Math.round(out.w * previewScale) + 'px';   // the box's max-width: 100% still guards a sign wider than a row
         preview.hidden = false;
+        $('zoom').hidden = false;
         $('empty').hidden = true;
         // A picture taller than the box: show its end, where the newest signs are.
         const box = preview.parentElement;
@@ -134,6 +154,7 @@
     function showEmpty() {
         pngUrl = null;
         preview.hidden = true;
+        $('zoom').hidden = true;
         $('empty').hidden = false;
         setActions(false);
     }

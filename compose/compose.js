@@ -119,6 +119,10 @@
         preview.style.maxWidth = Math.min(out.w * 2, 1600) + 'px';
         preview.hidden = false;
         $('empty').hidden = true;
+        // A picture taller than the box: show its end, where the newest signs are.
+        const box = preview.parentElement;
+        const toEnd = () => { box.scrollTop = box.scrollHeight; };
+        if (preview.complete) toEnd(); else preview.addEventListener('load', toEnd, { once: true });
         setActions(true);
     }
     function showEmpty() {

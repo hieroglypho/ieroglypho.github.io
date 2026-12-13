@@ -87,12 +87,18 @@
         note.textContent = msgs.join(' ');
         note.hidden = !msgs.length;
     }
-    // Rows wrap to the phone's width, so signs stay readable (at least ~0.7 of
-    // their size) and the picture grows downward instead of shrinking.
+    // One fixed size on screen: the picture is always shown at PREVIEW_SCALE
+    // CSS px per layout unit (a 60-unit sign ≈ 48 px), never stretched to the
+    // box, and rows wrap where that size meets the box's edge. One sign or a
+    // full text: every sign the same size; more text makes more rows.
     // The engine wraps at canvas.width - 150; the picture adds 2 × 20 padding.
+    const PREVIEW_SCALE = 0.8;
+    function previewRoom() {
+        const box = preview.parentElement, cs = getComputedStyle(box);
+        return (box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) || 320;
+    }
     function fitWrapWidth() {
-        const box = preview.parentElement.clientWidth || 360;
-        canvas.setDimensions({ width: Math.max(480, Math.round(box / 0.7) - 40 + 150), height: canvas.height });
+        canvas.setDimensions({ width: Math.max(300, Math.floor(previewRoom() / PREVIEW_SCALE) - 40 + 150), height: canvas.height });
     }
 
     async function render() {
@@ -116,7 +122,7 @@
         const out = picture(lastObjs);
         pngUrl = out.url;
         preview.src = out.url;
-        preview.style.maxWidth = Math.min(out.w * 2, 1600) + 'px';
+        preview.style.width = Math.round(out.w * PREVIEW_SCALE) + 'px';   // the box's max-width: 100% still guards a sign wider than a row
         preview.hidden = false;
         $('empty').hidden = true;
         // A picture taller than the box: show its end, where the newest signs are.

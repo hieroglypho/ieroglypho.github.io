@@ -388,6 +388,8 @@ table.plain .gl, table.plain td.gl { font-size: 30px; }
 .alpha-name { font-size: 14px; font-weight: 600; }
 .alpha-pic { font-size: 12px; color: var(--muted); }
 .alpha-sound { font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.alpha-draw { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; text-decoration: none; font-size: 16px; opacity: .7; }
+.alpha-draw:hover { opacity: 1; background: var(--primary-bg); }
 .alpha-play { margin-top: 8px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--button-bg); color: #fff; font-size: 16px; cursor: pointer; }
 .alpha-play:hover { background: var(--button-hover); }
 .alpha-play.on { background: var(--gold); }
@@ -497,3 +499,12 @@ table.plain.large td .hg { flex-wrap: wrap; row-gap: .12em; }
 .finish .early-box .btn { margin-top: 0; }
 .search-host { display: flex; justify-content: flex-end; margin: 12px 0 -20px; }
 .search-host:empty { display: none; }
+
+/* Reference pages (alphabet, draw, grammar, review): back to the class, and links between them */
+.refnav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 14px; font-size: 14px; }
+.refnav-back { font-weight: 600; color: var(--button-bg); text-decoration: none; padding: 6px 10px; border: 1px solid var(--button-bg); border-radius: 8px; }
+.refnav-back:hover { background: var(--button-bg); color: #fff; }
+.refnav-links { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.refnav-links a, .refnav-links span { padding: 6px 8px; border-radius: 6px; color: var(--text); text-decoration: none; white-space: nowrap; }
+.refnav-links a:hover { background: var(--card); }
+.refnav-links span[aria-current] { font-weight: 600; background: var(--card); border: 1px solid var(--line); }

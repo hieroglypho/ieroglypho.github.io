@@ -554,6 +554,8 @@ function classBar() {
             el('a', { href: courseUrl('./') }, '⌂ Course home'),
             el('a', { href: courseUrl('review/') }, '🗂 Review deck' + (due ? ` · ${due} due` : '')),
             el('a', { href: courseUrl('grammar/') }, '📖 Grammar'),
+            el('a', { href: courseUrl('alphabet/') }, '🔤 Alphabet'),
+            el('a', { href: courseUrl('draw/') }, '✍ Draw'),
             syncing() ? el('a', { class: 'hq-signout', href: SIGNOUT_URL(), title: 'Sign out of the members’ course on this device' }, '↪ Sign out') : null));
         for (const [mod, name] of Object.entries(CAT.MODULES)) {
             const rows = list.filter(c => c.mod === mod);
@@ -673,8 +675,47 @@ function searchButton(host) {
 /* Pages that are not classes (course home, review deck) call this instead of
  * initClass: drawing, Discord boxes, the counter, and the search button.    */
 let PAGE_ID = null;
+/* ------------------------------------------------ reference-page nav -- *
+ * The reference pages (alphabet, draw, grammar, review) open with a slim bar:
+ * "← Back to Class N §k" when the learner came from a class in this tab (the
+ * class page remembers it when one of their links is followed), then links
+ * between the four pages. Alphabet and draw call HQ.refNav themselves.      */
+const REF_PAGES = [['alphabet', '🔤 Alphabet'], ['draw', '✍ Draw'], ['grammar', '📖 Grammar'], ['review', '🗂 Review']];
+const FROM_KEY = 'hq-from';
+function isRefLink(a) {
+    try { const u = new URL(a.href, location.href); return REF_PAGES.some(([p]) => u.pathname === new URL(courseUrl(p + '/')).pathname); }
+    catch (_) { return false; }
+}
+function rememberClass() {
+    document.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href]');
+        if (!a || !isRefLink(a)) return;
+        const cur = classes().find(c => c.id === CLASS_ID);
+        if (!cur) return;
+        // the section the link is in; for a menu link, the section on screen
+        const secs = [...document.querySelectorAll('main section.step[id]')];
+        const sec = a.closest('main section.step[id]') || secs.filter(x => x.getBoundingClientRect().top < innerHeight / 2).pop() || null;
+        const num = sec && sec.querySelector(':scope > h2 .num');
+        const label = (cur.no > CAT.TOTAL ? 'Bonus class' : 'Class ' + cur.no) + (num ? ' §' + num.textContent.trim() : '');
+        try { sessionStorage.setItem(FROM_KEY, JSON.stringify({ url: location.href.split('#')[0] + (sec ? '#' + sec.id : ''), label })); } catch (_) { /* ignore */ }
+    }, true);
+}
+function refNav(current) {
+    const main = $('main');
+    if (!main || $('.refnav', main)) return;
+    let from = null;
+    try { from = JSON.parse(sessionStorage.getItem(FROM_KEY) || 'null'); } catch (_) { /* ignore */ }
+    const nav = el('nav', { class: 'refnav', 'aria-label': 'Course reference pages' });
+    if (from && typeof from.url === 'string' && typeof from.label === 'string' && new URL(from.url, location.href).origin === location.origin)
+        nav.append(el('a', { class: 'refnav-back', href: from.url }, '← Back to ' + from.label));
+    nav.append(el('span', { class: 'refnav-links' }, ...REF_PAGES.map(([p, label]) => p === current
+        ? el('span', { 'aria-current': 'page' }, label) : el('a', { href: courseUrl(p + '/') }, label))));
+    main.prepend(nav);
+}
+
 function initPage(id, opts = {}) {
     PAGE_ID = id;
+    if (REF_PAGES.some(([p]) => p === id)) refNav(id);
     syncStart(opts.reloadOnSync);
     signOutFooter();
     render();
@@ -695,6 +736,7 @@ function initClass(id, opts = {}) {
     initParts(opts.parts);
     refreshProgress();
     classBar();
+    rememberClass();
     sectionLinks();
     finishNext();
     finishShare();
@@ -2193,8 +2235,10 @@ function alphabet(host, opts = {}) {
             btn.addEventListener('click', () => (playingBtn === btn ? (player.pause(), resetBtn()) : play(row, btn)));
             buttons.push([row, btn]);
         }
+        const drawCode = main === 'M17-M17' ? 'Z4' : main;
         grid.append(el('div', { class: 'alpha-tile' },
             el('span', { class: 'alpha-no' }, i + 1),
+            el('a', { class: 'alpha-draw', href: courseUrl('draw/#' + drawCode), title: `How to draw it`, 'aria-label': `How to draw ${name}` }, '✍'),
             el('div', { class: 'alpha-signs' }, hg(main, { cls: 'hg-med' }), alt ? el('span', { class: 'alpha-alt', title: 'also written' }, hg(alt)) : null),
             el('div', { class: 'alpha-tr' }, tr),
             el('div', { class: 'alpha-name' }, name),
@@ -2272,5 +2316,5 @@ document.querySelectorAll('[data-early-access]').forEach(n => {
 window.HQ = { store, render, hg, glyph, glyphs, allen, normTr, normKey, trMatches, initClass, initPage, done,
     classes, classStatus, dueCount, metCards, courseUrl, syncing, JUST_SIGNED_IN, memberSignedIn, openSearch, searchEnabled, PREVIEW, MEMBERS_OPEN, CAT,
     quiz, classify, sprint, direction, order, decipher, rebus, flashcards, mission,
-    nameCartouche, match, transcribe, spell, worked, compose, spot, soundParts, srsDue, EDITOR_URL, el, track, community, whatsNew, sayTr, ttsScript, ttsKey, egyptianWords, alphabet, ALPHABET };
+    nameCartouche, match, transcribe, spell, worked, compose, spot, soundParts, srsDue, EDITOR_URL, el, track, community, whatsNew, sayTr, ttsScript, ttsKey, egyptianWords, alphabet, ALPHABET, refNav };
 })();

@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Draw Hieroglyphs: the 25 Alphabet Signs, Stroke by Stroke | Hieroglyphica</title>
+<meta name="description" content="Watch each of the 25 one-consonant hieroglyphs drawn stroke by stroke, in the order scribes' signs are taught, then trace it yourself.">
+<link rel="canonical" href="https://www.hieroglyphica.org/course/draw/">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<!-- seo: written by tools/build-seo.mjs, edit the title/description above and re-run -->
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#2c3e50">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hieroglyphica">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://www.hieroglyphica.org/course/draw/">
+<meta property="og:title" content="How to Draw Hieroglyphs: the 25 Alphabet Signs, Stroke by Stroke">
+<meta property="og:description" content="Watch each of the 25 one-consonant hieroglyphs drawn stroke by stroke, in the order scribes' signs are taught, then trace it yourself.">
+<meta property="og:image" content="https://www.hieroglyphica.org/course/og-course.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Learn to Read Hieroglyphs: a Middle Egyptian course at hieroglyphica.org">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Draw Hieroglyphs: the 25 Alphabet Signs, Stroke by Stroke">
+<meta name="twitter:description" content="Watch each of the 25 one-consonant hieroglyphs drawn stroke by stroke, in the order scribes' signs are taught, then trace it yourself.">
+<meta name="twitter:image" content="https://www.hieroglyphica.org/course/og-course.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.hieroglyphica.org/#org","name":"Hieroglyphica","alternateName":"ΙΕΡΟΓΛΥΦΩ","url":"https://www.hieroglyphica.org/","logo":"https://www.hieroglyphica.org/apple-touch-icon.png"},{"@type":"WebPage","@id":"https://www.hieroglyphica.org/course/draw/","name":"How to Draw Hieroglyphs: the 25 Alphabet Signs, Stroke by Stroke","description":"Watch each of the 25 one-consonant hieroglyphs drawn stroke by stroke, in the order scribes' signs are taught, then trace it yourself.","url":"https://www.hieroglyphica.org/course/draw/","inLanguage":"en","isPartOf":{"@type":"Course","@id":"https://www.hieroglyphica.org/course/#course","name":"Learn to Read Hieroglyphs","url":"https://www.hieroglyphica.org/course/","provider":{"@id":"https://www.hieroglyphica.org/#org"}},"publisher":{"@id":"https://www.hieroglyphica.org/#org"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Hieroglyphica","item":"https://www.hieroglyphica.org/"},{"@type":"ListItem","position":2,"name":"Hieroglyphs course","item":"https://www.hieroglyphica.org/course/"},{"@type":"ListItem","position":3,"name":"How to Draw Hieroglyphs: the 25 Alphabet Signs, Stroke by Stroke","item":"https://www.hieroglyphica.org/course/draw/"}]}]}
+</script>
+<!-- /seo -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../course.css">
+<style>
+:root {
+  --bg: #f1f1f1; --card: #fff; --text: #2b2b2b; --muted: #6b6b6b; --line: #dcdcdc;
+  --btn: #16a085; --btn-h: #1abc9c; --papyrus: #f6efdc; --papyrus-line: #e2d3a8;
+  --ink: #1f1a12; --red: #b8322a; --ghost: #d9c999; --guide: #b9a774;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1a1a1a; --card: #262626; --text: #e4e4e4; --muted: #a0a0a0; --line: #3a3a3a;
+    --btn: #147d6c; --btn-h: #1a9882; --papyrus: #2e2a20; --papyrus-line: #4a4232;
+    --ink: #f1e8d2; --red: #ff7b6b; --ghost: #5a5038; --guide: #7d6f4c; }
+}
+main.draw { max-width: 760px; padding-top: 16px; }
+.picker { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.picker button { display: flex; align-items: center; gap: 4px; padding: 4px 8px; min-width: 44px; min-height: 44px;
+  border: 2px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text);
+  cursor: pointer; font: inherit; }
+.picker button[aria-pressed="true"] { border-color: var(--btn); }
+.picker .g { font: 28px/1 'Noto Sans Egyptian Hieroglyphs', serif; }
+.picker .s { font-style: italic; }
+.signname { margin: 0 0 10px; color: var(--muted); }
+.signname b { color: var(--text); font-style: italic; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.stage { position: relative; background: var(--papyrus); border: 1px solid var(--papyrus-line);
+  border-radius: 10px; aspect-ratio: 1; max-width: 460px; margin: 0 auto; touch-action: none; }
+.stage svg, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.info { text-align: center; margin: 8px auto; min-height: 3em; max-width: 460px; }
+.info b { color: var(--red); }
+.controls { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; align-items: center; }
+.controls button { min-width: 44px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: var(--btn); color: #fff; font: inherit; cursor: pointer; }
+.controls button:hover { background: var(--btn-h); }
+.controls button.alt { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.controls button.alt[aria-pressed="true"] { border-color: var(--btn); color: var(--btn); font-weight: 600; }
+.controls label { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: .9rem; }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 12px 2px 4px; }
+.strip button { flex: 0 0 auto; width: 76px; padding: 0; border: 2px solid var(--papyrus-line);
+  border-radius: 8px; background: var(--papyrus); cursor: pointer; position: relative; }
+.strip button[aria-current="true"] { border-color: var(--red); }
+.strip button span { position: absolute; top: 2px; left: 5px; font-size: .75rem; color: var(--muted); }
+.strip svg { display: block; width: 100%; height: auto; }
+.strip button.opt { border-style: dashed; }
+.info .details { margin-left: 6px; padding: 4px 10px; border: 1px dashed var(--btn); border-radius: 8px;
+  background: transparent; color: var(--btn); font: inherit; cursor: pointer; }
+.note { color: var(--muted); font-size: .9rem; margin-top: 14px; }
+</style>
+</head>
+<body>
+<nav class="nav-tabs">
+    <a href="/about.html">ABOUT</a>
+    <a href="/tutorials.html">TUTORIALS</a>
+    <a class="active" href="../">COURSE<span class="nav-new">NEW</span></a>
+    <a class="nav-brand" href="/index.html">HOME</a>
+    <a href="/research.html">RESEARCH</a>
+    <a href="/dictionary.html">DICTIONARY</a>
+    <a class="nav-editor" href="https://www.hieroglyphica.org/ΙΕΡΟΓΛΥΦΩ/">✍ ΙΕΡΟΓΛΥΦΩ</a>
+</nav>
+
+<header class="class-hero">
+    <div class="kicker">Course reference</div>
+    <h1>How to Draw the Signs</h1>
+    <p>Watch each of the 25 alphabet signs drawn stroke by stroke, then trace it yourself on the papyrus. Drawing a sign is one of the best ways to remember it.</p>
+</header>
+
+<main class="draw">
+
+  <div class="picker" id="picker" aria-label="Choose a sign"></div>
+  <p class="signname" id="signname" aria-live="polite"></p>
+
+  <div class="card">
+    <div class="stage" id="stage">
+      <svg id="svg" viewBox="0 0 1000 1000" aria-hidden="true"></svg>
+      <canvas id="pad" hidden></canvas>
+    </div>
+    <p class="info" id="info"></p>
+    <div class="controls">
+      <button id="back" title="Previous stroke" aria-label="Previous stroke">◀</button>
+      <button id="play" title="Play / pause" aria-label="Play">▶ Play</button>
+      <button id="next" title="Next stroke" aria-label="Next stroke">▶|</button>
+      <button id="again" class="alt" title="Start again">↺ Again</button>
+      <button id="ghost" class="alt" aria-pressed="true" title="Show the sign behind">Sign behind</button>
+      <button id="try" class="alt" aria-pressed="false" title="Draw it yourself">✍ Try it</button>
+      <label>Speed <input id="speed" type="range" min="0.4" max="2.5" step="0.1" value="1"></label>
+    </div>
+    <div class="strip" id="strip" aria-label="Strokes in order"></div>
+  </div>
+
+  <p class="note">Draw between two guide lines, as for a line of real text: tall signs touch
+  both lines, flat signs sit in the middle. The order follows the method taught by Henry
+  George Fischer, <i>Ancient Egyptian Calligraphy</i> (3rd ed., New York 1988), <span id="src"></span>:
+  for birds, head first, then the front of the body, then the rear leg; the rest is easy.
+  The ancient scribes left no written rules for this, so it is a modern teaching order.
+  The sounds and names are on the <a href="../alphabet/">alphabet page</a>.</p>
+
+  <section class="step sources">
+    <h2 style="font-size:18px">Sources &amp; credits</h2>
+    <ul>
+      <li>Stroke animations © 2026 M. Mazzon, all rights reserved.</li>
+      <li>Sign shapes traced from <a href="https://github.com/nederhof/newgardiner" target="_blank" rel="noopener">NewGardiner</a> by Mark-Jan Nederhof (SIL Open Font License 1.1).</li>
+      <li>Stroke order after H. G. Fischer, <i>Ancient Egyptian Calligraphy</i>, 3rd ed. (The Metropolitan Museum of Art, 1988). The animations and captions are original; the book's drawings are not reproduced.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site">© 2024–2026 ΙΕΡΟΓΛΥΦΩ · <a href="/TOS.html">Terms &amp; Privacy</a> · <a href="https://www.hieroglyphica.org">hieroglyphica.org</a></footer>
+
+<script src="strokes.js"></script>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const svg = $('svg'), pad = $('pad');
+let INK_W = 28;
+let sign, step = 0, playing = false, anim = null, ghostOn = true, tryOn = false;
+
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function guides(parent, w) {
+  sign.guides.forEach(y => el('line', { x1: 0, x2: 1000, y1: y, y2: y, stroke: 'var(--guide)', 'stroke-width': w }, parent));
+}
+function ghostPath(parent) {
+  return el('path', { d: sign.outline.d, transform: sign.outline.transform,
+    fill: 'var(--ghost)', 'fill-rule': 'nonzero' }, parent);
+}
+function inkPath(parent, d, color) {
+  return el('path', { d, fill: 'none', stroke: color, 'stroke-width': INK_W,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+}
+// A finished stroke. An optional detail (a bird's wing or eye) is drawn lighter and dotted.
+function donePath(parent, s) {
+  const p = inkPath(parent, s.d, 'var(--ink)');
+  if (s.optional) { p.setAttribute('opacity', 0.55); p.setAttribute('stroke-dasharray', `${INK_W * 0.8} ${INK_W * 1.9}`); }
+  return p;
+}
+// Strokes the sign needs; optional details always come after them.
+const need = () => sign.strokes.filter(s => !s.optional).length;
+const strokesText = () => { const n = need(), o = sign.strokes.length - n;
+  return `${n} stroke${n > 1 ? 's' : ''}` + (o ? ` + ${o} optional` : ''); };
+function startMark(parent, s, n, size) {
+  // dot at the start, small arrowhead pointing the way, number beside it
+  const [x, y] = s.start, [nx, ny] = s.next;
+  const a = Math.atan2(ny - y, nx - x), r = size;
+  el('circle', { cx: x, cy: y, r: r * 0.55, fill: 'var(--red)' }, parent);
+  const tip = [x + Math.cos(a) * r * 2.1, y + Math.sin(a) * r * 2.1];
+  const l = [x + Math.cos(a + 2.6) * r * 0.9 + Math.cos(a) * r * 1.5, y + Math.sin(a + 2.6) * r * 0.9 + Math.sin(a) * r * 1.5];
+  const rr = [x + Math.cos(a - 2.6) * r * 0.9 + Math.cos(a) * r * 1.5, y + Math.sin(a - 2.6) * r * 0.9 + Math.sin(a) * r * 1.5];
+  el('path', { d: `M${tip}L${l}L${rr}Z`, fill: 'var(--red)' }, parent);
+  if (n != null) {
+    const t = el('text', { x: x - Math.cos(a) * r * 1.9, y: y - Math.sin(a) * r * 1.9 + r * 0.6,
+      'text-anchor': 'middle', 'font-size': r * 1.9, 'font-weight': 700, fill: 'var(--red)',
+      'font-family': 'system-ui, sans-serif' }, parent);
+    t.textContent = n;
+  }
+}
+
+// Draw strokes 0..upto-1 fully; stroke `upto` (if animating) gets drawn by animate().
+function render(upto) {
+  svg.textContent = '';
+  guides(svg, 4);
+  if (ghostOn) ghostPath(svg);
+  sign.strokes.slice(0, upto).forEach(s => donePath(svg, s));
+  const cur = sign.strokes[upto];
+  if (cur && !tryOn) startMark(el('g', {}, svg), cur, upto + 1, 18);
+  info(upto);
+  [...$('strip').children].forEach((b, i) => b.setAttribute('aria-current', i === upto - 1 || (upto === 0 && i === 0 && false)));
+}
+function info(upto) {
+  const n = sign.strokes.length, k = need();
+  if (upto >= n) $('info').innerHTML = `Done: ${strokesText()}. Press ↺ Again or ✍ Try it.`;
+  else if (upto === k) {
+    $('info').innerHTML = `Done: the ${sign.name} is complete in <b>${k}</b> strokes.<button class="details" id="details">+ Details (optional)</button>`;
+    $('details').onclick = () => { if (tryOn) setTry(false); playStart = upto; setPlaying(true); playFrom(upto); };
+  }
+  else $('info').innerHTML = `<b>${upto + 1}</b> / ${n} · ${sign.strokes[upto].say}`;
+}
+
+function animateStroke(i, done) {
+  render(i);
+  $('info').innerHTML = `<b>${i + 1}</b> / ${sign.strokes.length} · ${sign.strokes[i].say}`;
+  [...$('strip').children].forEach((b, k) => b.setAttribute('aria-current', k === i));
+  const s = sign.strokes[i];
+  const p = inkPath(svg, s.d, 'var(--red)');
+  const tipDot = el('circle', { r: INK_W * 0.7, fill: 'var(--red)', opacity: 0.35 }, svg);
+  const len = p.getTotalLength();
+  p.style.strokeDasharray = `${len} ${len}`;
+  const speed = 520 * +$('speed').value; // units per second
+  const t0 = performance.now();
+  const tick = now => {
+    const d = Math.min(len, (now - t0) / 1000 * speed);
+    p.style.strokeDashoffset = len - d;
+    const pt = p.getPointAtLength(d);
+    tipDot.setAttribute('cx', pt.x); tipDot.setAttribute('cy', pt.y);
+    if (d < len) anim = requestAnimationFrame(tick);
+    else { anim = null; tipDot.remove(); done && done(); }
+  };
+  anim = requestAnimationFrame(tick);
+}
+function stopAnim() { if (anim) cancelAnimationFrame(anim); anim = null; }
+
+function setPlaying(on) {
+  playing = on;
+  $('play').textContent = on ? '⏸ Pause' : '▶ Play';
+  $('play').setAttribute('aria-label', on ? 'Pause' : 'Play');
+}
+let playStart = 0;
+function playFrom(i) {
+  // stop once the sign is complete; the optional details play only when asked for
+  const stop = i >= sign.strokes.length || (i === need() && playStart < i);
+  if (stop) { setPlaying(false); step = i; render(step); return; }
+  animateStroke(i, () => {
+    step = i + 1;
+    if (!playing) { render(step); return; }
+    setTimeout(() => playing && playFrom(step), 350);
+  });
+}
+$('play').onclick = () => {
+  if (tryOn) setTry(false);
+  if (playing) { setPlaying(false); stopAnim(); render(step); return; }
+  if (step >= sign.strokes.length) step = 0;
+  playStart = step; setPlaying(true); playFrom(step);
+};
+$('next').onclick = () => {
+  setPlaying(false); stopAnim();
+  if (step >= sign.strokes.length) step = 0;
+  const i = step;
+  animateStroke(i, () => { step = i + 1; render(step); });
+};
+$('back').onclick = () => { setPlaying(false); stopAnim(); step = Math.max(0, step - 1); render(step); };
+$('again').onclick = () => { setPlaying(false); stopAnim(); step = 0; render(0); clearPad(); };
+$('ghost').onclick = () => { ghostOn = !ghostOn; $('ghost').setAttribute('aria-pressed', ghostOn);
+  if (!anim) render(tryOn ? 0 : step); };
+
+// ---- stroke-order strip: one small panel per stroke, new stroke in red
+function buildStrip() {
+  const strip = $('strip'); strip.textContent = '';
+  sign.strokes.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.title = `Stroke ${i + 1}` + (s.optional ? ' (optional)' : '');
+    if (s.optional) b.classList.add('opt');
+    const sv = el('svg', { viewBox: '0 0 1000 1000' });
+    guides(sv, 14);
+    ghostPath(sv).setAttribute('opacity', 0.6);
+    sign.strokes.slice(0, i).forEach(o => donePath(sv, o));
+    inkPath(sv, s.d, 'var(--red)');
+    startMark(sv, s, null, 34);
+    b.appendChild(sv);
+    const lab = document.createElement('span'); lab.textContent = i + 1; b.appendChild(lab);
+    b.onclick = () => { setTry(false); setPlaying(false); stopAnim();
+      animateStroke(i, () => { step = i + 1; render(step); }); };
+    strip.appendChild(b);
+  });
+}
+
+// ---- try it: draw with finger / mouse / pen over the faint sign
+const ctx = pad.getContext('2d');
+let drawing = false, last = null;
+function sizePad() {
+  const r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  pad.width = r.width * dpr; pad.height = r.height * dpr;
+  ctx.setTransform(dpr * r.width / 1000, 0, 0, dpr * r.height / 1000, 0, 0);
+  ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = INK_W;
+  ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--ink');
+}
+function clearPad() { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, pad.width, pad.height); ctx.restore(); }
+function padPt(e) { const r = pad.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * 1000, (e.clientY - r.top) / r.height * 1000]; }
+pad.addEventListener('pointerdown', e => { drawing = true; last = padPt(e); pad.setPointerCapture(e.pointerId);
+  ctx.beginPath(); ctx.arc(last[0], last[1], INK_W / 2, 0, 7); ctx.fillStyle = ctx.strokeStyle; ctx.fill(); });
+pad.addEventListener('pointermove', e => { if (!drawing) return; const p = padPt(e);
+  ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p; });
+['pointerup', 'pointercancel'].forEach(t => pad.addEventListener(t, () => drawing = false));
+function setTry(on) {
+  tryOn = on; $('try').setAttribute('aria-pressed', on);
+  pad.hidden = !on;
+  if (on) { setPlaying(false); stopAnim(); sizePad(); clearPad(); render(0);
+    $('info').innerHTML = 'Your turn: trace the sign. <b>↺ Again</b> clears it.'; }
+  else { clearPad(); render(step); }
+}
+$('try').onclick = () => setTry(!tryOn);
+addEventListener('resize', () => { if (tryOn) { sizePad(); } });
+
+// ---- sign picker
+function choose(i) {
+  setPlaying(false); stopAnim(); if (tryOn) setTry(false);
+  sign = SIGNS[i]; step = 0; INK_W = sign.width;
+  $('src').textContent = sign.page ? `p. ${sign.page}` : '(no entry for this sign there, so it follows the usual order: top before bottom, left before right)';
+  $('signname').innerHTML = `<b>${sign.sound}</b> · ${sign.name} <small>(${sign.code})</small> · ${strokesText()}`;
+  [...$('picker').children].forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+  buildStrip(); render(0);
+  history.replaceState(null, '', '#' + sign.code);
+}
+SIGNS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.innerHTML = `<span class="g">${s.char}</span><span class="s">${s.sound}</span>`;
+  b.title = `${s.sound} · ${s.name} (${s.code})`; b.setAttribute('aria-label', `${s.name}, ${s.sound}`);
+  b.onclick = () => choose(i);
+  $('picker').appendChild(b);
+});
+const fromHash = () => Math.max(0, SIGNS.findIndex(s => s.code === decodeURIComponent(location.hash.slice(1))));
+addEventListener('hashchange', () => choose(fromHash()));
+choose(fromHash());
+</script>
+<script src="../config.js"></script>
+<script src="../signs.js"></script>
+<script src="../classes.js"></script>
+<script src="../course.js"></script>
+<script>
+HQ.render();
+HQ.community();
+HQ.whatsNew();
+HQ.track('open', { c: 'draw' });
+</script>
+</body>
+</html>

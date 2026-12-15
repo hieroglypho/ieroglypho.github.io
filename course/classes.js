@@ -25,7 +25,9 @@ window.HQ_CLASSES = {
             link: 'grammar/', linkText: 'Open the grammar lookup' },
         // members: true = shown only to signed-in members (course.js syncing())
         { id: 2, date: '2026-11-28', members: true, text: '🔄 Your progress now follows you: finished activities, best scores, your review deck and your scroll show up on every device where you are signed in.' },
-        { id: 3, date: '2026-11-28', text: '🔍 Quick search: find any word, sign or topic from the classes (transliteration, English or a sign code like G17). Use the 🔍 Search button at the top of the page, or the / key.' }
+        { id: 3, date: '2026-11-28', text: '🔍 Quick search: find any word, sign or topic from the classes (transliteration, English or a sign code like G17). Use the 🔍 Search button at the top of the page, or the / key.' },
+        { id: 4, date: '2026-12-14', text: '✍ How to draw the signs: watch each of the 25 alphabet signs drawn stroke by stroke, then trace it yourself.',
+            link: 'draw/', linkText: 'Start drawing' }
     ],
     // [module, no, title, blurb, folder or null]
     LIST: [

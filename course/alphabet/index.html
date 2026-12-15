@@ -91,7 +91,7 @@
 <script src="../classes.js"></script>
 <script src="../course.js"></script>
 <script>
-HQ.refNav('alphabet');
+HQ.refNav && HQ.refNav('alphabet');   // guarded: a cached older course.js has no refNav
 HQ.alphabet(document.getElementById('alphabet'));
 HQ.render();
 HQ.community();

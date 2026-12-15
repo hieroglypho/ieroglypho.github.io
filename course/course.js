@@ -686,10 +686,16 @@ function isRefLink(a) {
     try { const u = new URL(a.href, location.href); return REF_PAGES.some(([p]) => u.pathname === new URL(courseUrl(p + '/')).pathname); }
     catch (_) { return false; }
 }
+/* A "look back" link in a class's text to another class (<a class="xref">)
+ * is remembered the same way; the class it opens shows the way back
+ * (backToClass, below).                                                     */
+function isXref(a) { return a.classList.contains('xref') && a.closest('main') && new URL(a.href, location.href).origin === location.origin; }
 function rememberClass() {
     document.addEventListener('click', e => {
         const a = e.target.closest && e.target.closest('a[href]');
-        if (!a || !isRefLink(a)) return;
+        if (!a) return;
+        const xref = isXref(a);
+        if (!xref && !isRefLink(a)) return;
         const cur = classes().find(c => c.id === CLASS_ID);
         if (!cur) return;
         // the section the link is in; for a menu link, the section on screen
@@ -697,8 +703,32 @@ function rememberClass() {
         const sec = a.closest('main section.step[id]') || secs.filter(x => x.getBoundingClientRect().top < innerHeight / 2).pop() || null;
         const num = sec && sec.querySelector(':scope > h2 .num');
         const label = (cur.no > CAT.TOTAL ? 'Bonus class' : 'Class ' + cur.no) + (num ? ' §' + num.textContent.trim() : '');
-        try { sessionStorage.setItem(FROM_KEY, JSON.stringify({ url: location.href.split('#')[0] + (sec ? '#' + sec.id : ''), label })); } catch (_) { /* ignore */ }
+        const from = { url: location.href.split('#')[0] + (sec ? '#' + sec.id : ''), label };
+        if (xref) from.to = new URL(a.href, location.href).pathname;
+        try { sessionStorage.setItem(FROM_KEY, JSON.stringify(from)); } catch (_) { /* ignore */ }
     }, true);
+}
+/* On the class a look-back link opened: a row under the sticky progress bar,
+ * "← Back to Class N §k", visible wherever the learner scrolls; × hides it.
+ * Any other class page forgets it, so it never shows up out of the blue.    */
+function backToClass() {
+    let from = null;
+    try { from = JSON.parse(sessionStorage.getItem(FROM_KEY) || 'null'); } catch (_) { /* ignore */ }
+    if (!from || !from.to) return;
+    const forget = () => { try { sessionStorage.removeItem(FROM_KEY); } catch (_) { /* ignore */ } };
+    if (from.to !== location.pathname) { forget(); return; }
+    const wrap = $('.progress-wrap');
+    if (!wrap || $('.cb-back', wrap) || typeof from.url !== 'string' || typeof from.label !== 'string'
+        || new URL(from.url, location.href).origin !== location.origin) return;
+    const row = el('div', { class: 'cb-back' },
+        el('a', { class: 'refnav-back', href: from.url }, '← Back to ' + from.label),
+        el('button', { type: 'button', class: 'cb-back-x', title: 'Hide', 'aria-label': 'Hide the way back',
+            onclick: () => { row.remove(); forget(); document.documentElement.style.removeProperty('--bar-h'); } }, '×'));
+    wrap.append(row);
+    // the bar is taller now: keep linked sections clear of it, and re-align the one the link opened
+    document.documentElement.style.setProperty('--bar-h', (wrap.offsetHeight + 8) + 'px');
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target) target.scrollIntoView();
 }
 function refNav(current) {
     const main = $('main');
@@ -737,6 +767,7 @@ function initClass(id, opts = {}) {
     refreshProgress();
     classBar();
     rememberClass();
+    backToClass();
     sectionLinks();
     finishNext();
     finishShare();

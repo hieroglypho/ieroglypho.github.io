@@ -53,6 +53,14 @@ main.draw { max-width: 760px; padding-top: 16px; }
 .picker .g { font: 28px/1 'Noto Sans Egyptian Hieroglyphs', serif; }
 .picker .s { font-style: italic; }
 .signname { margin: 0 0 10px; color: var(--muted); }
+.signlist { margin-top: 14px; }
+.signlist > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.signlist ol { columns: 2 220px; column-gap: 16px; margin: 6px 0 0; padding-left: 1.6em; }
+.signlist li { break-inside: avoid; padding: 2px 0; }
+.signlist a { color: var(--text); text-decoration: none; }
+.signlist a:hover { text-decoration: underline; }
+.signlist .g { font: 22px/1 'Noto Sans Egyptian Hieroglyphs', serif; vertical-align: middle; }
+.signlist small { color: var(--muted); }
 .signname b { color: var(--text); font-style: italic; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .stage { position: relative; background: var(--papyrus); border: 1px solid var(--papyrus-line);
@@ -125,6 +133,38 @@ main.draw { max-width: 760px; padding-top: 16px; }
   for birds, head first, then the front of the body, then the rear leg; the rest is easy.
   The ancient scribes left no written rules for this, so it is a modern teaching order.
   The sounds and names are on the <a href="../alphabet/">alphabet page</a>.</p>
+
+  <details class="signlist">
+    <summary>All 25 signs</summary>
+    <!-- same order and names as strokes.js (tools/draw-strokes/build.py SPEC): update both -->
+    <ol>
+      <li><a href="#G1"><span class="g" aria-hidden="true">𓄿</span> <i>ꜣ</i> Egyptian vulture <small>G1</small></a></li>
+      <li><a href="#M17"><span class="g" aria-hidden="true">𓇋</span> <i>j</i> flowering reed <small>M17</small></a></li>
+      <li><a href="#Z4"><span class="g" aria-hidden="true">𓏭</span> <i>y</i> two strokes <small>Z4</small></a></li>
+      <li><a href="#D36"><span class="g" aria-hidden="true">𓂝</span> <i>ꜥ</i> forearm <small>D36</small></a></li>
+      <li><a href="#G43"><span class="g" aria-hidden="true">𓅱</span> <i>w</i> quail chick <small>G43</small></a></li>
+      <li><a href="#D58"><span class="g" aria-hidden="true">𓃀</span> <i>b</i> lower leg and foot <small>D58</small></a></li>
+      <li><a href="#Q3"><span class="g" aria-hidden="true">𓊪</span> <i>p</i> stool <small>Q3</small></a></li>
+      <li><a href="#I9"><span class="g" aria-hidden="true">𓆑</span> <i>f</i> horned viper <small>I9</small></a></li>
+      <li><a href="#G17"><span class="g" aria-hidden="true">𓅓</span> <i>m</i> owl <small>G17</small></a></li>
+      <li><a href="#N35"><span class="g" aria-hidden="true">𓈖</span> <i>n</i> ripple of water <small>N35</small></a></li>
+      <li><a href="#D21"><span class="g" aria-hidden="true">𓂋</span> <i>r</i> mouth <small>D21</small></a></li>
+      <li><a href="#O4"><span class="g" aria-hidden="true">𓉔</span> <i>h</i> courtyard <small>O4</small></a></li>
+      <li><a href="#V28"><span class="g" aria-hidden="true">𓎛</span> <i>ḥ</i> twisted wick of flax <small>V28</small></a></li>
+      <li><a href="#Aa1"><span class="g" aria-hidden="true">𓐍</span> <i>ḫ</i> striped disc <small>Aa1</small></a></li>
+      <li><a href="#F32"><span class="g" aria-hidden="true">𓄡</span> <i>ẖ</i> belly and udder <small>F32</small></a></li>
+      <li><a href="#O34"><span class="g" aria-hidden="true">𓊃</span> <i>z</i> door bolt <small>O34</small></a></li>
+      <li><a href="#S29"><span class="g" aria-hidden="true">𓋴</span> <i>s</i> folded cloth <small>S29</small></a></li>
+      <li><a href="#N37"><span class="g" aria-hidden="true">𓈙</span> <i>š</i> pool <small>N37</small></a></li>
+      <li><a href="#N29"><span class="g" aria-hidden="true">𓈎</span> <i>q</i> sandy hill slope <small>N29</small></a></li>
+      <li><a href="#V31"><span class="g" aria-hidden="true">𓎡</span> <i>k</i> basket with handle <small>V31</small></a></li>
+      <li><a href="#W11"><span class="g" aria-hidden="true">𓎼</span> <i>g</i> jar stand <small>W11</small></a></li>
+      <li><a href="#X1"><span class="g" aria-hidden="true">𓏏</span> <i>t</i> bread loaf <small>X1</small></a></li>
+      <li><a href="#V13"><span class="g" aria-hidden="true">𓍿</span> <i>ṯ</i> tethering rope <small>V13</small></a></li>
+      <li><a href="#D46"><span class="g" aria-hidden="true">𓂧</span> <i>d</i> hand <small>D46</small></a></li>
+      <li><a href="#I10"><span class="g" aria-hidden="true">𓆓</span> <i>ḏ</i> cobra <small>I10</small></a></li>
+    </ol>
+  </details>
 
   <section class="step sources">
     <h2 style="font-size:18px">Sources &amp; credits</h2>
@@ -335,6 +375,12 @@ SIGNS.forEach((s, i) => {
 });
 const fromHash = () => Math.max(0, SIGNS.findIndex(s => s.code === decodeURIComponent(location.hash.slice(1))));
 addEventListener('hashchange', () => choose(fromHash()));
+// the list under the player: show the chosen sign (also when it is already the current one)
+document.querySelectorAll('.signlist a').forEach(a => a.addEventListener('click', () => {
+  const i = SIGNS.findIndex(s => '#' + s.code === a.getAttribute('href'));
+  if (i >= 0) choose(i);
+  setTimeout(() => $('picker').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}));
 choose(fromHash());
 </script>
 <script src="../config.js"></script>

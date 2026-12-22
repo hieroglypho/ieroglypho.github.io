@@ -306,14 +306,14 @@ H.classify(document.getElementById('act-count'), [
     { m: 'G36-D21', hl: 1, tr: 'wr', gloss: 'great', a: 0, why: `The mouth is a one-consonant sign, ${t('r')}, here echoing the swallow.` },
     { m: 'R8-A40', hl: 0, tr: 'nṯr', gloss: 'god', a: 2, why: `The cloth on a pole is ${t('nṯr')}: three sounds in one sign.` },
     { m: 'F21-G17', hl: 0, tr: 'sḏm', gloss: 'hear', a: 2, why: `The ear is ${t('sḏm')}, three sounds; the owl echoes the ${t('m')}.` },
-    { m: 'M17-Y5:N35-A40', hl: 1, tr: 'Jmn', gloss: 'Amun', a: 1, why: `The game board is ${t('mn')}. The water under it is its echo.` },
+    { m: 'M17-Y5:N35-A40', hl: 1, hlg: 0, tr: 'Jmn', gloss: 'Amun', a: 1, why: `The game board is ${t('mn')}. The water under it is its echo.` },
     { m: 'V30-X1-O1-Z1', hl: 0, tr: 'nbt-pr', gloss: 'lady of the house', a: 1, why: `The basket without a handle is ${t('nb')}.` },
     { m: 'V30-X1-O1-Z1', hl: 2, tr: 'nbt-pr', gloss: 'lady of the house', a: 1, why: `The house is ${t('pr')}, and its stroke says it means “house” here.` },
     { m: 'L1-D21', hl: 0, tr: 'ḫpr', gloss: 'come into being', a: 2, why: `The scarab is ${t('ḫpr')}.` },
     { m: 'G39-X1-B1', hl: 1, tr: 'zꜣt', gloss: 'daughter', a: 0, why: `The bread loaf is the letter ${t('t')}, the feminine ending.` },
-    { m: 'S34-N35:Aa1', hl: 0, tr: 'ꜥnḫ', gloss: 'life', a: 2, why: `The ankh is ${t('ꜥnḫ')}: three sounds, with two of them echoed under it.` }
+    { m: 'S34-N35:Aa1', hl: 0, tr: 'ꜥnḫ', gloss: 'life', a: 2, why: `The ankh is ${t('ꜥnḫ')}: three sounds, with two of them echoed after it.` }
 ], { id: 'count', tag: 'Game', title: 'How many sounds?', pass: 0.8,
-     bins: ['One sound', 'Two sounds', 'Three sounds'],
+     bins: ['One sound', 'Two sounds', 'Three sounds'], ask: 'How many sounds does the <b style="color:var(--gold)">gold sign</b> stand for?',
      how: 'One sign in each word is highlighted in gold. How many consonants does it stand for?' });
 
 /* 4 · picture or sound? */
@@ -325,9 +325,9 @@ H.classify(document.getElementById('act-picsound'), [
     { m: 'F31-S29-A17', hl: 0, tr: 'ms', gloss: 'child', a: 1, why: `Fox skins have nothing to do with children: the sign lends ${t('ms')}.` },
     { m: 'D1-Z1', hl: 0, tr: 'tp', gloss: 'head', a: 0, why: 'A head that means “head”.' },
     { m: 'D2-Z1', hl: 0, tr: 'ḥr', gloss: 'face', a: 0, why: 'A face that means “face”.' },
-    { m: 'M17-Y5:N35-A40', hl: 1, tr: 'Jmn', gloss: 'Amun', a: 1, why: `A game board in a god's name? Only for its sounds, ${t('mn')}.` },
+    { m: 'M17-Y5:N35-A40', hl: 1, hlg: 0, tr: 'Jmn', gloss: 'Amun', a: 1, why: `A game board in a god's name? Only for its sounds, ${t('mn')}.` },
     { m: 'V30-X1-O1-Z1', hl: 0, tr: 'nbt-pr', gloss: 'lady of the house', a: 1, why: `A basket for “lady”: the sign lends ${t('nb')}, and the loaf makes it feminine, ${t('nbt')}.` },
-    { m: 'N16:N23-Z1', hl: 0, tr: 'tꜣ', gloss: 'land', a: 0, why: 'A strip of land that means “land”.' }
+    { m: 'N16:N23-Z1', hl: 0, hlg: 0, tr: 'tꜣ', gloss: 'land', a: 0, why: 'A strip of land that means “land”.' }
 ], { id: 'picsound', tag: 'Game', title: 'Picture or sound?', pass: 0.8,
      bins: ['A word-sign: it means what it shows', 'A sound-sign: only its sounds count'],
      how: 'Is the gold sign showing the thing itself, or just lending its sounds to a word that has nothing to do with the picture?' });
@@ -381,14 +381,14 @@ H.decipher(document.getElementById('act-decipher'), [
     { title: 'The architect',
       intro: 'Around 2650 BC, King Djoser was buried under the first pyramid ever built, the Step Pyramid at Saqqara. The base of a statue of the king, found there, also carries the name and titles of the man credited with designing it. His name starts with a new sign, the walking reed leaf, labelled for you.',
       greek: 'Clue: Greek writers called him <b>Imouthes</b>. Egyptologists call him <b>Imhotep</b>.',
-      signs: [{ m: 'M18', fixed: 'jj' }, { m: 'G17', a: 'm' }, { m: 'R4', a: 'ḥtp' }, { m: 'X1', a: 't' }, { m: 'Q3', a: 'p' }],
+      signs: [{ m: 'M18', fixed: 'jj' }, { m: 'G17', a: 'm' }, { m: 'R4', a: 'ḥtp', w: 1 }, { m: 'X1', a: 't' }, { m: 'Q3', a: 'p' }],
       tiles: ['nfr', 'ꜥnḫ', 'n', 'ḥ'],
       hint: 'The loaf on the mat is a three-consonant sign. The loaf and the stool after it are its echoes.',
       outro: '<b><span class="tr">Jj-m-ḥtp</span>, “Imhotep”: “the one who comes in peace”.</b> <span class="tr">jj</span> is “come”, <span class="tr">m</span> “in”, <span class="tr">ḥtp</span> “peace”. Two thousand years later Egyptians honoured him as a god of healing, and the Greeks compared him to their own god of medicine, Asklepios.' },
     { title: 'The sage',
       intro: 'One of the oldest books of advice in the world is credited to a vizier of the Fifth Dynasty. Its only complete copy is on a Middle Kingdom papyrus now in Paris. His name joins two words you already know.',
       greek: 'Clue: in English he is <b>Ptahhotep</b>.',
-      signs: [{ m: 'Q3', a: 'p' }, { m: 'X1', a: 't' }, { m: 'V28', a: 'ḥ' }, { m: 'R4', a: 'ḥtp' }, { m: 'X1', a: 't' }, { m: 'Q3', a: 'p' }, { m: 'A1', fixed: 'det.' }],
+      signs: [{ m: 'Q3', a: 'p' }, { m: 'X1', a: 't' }, { m: 'V28', a: 'ḥ' }, { m: 'R4', a: 'ḥtp', w: 1 }, { m: 'X1', a: 't' }, { m: 'Q3', a: 'p' }, { m: 'A1', fixed: 'det.' }],
       tiles: ['h', 'ḫ', 'ẖ'],
       hint: 'The first three signs spell the god of Memphis from Class 3. Which h does his name use?',
       outro: '<b><span class="tr">Ptḥ-ḥtp</span>, “Ptahhotep”: “Ptah is content”.</b> Unlike in Tutankhamun’s name, the god is read first here, because the sentence starts with him. His book teaches good manners, modest speech and fair dealing, in the voice of a father advising his son.' },

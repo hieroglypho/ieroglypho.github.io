@@ -156,7 +156,7 @@
 <section class="step" id="s5">
     <h2><span class="num">5</span>Phonetic complements</h2>
     <p class="lead">Why some sounds seem to be written twice.</p>
-    <p>You met these two words in Class 1. Now that you know the alphabet, you can see something odd about them. <span class="gl" data-m="S34-N35:Aa1"></span> <span class="tr">ꜥnḫ</span> "life" starts with the ankh, a sign that stands for all three consonants <span class="tr">ꜥ</span>, <span class="tr">n</span> and <span class="tr">ḫ</span> by itself. Yet under it come the water <span class="tr">n</span> and the striped disc <span class="tr">ḫ</span>. In <span class="gl" data-m="M17-Y5:N35"></span> <span class="tr">jmn</span> "hidden", the game board already says <span class="tr">mn</span>, and the water <span class="tr">n</span> follows it again.</p>
+    <p>You met these two words in Class 1. Now that you know the alphabet, you can see something odd about them. <span class="gl" data-m="S34-N35:Aa1"></span> <span class="tr">ꜥnḫ</span> "life" starts with the ankh, a sign that stands for all three consonants <span class="tr">ꜥ</span>, <span class="tr">n</span> and <span class="tr">ḫ</span> by itself. Yet after it come the water <span class="tr">n</span> and, below the water, the striped disc <span class="tr">ḫ</span>. In <span class="gl" data-m="M17-Y5:N35"></span> <span class="tr">jmn</span> "hidden", the game board already says <span class="tr">mn</span>, and the water <span class="tr">n</span> follows it again.</p>
     <p>These extra one-consonant signs are called <b>phonetic complements</b>. They repeat sounds that the bigger sign already contains, usually its last one or two, so the reader can be sure which sign it is and how to read it. You read them once, not twice: <span class="tr">ꜥnḫ</span>, never "ankh-n-kh".</p>
     <div class="twocol">
         <div class="papyrus"><span class="hg-big" data-m="F35-I9:D21"></span><div><span class="tr">nfr</span> + <span class="tr">f</span> + <span class="tr">r</span> = <span class="tr">nfr</span> “good, beautiful”</div></div>
@@ -337,7 +337,7 @@ H.classify(document.getElementById('act-comp'), [
     { m: 'F32-D21-D46-A17', hl: 3, tr: 'ẖrd', gloss: 'child', a: 2, why: 'The child with a finger to his mouth tags the word and isn’t read.' }
 ], { id: 'comp', tag: 'Game', title: 'Echo or sound?', pass: 0.8,
      bins: ['A sound of its own', 'A complement (an echo)', 'A silent determinative'],
-     how: 'One sign in each word is highlighted in gold. Is it read, is it an echo of the big sign before it, or is it a silent tag?' });
+     how: 'One or two signs in each word are highlighted in gold. Are they read, are they an echo of the big sign before them, or are they a silent tag?' });
 
 /* 6 · read by sound, then spell */
 H.transcribe(document.getElementById('act-read'), [
@@ -393,7 +393,7 @@ H.decipher(document.getElementById('act-decipher'), [
     { title: 'The boy king',
       intro: 'Twelve centuries after Khufu: the birth name of the king Howard Carter found in 1922. Three signs come straight from earlier cases. The two big signs are labelled.',
       greek: 'Clue: you know him as <b>Tutankhamun</b>. The reading order has a twist.',
-      signs: [{ m: 'M17', a: 'j' }, { m: 'Y5', fixed: 'mn' }, { m: 'N35', a: 'n' }, { m: 'X1', a: 't' }, { m: 'G43', a: 'w' }, { m: 'X1', a: 't' }, { m: 'S34', fixed: 'ꜥnḫ' }],
+      signs: [{ m: 'M17', a: 'j' }, { m: 'Y5', fixed: 'mn' }, { m: 'N35', a: 'n' }, { m: 'X1', a: 't', w: 1 }, { m: 'G43', a: 'w' }, { m: 'X1', a: 't' }, { m: 'S34', w: 1, fixed: 'ꜥnḫ' }],
       tiles: ['y', 'm', 'ꜥ'],
       hint: 'The water sign echoes the <span class="tr">mn</span> sign right before it.',
       outro: '<b><span class="tr">Twt-ꜥnḫ-Jmn</span>, “Tutankhamun”, the living image of Amun.</b> The signs run <span class="tr">Jmn</span>, <span class="tr">twt</span>, <span class="tr">ꜥnḫ</span>, but the god’s name is read last. Scribes moved a god’s name to the front out of respect, even when it was spoken at the end. You’ll meet this habit again in Class 5.' },

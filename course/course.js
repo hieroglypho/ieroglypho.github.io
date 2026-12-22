@@ -840,6 +840,7 @@ function quiz(host, questions, opts) {
  * Sort items into bins, one at a time. items: [{ m, hl: index of highlighted
  * group (or an array of indexes), tr, gloss, a: bin index, why }]. Highlighted
  * signs shown in gold.
+ * hlg: n = only the nth sign (from 0) of a stacked hl group is gold.
  * Without hl the whole word is the question: then give opts.ask (the prompt)
  * and, when the caption would give the answer away, opts.show: 'gloss' (no
  * transliteration until the feedback) or 'none'.                              */
@@ -861,14 +862,19 @@ function classify(host, items, opts) {
             body.append(el('div', { class: 'qcount' }, `Item ${i + 1} of ${list.length} · score ${score}`));
             const word = hg(it.m, { cls: 'hg-big' });
             const cads = word.querySelectorAll('.cad');
+            let lit = 0;                       // how many signs are gold, for the wording of the question
             if (it.hl != null) {
                 const gold = [].concat(it.hl);
                 cads.forEach((c, k) => { if (gold.includes(k)) c.style.color = 'var(--gold)'; else c.style.opacity = '.55'; });
+                gold.forEach(k => cads[k].querySelectorAll('.g').forEach((s, n) => {
+                    // hlg: only that sign of the group is meant, so the others in it stay dim
+                    if (it.hlg != null && n !== it.hlg) { s.style.color = 'var(--ink)'; s.style.opacity = '.55'; } else lit++;
+                }));
             }
             const caption = opts.show === 'none' ? null
                 : el('div', { html: opts.show === 'gloss' ? `“${it.gloss}”` : `<span class="tr">${it.tr}</span> “${it.gloss}”` });
             body.append(el('div', { class: 'papyrus' }, word, caption));
-            body.append(el('p', { html: opts.ask || `What job is the <b style="color:var(--gold)">gold sign</b> doing here?` }));
+            body.append(el('p', { html: opts.ask || (lit > 1 ? 'What job are the <b style="color:var(--gold)">gold signs</b> doing here?' : 'What job is the <b style="color:var(--gold)">gold sign</b> doing here?') }));
             const bins = el('div', { class: 'bins' });
             opts.bins.forEach((label, idx) => bins.append(el('button', { class: 'choice', html: label, onclick: (e) => {
                 const ok = idx === it.a; if (ok) score++;
@@ -1061,9 +1067,10 @@ function order(host, puzzles, opts) {
 }
 
 /* --------------------------------------------------------- decipher -- *
- * The Champollion game. Stages: [{ title, intro, greek, signs: [{ m, a, fixed? }],
+ * The Champollion game. Stages: [{ title, intro, greek, signs: [{ m, a, fixed?, w? }],
  * tiles: [..decoys..], outro }]. Values the learner proved in an earlier stage
- * pre-fill wherever the same sign recurs (that is the "aha").                 */
+ * pre-fill wherever the same sign recurs (that is the "aha"). w: 1 marks the first
+ * sign of a new word in the name, so a narrow screen wraps between words.                 */
 function decipher(host, stages, opts) {
     const body = card(host, opts);
     const known = {};                      // sign mdc -> value, earned so far
@@ -1081,13 +1088,15 @@ function decipher(host, stages, opts) {
         body.append(el('p', { html: st.intro }));
         if (st.greek) body.append(el('p', { class: 'greek', html: st.greek }));
         const nameRow = el('div', { class: 'decipher-name' });
+        let word = null;
         const slots = st.signs.map(s => {
+            if (!word || s.w) { word = el('div', { class: 'word' }); nameRow.append(word); }
             const pre = s.fixed || known[s.m];
             const btn = el('button', { class: 'val' + (pre ? ' locked' : ''), disabled: !!pre }, pre || '?');
             const slot = el('div', { class: 'slot' }, el('div', { class: 'sg' }, hg(s.m)), btn);
             const o = { s, btn, slot, value: pre || null, locked: !!pre };
             btn.addEventListener('click', () => pick(o));
-            nameRow.append(slot);
+            word.append(slot);
             return o;
         });
         body.append(el('div', { class: 'papyrus' }, nameRow));

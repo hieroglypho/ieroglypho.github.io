@@ -437,6 +437,13 @@ table.plain .gl, table.plain td.gl { font-size: 30px; }
 @media (max-width: 420px) { .hg-big { font-size: 50px; } .twocol > * { min-width: 0; } }
 .match-btn.sign { font-size: 40px; }
 .match-btn.sound { font-size: 28px; }
+/* the page's line-height made the sign buttons taller than their partners */
+.match-btn { line-height: 1; }
+.match-btn.sound .tr { line-height: 1.2; }
+/* both columns share the same rows (--n, set by match()), so left and right line up */
+.match-board.aligned { grid-auto-flow: column; grid-template-rows: repeat(var(--n), auto); row-gap: 8px; }
+.match-board.aligned .match-col { display: contents; }
+@media (max-width: 600px) { .match-board.aligned { row-gap: 6px; } .match-btn { min-height: 52px; padding: 4px 6px; } }
 .letter-pad .tile { font-size: 24px; min-width: 48px; }
 /* text only the read-aloud player speaks (e.g. a table summary); hidden on screen and from screen readers */
 .tts-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -514,3 +521,12 @@ table.plain.large td .hg { flex-wrap: wrap; row-gap: .12em; }
 .refnav-links a, .refnav-links span { padding: 6px 8px; border-radius: 6px; color: var(--text); text-decoration: none; white-space: nowrap; }
 .refnav-links a:hover { background: var(--card); }
 .refnav-links span[aria-current] { font-weight: 600; background: var(--card); border: 1px solid var(--line); }
+
+/* phones: tighter tables, so the last column isn't cut off (signs never wrap) */
+@media (max-width: 600px) {
+    table.plain { font-size: 14px; }
+    table.plain th, table.plain td { padding: 7px 5px; }
+    table.plain.large th, table.plain.large td { padding: 7px 4px; }
+    table.plain th { font-size: 11px; letter-spacing: 0; }
+    table.plain:not(.large) .gl, table.plain:not(.large) td.gl { font-size: 26px; }
+}

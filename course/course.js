@@ -1470,7 +1470,9 @@ function match(host, pairs, opts) {
         // one button per distinct reading would make duplicates ambiguous, so keep one per pair
         shuffle(pairs).forEach(p => colB.append(mk('sound', p)));
         const msg = el('div');
-        body.append(line, el('div', { class: 'match-board' }, colA, colB), msg);
+        const board = el('div', { class: 'match-board aligned' }, colA, colB);
+        board.style.setProperty('--n', pairs.length);   // rows shared by the two columns
+        body.append(line, board, msg);
         upd(); updNow = upd;
         function pick(b) {
             if (b.disabled) return;

@@ -556,11 +556,6 @@ function initKeyboardAndSearch() {
         if (e.key === 'Backspace') e.stopPropagation();
         if (e.key === 'Enter') { e.preventDefault(); addKeyboardText(); }
     });
-    // Handle search input filtering
-    const searchInput = document.getElementById('searchInput');
-    searchInput.addEventListener('input', e =>
-        filterAndDisplayCharacters(characters, e.target.value)
-    );
     // Handle clicking keyboard buttons
     document.querySelectorAll('.key').forEach(key => {
         key.addEventListener('click', function () {

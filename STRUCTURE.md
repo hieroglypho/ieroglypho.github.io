@@ -132,6 +132,10 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       ≡ or its × (localStorage `hq_gardiner_bar`). Loaded after `editor-init.js`; it only
       wires itself up (an IIFE), nothing calls into it. `#pastedNames` stays in the page,
       hidden: it is the ledger saved in workspaces and used by undo.
+   7c. `sign-search.js` — the palette search box: Gardiner codes, or what a sign shows
+      ("sky"). Descriptions from `sign-names.txt` (Unicode Unikemet + its licence, written
+      by `tools/build-sign-names.py`), fetched on first use; our own extra names and
+      synonyms are `SIGN_ALIASES` / `SIGN_SYNONYMS` at the top of the file.
 4. `dictionary-search.js` — loads the bundled dictionary files and searches them
    (formerly `fjgus.js`). `word-finder.js` — "What does this say?".
    `dict-author.js` — **localhost-only** authoring tool (right-click → Save to dictionary,

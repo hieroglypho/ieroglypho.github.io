@@ -358,6 +358,15 @@ body {
     text-transform: uppercase;
 }
 
+/* "No sign found" and loading messages of the sign search (sign-search.js). */
+.sign-search-note {
+    grid-column: 1 / -1;
+    padding: 16px 8px;
+    color: #e6d4b8;
+    font-size: 14px;
+    text-align: center;
+}
+
 /* Rest of your styles remain the same */
 /* Palette: the size signs are dropped at (editor-init.js, paletteDropSize). */
 .palette-size-row {

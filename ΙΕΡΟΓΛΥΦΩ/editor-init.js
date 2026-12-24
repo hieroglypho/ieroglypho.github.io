@@ -17,6 +17,11 @@ document.getElementById("dropdownButton").addEventListener("click", () => {
     const content = document.getElementById("dropdownContent");
     content.style.display = content.style.display === "block" ? "none" : "block";
 });
+// A press anywhere else closes the list. Capture phase: the canvas and the
+// resize handles keep some presses to themselves.
+document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.dropdown')) document.getElementById('dropdownContent').style.display = 'none';
+}, true);
 
 document.getElementById('help').addEventListener('click', function () {
     var helpOverlay = document.getElementById('helpOverlay');

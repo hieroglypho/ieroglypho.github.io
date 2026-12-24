@@ -284,5 +284,5 @@ easy to find (palette UX, not an engine).
   stay side by side unless Unicode has a composite for the pair (`kEH_AltSeq`), still no
   geometric fusion (Tier 6). Layout fixes: rows are placed by their own height (a tall row
   used to overlap the one above), an enclosure is capped in height only (a long cartouche
-  used to shrink to nothing), and `layoutMdCRow(items, {unbounded})` lets an import run past
-  the visible canvas.
+  used to shrink to nothing), and rows may run past the visible canvas (always, since
+  BUG-23).

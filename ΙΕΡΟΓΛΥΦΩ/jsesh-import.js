@@ -501,7 +501,7 @@ async function importJSeshText(text, filename) {
             canvas.add(note);
             pushUndo({ type: 'add', object: note.toObject(UNDO_PROPS), id: note.id });
         }
-        handleMdCInputNow(r.mdc, { unbounded: true, rtl: /RIGHT_TO_LEFT/i.test(r.props.JSesh_page_direction || '') });
+        handleMdCInputNow(r.mdc, { rtl: /RIGHT_TO_LEFT/i.test(r.props.JSesh_page_direction || '') });
     });
     canvas.discardActiveObject();
     if (typeof fitCanvasToContent === 'function') fitCanvasToContent();

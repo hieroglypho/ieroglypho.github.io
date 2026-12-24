@@ -186,6 +186,45 @@ function fitCanvasToContent() {
     canvas.requestRenderAll();
 }
 
+// Pan (never zoom) just enough to show freshly added objects, when they landed
+// out of sight: signs from the dictionary, a paste or the 𓂀… dialog go below
+// all the existing content, which may be past the bottom of the window. A block
+// bigger than the window shows its beginning (top, and left or, for rtl, right).
+function revealObjects(objs, rtl = false) {
+    if (!objs.length) return;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    objs.forEach(o => {
+        const b = canvasBoundingRect(o);
+        minX = Math.min(minX, b.left);
+        minY = Math.min(minY, b.top);
+        maxX = Math.max(maxX, b.left + b.width);
+        maxY = Math.max(maxY, b.top + b.height);
+    });
+    const v = canvas.viewportTransform.slice(), z = v[0];
+    const bar = document.getElementById('pastedNamesContainer');
+    const barBottom = bar && !bar.hidden && bar.offsetHeight ? bar.offsetTop + bar.offsetHeight : 0;
+    // The toolbar floats over the bottom of the canvas.
+    const tools = document.getElementById('tools');
+    const box = canvas.upperCanvasEl.getBoundingClientRect(), tb = tools && tools.getBoundingClientRect();
+    const overlaps = tb && tb.height && tb.top > box.top + box.height / 2 && tb.top < box.bottom;
+    const bottom = overlaps ? tb.top - box.top : canvas.getHeight();
+    const pad = 20;
+    // How far to move the span a…b (screen px) so that it shows inside lo…hi.
+    const shift = (a, b, lo, hi, showEnd) => {
+        if (a >= lo && b <= hi) return 0;
+        if (b - a > hi - lo - 2 * pad) return showEnd ? hi - pad - b : lo + pad - a;
+        return a < lo ? lo + pad - a : hi - pad - b;
+    };
+    const dx = shift(minX * z + v[4], maxX * z + v[4], 0, canvas.getWidth(), rtl);
+    const dy = shift(minY * z + v[5], maxY * z + v[5], barBottom, bottom, false);
+    if (!dx && !dy) return;
+    v[4] += dx;
+    v[5] += dy;
+    canvas.setViewportTransform(v);
+    try { drawGrid(); } catch (_) { }
+    canvas.requestRenderAll();
+}
+
 // =============================================================================
 // Touch gestures (tablets): two-finger pinch-zoom + two-finger pan
 // =============================================================================

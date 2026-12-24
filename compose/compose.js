@@ -135,7 +135,7 @@
         if (seq !== renderSeq) return;             // newer typing came in meanwhile
         canvas.clear();
         fitWrapWidth();
-        handleMdCInputNow(raw, { rtl: $('rtl').checked, unbounded: true });
+        handleMdCInputNow(raw, { rtl: $('rtl').checked });
         lastObjs = canvas.getObjects().slice();
         if (!lastObjs.length) { showEmpty(); return; }   // never leave an old picture up
         const out = picture(lastObjs);

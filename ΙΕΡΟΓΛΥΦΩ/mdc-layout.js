@@ -167,11 +167,16 @@ function mdcBaselineFromTop(Hf) {
     return Hf * (1 - fabric.Text.prototype._fontSizeFraction);
 }
 
-// The whole string is one undo step. opts.unbounded: keep laying out rows
-// below the visible canvas (a long imported text) instead of stopping there.
+// The whole string is one undo step. The canvas has no bottom: rows go on below
+// the window, and the view then moves to the new signs (revealObjects,
+// canvas-interactions.js) if they landed out of sight.
 // opts.rtl: right to left (rows start at the right, signs face right).
 function handleMdCInput(mdcString, opts = {}) {
-    return groupUndo(() => handleMdCInputNow(mdcString, opts));
+    const before = new Set(canvas.getObjects());
+    groupUndo(() => handleMdCInputNow(mdcString, opts));
+    if (typeof revealObjects === 'function') {
+        revealObjects(canvas.getObjects().filter(o => !before.has(o)), opts.rtl);
+    }
 }
 
 function handleMdCInputNow(mdcString, opts = {}) {
@@ -865,7 +870,6 @@ function addEnclosureFrame(obj) {
 function layoutMdCRow(items, opts = {}) {
     const margin = 50, startX = 100;
     const rightEdge = canvas.width - margin;
-    const usableBottom = canvas.height - margin;
     const k = opts.size > 0 ? opts.size / MDC_BASE : 1;
     const wrapEdge = startX + (rightEdge - startX) / k;   // right edge in layout units
 
@@ -913,16 +917,14 @@ function layoutMdCRow(items, opts = {}) {
     }
     rows.push(row);
 
-    // Start below any existing canvas content (true bottom edge regardless of
-    // origin: glyphs use centre origin, enclosure frames top origin).
+    // Start below any existing canvas content (its true bottom edge, also for
+    // objects inside a selection, whose own top is selection-relative).
     let top = 100;
     const existing = canvas.getObjects().filter(o => !o._pageGuide);
     if (existing.length > 0) {
         const bottomOf = o => {
-            const h = o.getScaledHeight();
-            return o.originY === 'top' ? o.top + h
-                : o.originY === 'bottom' ? o.top
-                    : o.top + h / 2;
+            const b = canvasBoundingRect(o);
+            return b.top + b.height;
         };
         top = Math.max(top, existing.reduce((m, o) => Math.max(m, bottomOf(o)), 0) + MDC_LINE_VGAP);
     }
@@ -936,10 +938,6 @@ function layoutMdCRow(items, opts = {}) {
             continue;
         }
         const baselineY = top + (first ? 0 : r.extra) + Math.max(r.h, MDC_ROW_MIN_H);
-        if (!opts.unbounded && blockTop + (baselineY - blockTop) * k > usableBottom) {
-            alert('Canvas is full. Some glyphs were not placed.');
-            break;
-        }
         for (const { item, x } of r.cells) {
             placeMdCNode(item.node, x, baselineY - item.block.h, item.block.scale);   // bottom edge on baseline
         }
@@ -1019,16 +1017,16 @@ function handleMdCInputFlat(mdcString, opts = {}) {
     const startX = 100;
     const baselineYStart = 100 + nominalGlyph;  // shared bottom edge of first row
     const margin = 50;
-    const maxLines = 14;
 
     const rightEdge = canvas.width - margin;
 
-    const existingObjects = canvas.getObjects();
+    const existingObjects = canvas.getObjects().filter(o => !o._pageGuide);
     let baselineY = baselineYStart;
     if (existingObjects.length > 0) {
-        // Lowest bottom edge across existing objects (top is the center for originY:'center').
+        // Lowest bottom edge across existing objects.
         const lowestBottom = existingObjects.reduce((maxY, obj) => {
-            return Math.max(maxY, obj.top + obj.getScaledHeight() / 2);
+            const b = canvasBoundingRect(obj);
+            return Math.max(maxY, b.top + b.height);
         }, 0);
         // New row sits a full lineHeight below — that's vGap of clear space + a nominal glyph height.
         baselineY = Math.max(baselineYStart, lowestBottom + lineHeight);
@@ -1036,21 +1034,7 @@ function handleMdCInputFlat(mdcString, opts = {}) {
 
     let xOffset = startX;
 
-    const usableHeight = canvas.height - margin;
-    const availableLines = Math.floor((usableHeight - baselineY) / lineHeight) + 1;
-    let currentLine = 1;
-
-    if (availableLines <= 0) {
-        alert('Canvas is full. Cannot add more glyphs.');
-        return;
-    }
-
     for (const match of matches) {
-        if (currentLine > Math.min(maxLines, availableLines)) {
-            alert(`Reached line limit of ${Math.min(maxLines, availableLines)}`);
-            return;
-        }
-
         // Place provisionally to measure, then re-position so the left edge
         // sits at xOffset and the bottom edge sits on baselineY.
         const obj = addCharacterToCanvas(match[1], match[0], xOffset, baselineY, nominalGlyph);
@@ -1061,12 +1045,6 @@ function handleMdCInputFlat(mdcString, opts = {}) {
         if (xOffset + w > rightEdge && xOffset > startX) {
             xOffset = startX;
             baselineY += lineHeight;
-            currentLine++;
-            if (currentLine > Math.min(maxLines, availableLines)) {
-                canvas.remove(obj);
-                alert(`Reached line limit of ${Math.min(maxLines, availableLines)}`);
-                return;
-            }
         }
 
         obj.set({

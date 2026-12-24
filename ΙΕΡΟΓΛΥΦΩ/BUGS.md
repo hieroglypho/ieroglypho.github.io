@@ -34,6 +34,16 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-23 — "Canvas is full" on a dictionary click, with room to spare (fixed 2026-12-24)
+New signs go below all existing content, and `layoutMdCRow` refused them once
+that point passed the bottom of the *window* (`canvas.height`), whatever the
+pan or zoom. Any tall document refused every sign from the dictionary, a paste
+or the 𓂀… dialog. The limit is gone (also in `handleMdCInputFlat`, with its
+14-line cap, and the `unbounded` option that switched it off), and
+`revealObjects` (canvas-interactions.js) pans to the new signs if they land out
+of sight. Also: with several objects selected, their bottom edge was read
+selection-relative, so new signs could land on top of them.
+
 ### BUG-22 — arrow-key moves had no undo (fixed 2026-12-10)
 Nudging with the arrow keys moved the selection without recording a step, so
 Ctrl+Z undid whatever came before (say, removed a whole cartouche).

@@ -183,7 +183,7 @@ function searchPalette(query) {
     const list = document.getElementById('charListContainer');
     if (!input || !list) return;
     input.addEventListener('focus', () => loadSignNames().catch(() => {}));
-    input.addEventListener('input', () => {
+    const run = () => {
         searchPalette(input.value);
         list.scrollTop = 0;
         if (signNames) return;
@@ -191,6 +191,11 @@ function searchPalette(query) {
             const note = list.querySelector('.sign-search-note');
             if (note) note.textContent = 'The sign names could not be loaded. Gardiner codes still work.';
         });
+    };
+    input.addEventListener('input', run);
+    // Enter searches again: the list may show a category picked since.
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); run(); }
     });
     // Hovering a sign shows its description.
     list.addEventListener('mouseover', e => {

@@ -18,6 +18,7 @@
  *   • \ mirror, \R90 turn; . and .. blank space; // / h/ v/ shaded area
  *   • text lines (+l … +s, +b, +i, +t): kept as one text block above the signs
  *   • a code with no Unicode sign: a dashed box, listed in the report
+ *   • %zone[…]( … ): its contents, as ordinary lines; dir=rl is kept
  *   • dropped: line numbers (|31), tab stops, the file's layout settings
  *
  * Classic <script defer>; shares globals with the other editor scripts.
@@ -68,6 +69,7 @@ const JS_RULES = {
     pageEnd: jsRe(`!!${JS_ESPSO}`),
     lineEnd: jsRe(`!(?:=[0-9]+%)?${JS_ESPSO}`),
     tabStop: jsRe('\\?[0-9]+'),
+    zoneOpen: jsRe('%zone\\s*(?:\\[[^\\]]*\\])?\\s*\\('),
     percent: jsRe('%[a-z]*'),
     hrule: jsRe('\\{[lL][0-9]+,[0-9]+\\}'),
     textSuper: jsRe('\\|(?:\\\\-|[^-])*'),
@@ -84,7 +86,8 @@ const JS_RULES = {
     // Enclosures. Opening: < <1 <s <s1 <S <Sb <b; closing: > 1> s> s1>.
     encOpen: jsRe('<(?:[sfhg][0123]?|[SFH][bme]|[SFHG]|[bme0123])?'),
     encClose: jsRe('(?:[sfhg][0123]?|[0123])?>'),
-    signCode: jsRe('(?:[A-Z]|Aa)[0-9]+A*|[@a-zA-Z0-9]+|@.'),
+    // The whole run of letters and digits is one code: F51B is not F51 + B.
+    signCode: jsRe('[@a-zA-Z0-9]+|@.'),
 };
 function jsMatch(re, src, i) { re.lastIndex = i; const m = re.exec(src); return m ? m[0] : null; }
 
@@ -121,6 +124,7 @@ function jseshLex(src, info) {
     const items = [];
     let i = 0, color = null, shade = false;
     let justSign = false, lineText = [];
+    const parens = [];         // open parentheses: true = opened by %zone
     const lastSign = () => { const t = items[items.length - 1]; return t && (t.k === 'sign' || t.k === 'missing') ? t : null; };
     const flushText = () => {
         const line = lineText.join(' ').replace(/\s+/g, ' ').trim();
@@ -167,6 +171,13 @@ function jseshLex(src, info) {
         if ((m = jsMatch(JS_RULES.pageEnd, src, i))) { flushText(); push({ k: 'break', v: '!!' }); i += m.length; continue; }
         if ((m = jsMatch(JS_RULES.lineEnd, src, i))) { flushText(); push({ k: 'break', v: '!' }); i += m.length; continue; }
         if ((m = jsMatch(JS_RULES.tabStop, src, i))) { i += m.length; continue; }
+        if ((m = jsMatch(JS_RULES.zoneOpen, src, i))) {
+            // A zone holds whole lines, so its parentheses are not a sign group.
+            const dir = m.match(/\bdir\s*=\s*"?(rl|lr)/i), layout = m.match(/\blayout\s*=\s*"?(columns|lines)/i);
+            info.zones.push({ dir: dir ? dir[1].toLowerCase() : null, columns: !!layout && layout[1].toLowerCase() === 'columns' });
+            parens.push(true);
+            i += m.length; justSign = false; continue;
+        }
         if ((m = jsMatch(JS_RULES.percent, src, i))) { i += m.length; continue; }
         if ((m = jsMatch(JS_RULES.hrule, src, i))) { i += m.length; continue; }
         if ((m = jsMatch(JS_RULES.curly, src, i))) { i += m.length; continue; }      // {{x,y,scale}} positions
@@ -211,8 +222,12 @@ function jseshLex(src, info) {
         if (c2 === '&&' || c2 === '**') { push({ k: 'op', v: 'lig' }); i += 2; continue; }
         if (c === '&') { push({ k: 'op', v: 'lig' }); i++; continue; }
         if (c === ':' || c === '*') { push({ k: 'op', v: c }); i++; continue; }
-        if (c === '(') { push({ k: 'lp' }); i++; continue; }
-        if (c === ')') { push({ k: 'rp' }); i++; continue; }
+        if (c === '(') { parens.push(false); push({ k: 'lp' }); i++; continue; }
+        if (c === ')') {
+            if (parens.pop()) justSign = false;      // the end of a zone
+            else push({ k: 'rp' });
+            i++; continue;
+        }
         if (c === '=') { i++; continue; }
 
         if (c === '\\') {
@@ -461,12 +476,17 @@ function jseshWriteMdC(items) {
     return out.replace(/<([SHFC])>\1/g, '').replace(/-+!/g, '-!').replace(/^[-!]+/, '');
 }
 
-// The whole conversion. Returns { mdc, texts, props, missing: Map, signs }.
+// The whole conversion. Returns { mdc, texts, props, zones, missing: Map, signs,
+// rtl, vertical }. The first zone that gives a direction or columns decides over
+// the file's own settings.
 function jseshToMdC(src) {
-    const info = { texts: [], props: {}, missing: new Map(), signs: 0 };
+    const info = { texts: [], props: {}, zones: [], missing: new Map(), signs: 0 };
     const items = jseshLex(String(src || '').replace(/\r\n?/g, '\n'), info);
     jseshResolveLigatures(items);
-    return { mdc: jseshWriteMdC(items), ...info };
+    const zoneDir = info.zones.find(z => z.dir);
+    const rtl = zoneDir ? zoneDir.dir === 'rl' : /RIGHT_TO_LEFT/i.test(info.props.JSesh_page_direction || '');
+    const vertical = info.zones.some(z => z.columns) || /VERTICAL/i.test(info.props.JSesh_page_orientation || '');
+    return { mdc: jseshWriteMdC(items), rtl, vertical, ...info };
 }
 
 // ---------------------------------------------------------------- import ---
@@ -501,7 +521,7 @@ async function importJSeshText(text, filename) {
             canvas.add(note);
             pushUndo({ type: 'add', object: note.toObject(UNDO_PROPS), id: note.id });
         }
-        handleMdCInputNow(r.mdc, { rtl: /RIGHT_TO_LEFT/i.test(r.props.JSesh_page_direction || '') });
+        handleMdCInputNow(r.mdc, { rtl: r.rtl });
     });
     canvas.discardActiveObject();
     if (typeof fitCanvasToContent === 'function') fitCanvasToContent();
@@ -509,8 +529,7 @@ async function importJSeshText(text, filename) {
     const notes = [];
     const name = filename ? `“${filename}”` : 'the JSesh text';
     notes.push(`Opened ${name}: ${r.signs} signs.`);
-    const vertical = /VERTICAL/i.test(r.props.JSesh_page_orientation || '');
-    const rtl = /RIGHT_TO_LEFT/i.test(r.props.JSesh_page_direction || '');
+    const { vertical, rtl } = r;
     if (vertical) notes.push(`It was written in columns; here it is laid out in rows, ${rtl ? 'right to left' : 'left to right'}.`);
     if (r.missing.size) {
         const list = [...r.missing.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => n > 1 ? `${c} (×${n})` : c);

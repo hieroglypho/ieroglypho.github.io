@@ -286,3 +286,13 @@ easy to find (palette UX, not an engine).
   used to overlap the one above), an enclosure is capped in height only (a long cartouche
   used to shrink to nothing), and rows may run past the visible canvas (always, since
   BUG-23).
+- **2026-12-25** — **JSesh import: two fixes and a test.** (1) `%zone[…]( … )` (newer JSesh
+  files; 30 of the 209 texts now shipped with it) was read as a sign group: the zone's first
+  line was squeezed into one quadrat, and Chester Beatty IV fell back to the flat layout. Its contents
+  are now ordinary lines, and `dir=rl` / `layout=columns` are honoured (columns are still laid
+  out in rows). (2) A sign code is now the whole run of letters and digits: `F51B` was read as
+  F51 + B, which added about 1,800 wrong signs over the 209 texts and hid them from the
+  "no Unicode sign" report. `tools/test-jsesh-import.mjs [folder]` checks both, and any folder of
+  `.gly` files: 208 of 208 texts with signs pass, 1,180 codes in 364,673 signs have no sign.
+  Still simplified: most ligatures side by side, exact positions `{{x,y,size}}`, `%insert`,
+  partial shading, line numbers.

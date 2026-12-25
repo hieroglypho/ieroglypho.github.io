@@ -34,6 +34,13 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-24 — Extended-A signs were empty boxes in saved SVGs (fixed 2026-12-24)
+Seen in Chromium on a computer with Noto Sans Egyptian Hieroglyphs installed: the SVG
+named Noto first and the embedded font second, and Chromium drew Noto's empty box
+instead of going on to the embedded font. `buildSVGString` (export.js) now names the
+embedded font first in every text that holds an Extended-A sign; its unicode-range
+leaves the base signs to Noto.
+
 ### BUG-23 — "Canvas is full" on a dictionary click, with room to spare (fixed 2026-12-24)
 New signs go below all existing content, and `layoutMdCRow` refused them once
 that point passed the bottom of the *window* (`canvas.height`), whatever the

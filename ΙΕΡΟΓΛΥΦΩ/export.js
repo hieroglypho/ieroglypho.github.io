@@ -112,6 +112,13 @@ function triggerDownload(blob, filename) {
 async function buildSVGString() {
     let svg = await withGridHidden(() => canvas.toSVG());
 
+    // Extended-A signs: name the embedded font first. With Noto first and
+    // installed on the computer, Chromium drew Noto's empty box for them (BUG-24).
+    svg = svg.replace(/<text\b[\s\S]*?<\/text>/g, t => (/[\u{13460}-\u{143FF}]/u.test(t)
+        ? t.replace(/'Noto Sans Egyptian Hieroglyphs',\s*'Hieroglyphica Extended'/g,
+                    "'Hieroglyphica Extended', 'Noto Sans Egyptian Hieroglyphs'")
+        : t));
+
     // @font-face rules embedding the Extended-A fonts the drawing uses, in the
     // same order as main.css (Magna last, so its own signs are tried first).
     const need = extendedFontsNeeded();

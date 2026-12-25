@@ -38,4 +38,4 @@ const charsByGlyph = new Map(characters.map(entry => [entry[1], entry]));
 // Properties an undo snapshot (and a saved file or share link) keeps besides Fabric's own, so an undone delete
 // comes back still linked (three-line block, enclosure, user group), named and locked.
 const UNDO_PROPS = ['id', 'characterKey', 'isGlyphTextRun', 'blockId', 'blockRow', 'enclosureId', 'groupId',
-                    'photoLocked', 'photoExport', 'mdcEnclosure', 'mdcBracket', 'mdcBracketSide'];
+                    'photoLocked', 'photoExport', 'mdcEnclosure', 'mdcBracket', 'mdcBracketSide', 'mdcLineNumber'];

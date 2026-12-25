@@ -301,5 +301,6 @@ easy to find (palette UX, not an engine).
   import. The number is attached to the next sign, also inside a cartouche, brackets or a group
   (`attachMdCLabels`), and drawn as a small text object above the row (`addMdCRowLabels`); right
   to left it moves with its sign but is not mirrored. A number whose line has no sign gives way
-  to the next. All 7,092 that stand before a sign in the 209 JSesh texts are placed. →MdC and
-  the Unicode copy leave the numbers out.
+  to the next. All 7,092 that stand before a sign in the 209 JSesh texts are placed. →MdC
+  writes the numbers back (`mdcLineNumber`, `mdcLabelSigns`: each goes to the sign that starts
+  nearest below it); the Unicode copy leaves them out, as Unicode has no mark for them.

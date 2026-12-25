@@ -899,6 +899,7 @@ function addMdCRowLabels(rowTop) {
             left: Math.max(x, free), top: rowTop - MDC_LABEL_GAP, fontSize: MDC_LABEL_SIZE,
             fontFamily: 'Arial, sans-serif', fill: '#333', originX: 'left', originY: 'bottom',
         });
+        t.mdcLineNumber = true;   // read back by →MdC (mdcLabelSigns)
         addMdCAuxObject(t);
         free = t.left + t.width + MDC_LABEL_GAP;
     }
@@ -1305,9 +1306,11 @@ function mdcCadratGapMin(size) {
 }
 
 // Layout tree → { str, rank } in MdC.
+let _mdcExportLabels = new Map();   // sign object → line number, during mdcStringForObjs
 function mdcFromTree(t) {
-    if (t.leaf) return { str: mdcCodeFor(t.leaf), rank: MDC_LEAF_RANK };
-    if (t.seq) return { str: t.seq.map(mdcCodeFor).join('-'), rank: MDC_OP_RANK['-'] };
+    const code = o => (_mdcExportLabels.has(o) ? `|${_mdcExportLabels.get(o).replace(/-/g, '\\-')}-` : '') + mdcCodeFor(o);
+    if (t.leaf) return { str: code(t.leaf), rank: MDC_LEAF_RANK };
+    if (t.seq) return { str: t.seq.map(code).join('-'), rank: MDC_OP_RANK['-'] };
     // A bracket mark or an enclosure is never part of a quadrat.
     const isMark = n => n.leaf && !!n.leaf._exp;
     const op = t.op === '*' && (isMark(t.a) || isMark(t.b)) ? '-' : t.op;
@@ -1477,6 +1480,34 @@ function signInkBox(o) {
 // Pure: build the MdC string for a list of sign objects (no clipboard, no toast).
 // Returns '' when the list has no glyph signs. Shared by exportSelectionToMdC and
 // the Inspect modal so the two never drift.
+// Which sign each line number stands above: in the first row reaching below the
+// number, the sign that starts nearest to where the number starts (its right end
+// when the text reads right to left). The closest pairs are matched first, and
+// a sign takes one number. A number with no row within reach is left out.
+function mdcLabelSigns(objs, rows, rtl, size) {
+    const out = new Map();
+    const start = b => rtl ? b.left + b.width : b.left;
+    const leaves = b => b.obj._exp === 'enc' ? b.obj.members.flatMap(leaves) : b.obj._exp ? [] : [b];
+    const pairs = [];
+    for (const o of objs) {
+        if (!o || !o.mdcLineNumber) continue;
+        const text = (o.text || '').replace(/\s+/g, ' ').trim();
+        if (!text) continue;
+        const l = canvasBoundingRect(o), y = l.top + l.height / 2;
+        const row = rows.find(r => r.some(b => b.top + b.height > y));
+        if (!row || Math.min(...row.map(b => b.top)) - y > size * 2.5) continue;
+        for (const b of row.flatMap(leaves)) pairs.push({ o, text, b, d: Math.abs(start(b) - start(l)) });
+    }
+    pairs.sort((p, q) => p.d - q.d || p.b.top - q.b.top);
+    const done = new Set();
+    for (const { o, text, b } of pairs) {
+        if (done.has(o) || out.has(b.obj)) continue;
+        done.add(o);
+        out.set(b.obj, text);
+    }
+    return out;
+}
+
 function mdcStringForObjs(objs) {
     const signs = (objs || []).filter(o => o.type === 'text' && !o._pageGuide);
     if (signs.length === 0) return '';
@@ -1488,9 +1519,13 @@ function mdcStringForObjs(objs) {
     const size = mdcSignSize(signBoxes);
     const boxes = exportBoxesWithMarks(objs, signBoxes, { avgW, avgH, rtl, size });
     // Rows first (line breaks), then guillotine each row into cadrats.
-    return mdcSplitRows(boxes, avgH, size)
-        .map(row => mdcFromBoxes(row, avgW, avgH, rtl, size).str)
-        .join(' ! ');
+    const rows = mdcSplitRows(boxes, avgH, size);
+    _mdcExportLabels = mdcLabelSigns(objs, rows, rtl, size);
+    try {
+        return rows.map(row => mdcFromBoxes(row, avgW, avgH, rtl, size).str).join(' ! ');
+    } finally {
+        _mdcExportLabels = new Map();
+    }
 }
 
 // =============================================================================

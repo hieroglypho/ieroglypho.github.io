@@ -799,7 +799,7 @@ let canvasClipboard = null;
 
 // Extra props clone()/toObject() must copy beyond Fabric's defaults. (id and
 // blockId are intentionally absent — they're minted fresh on paste.)
-const CLIPBOARD_PROPS = ['characterKey', 'fontFamily', 'mdcEnclosure', 'mdcBracket', 'mdcBracketSide', 'groupId'];
+const CLIPBOARD_PROPS = ['characterKey', 'fontFamily', 'mdcEnclosure', 'mdcBracket', 'mdcBracketSide', 'mdcLineNumber', 'groupId'];
 
 // Copy the selection into the buffer. Returns the sign count (0 = nothing
 // copyable) so callers can show their own toast / decide whether to proceed.

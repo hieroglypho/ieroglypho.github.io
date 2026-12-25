@@ -8,7 +8,11 @@ commit ref.
 
 ## Open
 
-_(none open)_
+### BUG-25 — →MdC of a long text can be MdC the editor itself can't read (found 2026-12-25)
+Copying a whole imported JSesh text with →MdC gave a string that `parseMdCTree` rejects in
+20 of 33 texts tried ("unbalanced parens"), so pasting it back falls to the flat layout. Two causes in
+`mdcFromTree`: a `-` inside a group (`D45:(D21-Z7)`; the parser only takes `:` and `*`
+there), and a bracket mark caught inside a group (`([[-V28)*X1-A2-]]`). Older than the line numbers.
 
 ---
 

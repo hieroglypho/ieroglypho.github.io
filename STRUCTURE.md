@@ -77,12 +77,14 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       plain download elsewhere. Tab title = open file + • while unsaved (`updateDocTitle`).
    4. `export.js` — `saveToSVG`, `saveToPNG`, `copyCanvasImage`, watermark stamping, and
       the helpers both PDF exports share (`getContentBounds`, `compositeCropForPDF`,
-      `pageGuidePaperRect`, `withIdentityViewport`, `withGridHidden`).
+      `pageGuidePaperRect`, `withIdentityViewport`, `withGridHidden`). `buildSVGString` names the
+      embedded font before Noto in text with Extended-A signs (BUG-24).
    4b. `pdf-export.js` — `saveToPDF` (picture + invisible Unicode text layer) and
       `saveToPDFText` (real text in embedded fonts + vector shapes), built with pdf-lib +
       fontkit. `PdfPainter` is a canvas-2D stand-in that Fabric renders into, writing PDF
       operators; text runs are placed where Fabric drew them, in the font chosen per
-      character (`pdfFontChain`).
+      character (`pdfFontChain`). A thickened sign's fill and outline are written as one
+      text run (fill + outline mode), so copied text has it once.
    5. `drawing-tools.js` — the search/filter dropdown wiring + shape tools
       (`addCartouche`, `addLine`, `addArrow`, `addCustomRect`, `addCircle`, `addHatch`,
       `addSquareBracket`, `addHalfBrackets`, `addPencilLine`, `addSpeechBubble`). New
@@ -280,3 +282,8 @@ here.** The source lives in the private repo `ieroglypho-courseware` (sibling fo
   𓂀… dialog pass `opts.size` to `layoutMdCRow`, which lays out at `MDC_BASE` and scales the
   block (`scaleLaidOutBlock`). `mdcLayoutTree` no longer recurses forever when a cut
   separates nothing (BUG-8). PDF export pages long texts (`pdfLayout` returns `pages[]`).
+- **2026-12-24** — Match line thickness (right-click) and Sign lines − / + (Colour & line…):
+  small signs get an outline in their own colour so their lines come closer to a bigger
+  sign's (`setSignLine`, `matchSignLines` in `drawing-tools.js`). It can only thicken;
+  Match stops at double, the panel at 400%. Transliteration and other text are left alone.
+  BUG-24: Extended-A signs in saved SVGs.

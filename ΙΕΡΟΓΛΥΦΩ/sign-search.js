@@ -7,6 +7,9 @@
  * fetched the first time the box or the sign list is used. SIGN_ALIASES and
  * SIGN_SYNONYMS below are ours: add to them when a search misses a sign.
  *
+ * The phone composer (compose/) loads this file too and uses findSignsByName;
+ * after editing it run cache-bust on compose/index.html as well.
+ *
  * Classic <script defer>; shares globals with the other editor scripts (see
  * STRUCTURE.md). `initSignSearch()` is called at the end of this file.
  *
@@ -83,12 +86,14 @@ function signStem(w) {
     return w.replace(/s$/, '');
 }
 
+// Beside this script, whichever page loads it (the editor or compose/).
+const SIGN_NAMES_URL = new URL('sign-names.txt', document.currentScript.src).href;
 let signNames = null;          // code point → description
 let signIndex = null;          // [{ entry, texts: [{ stems, alias }] }]
 let signNamesLoading = null;
 function loadSignNames() {
     if (signNamesLoading) return signNamesLoading;
-    signNamesLoading = fetch('sign-names.txt').then(r => {
+    signNamesLoading = fetch(SIGN_NAMES_URL).then(r => {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
     }).then(text => {

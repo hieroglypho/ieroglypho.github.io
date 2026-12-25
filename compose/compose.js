@@ -288,6 +288,7 @@
         sheet.setAttribute('aria-hidden', on ? 'false' : 'true');
         if (sheet.id === 'signSheet') {
             document.body.classList.toggle('picking', on);
+            if (on) loadSignNames().then(refreshNameSearch, () => {});   // sign-search.js
             const box = preview.parentElement;   // the preview's height changed: show its newest line again
             box.scrollTop = box.scrollHeight;
         }
@@ -375,12 +376,13 @@
         const left = shownList.length - shownCount;
         $('moreBtn').hidden = left <= 0;
         $('moreBtn').textContent = `Show more (${left} left)`;
-        $('gridNote').textContent = shownList.length ? '' : 'No sign with that code.';
+        $('gridNote').textContent = shownList.length ? '' : 'No sign found. Try a simpler word, or a code such as N1.';
     }
     function showSigns(list) {
         $('grid').textContent = '';
         shownList = list;
         addSignButtons(0, GRID_MAX);
+        $('grid').parentElement.scrollTop = 0;   // a new list starts at its first sign
     }
     $('moreBtn').addEventListener('click', () => addSignButtons(shownCount, shownCount + GRID_MAX));
     function showGroup(g) {
@@ -413,7 +415,18 @@
         }
         for (const [c, s] of characters) if (c.toLowerCase().startsWith(lq)) add(c, [c, s]);
         for (const [c, s] of jseshSignMap()) if (c.toLowerCase().startsWith(lq) && !charsByCode.has(c)) add(c, [c, s]);
+        // Two or more letters: also what the sign shows (sky, folded cloth, jug).
+        // Rows without a number (S, F…) repeat a sign under its sound: skipped,
+        // MdC would read some of them as another sound.
+        if (/[a-z]{2}/i.test(q) && !/\d/.test(q)) {
+            const shown = new Set(out.map(([, s]) => s));
+            for (const [c, s] of findSignsByName(q)) if (/\d/.test(c) && !shown.has(s)) add(c, [c, s]);
+        }
         showSigns(out);
+    }
+    // The names came in after something was typed: search again.
+    function refreshNameSearch() {
+        if ($('signSearch').value.trim()) searchSigns($('signSearch').value);
     }
     const groupsBox = $('groups');
     GROUPS.forEach(g => {

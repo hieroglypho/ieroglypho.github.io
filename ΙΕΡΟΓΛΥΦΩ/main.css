@@ -1587,7 +1587,7 @@ a.tla-link:focus-visible {
 #mainMenu .save-menu-sep { margin: 5px 4px; }
 /* When the menu scrolls, flex must not squeeze rows or dividers. */
 #tools #mainMenu > * { flex-shrink: 0; }
-/* On/off switch (Gardiner codes): state from aria-checked. */
+/* On/off switch (Gardiner codes, Grid): state from aria-checked. */
 #tools #mainMenu .mm-switch {
     position: relative;
     flex: 0 0 26px;

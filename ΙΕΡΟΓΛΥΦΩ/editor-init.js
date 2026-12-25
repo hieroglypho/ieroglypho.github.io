@@ -35,6 +35,8 @@ document.getElementById('helpOverlay').addEventListener('click', function (e) {
     }
 });
 
+document.getElementById('gridBtn').setAttribute('aria-checked', String(gridShown));   // last choice (setGridShown)
+
 // The toolbar's tool menus (.tool-menu: frames, Editorial, Draw), each opening
 // above its button. A choice runs the tool and closes the menu; a click
 // elsewhere or Esc closes it (Esc then keeps the selection the tool would use).
@@ -55,7 +57,7 @@ document.getElementById('helpOverlay').addEventListener('click', function (e) {
     });
 })();
 
-// Shortcut card: ? key, the ? toolbar button, or right-click → Arrange →
+// Shortcut card: ? key, ≡ → Keyboard shortcuts, or right-click → Arrange →
 // All shortcuts. Built once from EDITOR_SHORTCUTS (shortcuts.js), the same
 // list as the Help table. Closes on Esc, ?, the × or a click outside.
 function toggleShortcutCard(show) {
@@ -655,7 +657,8 @@ function toggleColorPopup(e) {
 }
 
 function setCanvasColor(color) {
-    canvas.setBackgroundColor(color, canvas.renderAll.bind(canvas));
+    canvas.setBackgroundColor(color, canvas.renderAll.bind(canvas));   // '' = the default grey (exports: white)
+    drawGrid();   // its lines are dark on white
     document.getElementById('colorPopup').style.display = 'none';
 }
 

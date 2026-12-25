@@ -95,7 +95,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=57fe52e2">
+    <link rel="stylesheet" href="main.css?v=7713918e">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -195,6 +195,7 @@
                 <hr class="save-menu-sep">
                 <div class="mm-head" role="presentation">View</div>
                 <button id="gardinerBarBtn" class="mm-item" role="switch" aria-checked="true" title="Show or hide the strip of Gardiner codes above the canvas"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h6.5l7.5 7.5-6 6-7.5-7.5z"/><circle cx="7" cy="7.5" r="1.2"/></svg></span><span class="mm-label">Gardiner codes</span><span class="mm-switch" aria-hidden="true"></span></button>
+                <button id="gridBtn" class="mm-item" role="switch" aria-checked="true" onclick="setGridShown(!gridShown)" title="Show or hide the grid on the canvas (never exported)"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h14v14H3zM7.7 3v14M12.3 3v14M3 7.7h14M3 12.3h14"/></svg></span><span class="mm-label">Grid</span><span class="mm-switch" aria-hidden="true"></span></button>
                 <hr class="save-menu-sep">
                 <div class="mm-head" role="presentation">Help</div>
                 <button id="menuShortcutsBtn" class="mm-item"><span class="mm-ico"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="16" height="10" rx="1.5"/><path d="M5 8h.01M8 8h.01M11 8h.01M14 8h.01M6 11.8h8"/></svg></span><span class="mm-label">Keyboard shortcuts</span><span class="mm-key">?</span></button>
@@ -239,12 +240,21 @@
                     <button data-icon="✎" onclick="addPencilLine()">Freehand line</button>
                 </div>
             </div>
-            <button id="pageGuideBtn" onclick="cyclePageGuide()" title="Page guide (US-Letter): hidden — click for portrait">Page</button>
+            <div class="tool-menu">
+                <button id="pageGuideBtn" class="tool-menu-btn" title="Page frame on the canvas, and the paper size for PDFs" aria-haspopup="true" aria-expanded="false">Page ▴</button>
+                <div id="pageMenu" class="save-menu hidden" role="menu">
+                    <button role="menuitemradio" data-guide="off" onclick="setPageGuide('off')">No page frame</button>
+                    <button role="menuitemradio" data-guide="p" onclick="setPageGuide('p')">Portrait</button>
+                    <button role="menuitemradio" data-guide="l" onclick="setPageGuide('l')">Landscape</button>
+                    <hr class="save-menu-sep">
+                    <button role="menuitemradio" data-paper="a4" onclick="setPagePaper('a4')">A4</button>
+                    <button role="menuitemradio" data-paper="letter" onclick="setPagePaper('letter')">US Letter</button>
+                </div>
+            </div>
 
             <input type="file" id="bgImageInput" accept="image/*" class="hidden-input">
-            <button title="Enter text" onclick="openKeyboard()">⌨</button>
-            <button id="shortcutsBtn" title="Keyboard shortcuts (?)" onclick="toggleShortcutCard()">?</button>
-            <button id="glyphWidgetBtn" title="Add hieroglyphs (text run, individual signs, or three-line block)" onclick="openGlyphTextDialog()">𓂀…</button>
+            <button title="Enter text" onclick="openKeyboard()">⌨&nbsp;Text</button>
+            <button id="glyphWidgetBtn" title="Add hieroglyphs (text run, individual signs, or three-line block)" onclick="openGlyphTextDialog()">𓂀…&nbsp;Signs</button>
             <button title="Copy the selected signs as Manuel de Codage (MdC) code (shortcut: m)" onclick="exportSelectionToMdC()">→MdC</button>
             <button id="bgBtn" onclick="onBgButton(event)"
                 title="Photo: load one to trace over it; once loaded, opens the photo tools (lock, opacity, rotate)">Photo</button>
@@ -290,6 +300,8 @@
                 <div id="colorPopup"
                     style="display: none; position: absolute; background: white; padding: 10px; border: 1px solid black;">
                     <div style="display: flex; gap: 5px;">
+                        <div class="color-swatch" style="background: #777777;" title="Default grey (exports on white)" onclick="setCanvasColor('')"></div>
+                        <div class="color-swatch" style="background: #ffffff;" title="White" onclick="setCanvasColor('#ffffff')"></div>
                         <div class="color-swatch" style="background: #636363;" onclick="setCanvasColor('#636363')"></div>
                         <div class="color-swatch" style="background: #998b60;" onclick="setCanvasColor('#998b60')"></div>
                         <div class="color-swatch" style="background: #8F9D91;" onclick="setCanvasColor('#8F9D91')"></div>
@@ -347,10 +359,10 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=306b0a1c" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=75ba17c4" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
-    <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
+    <!-- Shortcut card (? key / ≡ menu): built from shortcuts.js -->
     <div class="help-overlay" id="shortcutsOverlay">
         <div class="shortcut-card" role="dialog" aria-label="Keyboard shortcuts">
             <button class="about-close" id="shortcutsCloseBtn" title="Close (Esc)" aria-label="Close">×</button>
@@ -652,12 +664,12 @@
         <script>window.SHARE_API = 'https://www.hieroglyphica.org/s';</script>
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="shape-classes.js?v=5c6407cd"></script>
-        <script defer src="editor-core.js?v=c948a0f3"></script>
+        <script defer src="editor-core.js?v=18c3efe7"></script>
         <script defer src="canvas-interactions.js?v=6029dc54"></script>
         <script defer src="share-format.js?v=48aad6e6"></script>
         <script defer src="workspace.js?v=5453c848"></script>
-        <script defer src="export.js?v=1cfa4d10"></script>
-        <script defer src="pdf-export.js?v=d9aefab1"></script>
+        <script defer src="export.js?v=77d9dc78"></script>
+        <script defer src="pdf-export.js?v=778e4951"></script>
         <script defer src="drawing-tools.js?v=8c22ce42"></script>
         <script defer src="text-style.js?v=db02bee2"></script>
         <script defer src="glyph-input.js?v=0cdd7dd1"></script>
@@ -665,8 +677,8 @@
         <script defer src="photo-trace.js?v=1f59b9da"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=d0bdb626"></script>
-        <script defer src="shortcuts.js?v=8378c334"></script>
-        <script defer src="editor-init.js?v=a857a6a2"></script>
+        <script defer src="shortcuts.js?v=25381184"></script>
+        <script defer src="editor-init.js?v=1fec040a"></script>
         <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="sign-search.js?v=0578d4c8"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>

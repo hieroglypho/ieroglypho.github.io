@@ -487,10 +487,10 @@ async function compositeCropForPDF(bounds) {
 
 // The guide's paper rectangle in canvas coords (or null when the guide is off).
 // Used for WYSIWYG "page mode" export. Relies on the globals defined in
-// editor-core.js (pageGuideObj / pageGuideState / _letterFrameDims).
+// editor-core.js (pageGuideObj / pageGuideState / _pageFrameDims).
 function pageGuidePaperRect() {
     if (typeof pageGuideObj === 'undefined' || !pageGuideObj) return null;
-    const d = _letterFrameDims(pageGuideState);
+    const d = _pageFrameDims(pageGuideState);
     return {
         left: pageGuideObj.left, top: pageGuideObj.top,
         width: d.pageW, height: d.pageH,

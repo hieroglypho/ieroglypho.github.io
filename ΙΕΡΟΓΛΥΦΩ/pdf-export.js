@@ -11,7 +11,7 @@
  * @copyright Copyright (c) 2024–2026 Massimo Mazzon. All rights reserved.
  */
 
-// Two exports, both US-Letter, built with pdf-lib + fontkit (vendor/, MIT):
+// Two exports, on US Letter or A4 (pagePaper, editor-core.js), built with pdf-lib + fontkit (vendor/, MIT):
 //
 //   • Save as PDF (saveToPDF): the canvas as a picture, with an invisible
 //     Unicode text layer on top, so signs and transliteration can be selected,
@@ -622,7 +622,6 @@ function pdfObjectsInReadingOrder(objs) {
 // -----------------------------------------------------------------------------
 const PDF_PT = 72 / 96;      // canvas px (96 dpi) → points
 const PDF_MARGIN = 36;       // 0.5 inch
-const LETTER = [612, 792];
 
 // What to export and where it goes on the page:
 //   • Page guide ON  → WYSIWYG: exactly the guide's page, 1:1.
@@ -647,7 +646,7 @@ function pdfLayout() {
         if (!bounds) return null;
         landscape = bounds.contentWidth > bounds.contentHeight;
     }
-    const [pageW, pageH] = landscape ? [LETTER[1], LETTER[0]] : LETTER;
+    const [pageW, pageH] = pagePaperPoints(landscape);
     // canvas px → PDF points, y up (PDF's origin is the bottom-left corner):
     // the canvas point (left, top) lands at (imgX, imgY) from the page's top left.
     const place = (b, fit, imgX, imgY, slice) => {

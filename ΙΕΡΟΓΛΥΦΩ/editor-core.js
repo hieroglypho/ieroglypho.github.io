@@ -200,6 +200,17 @@ function getInsertPoint() {
     return getViewportCenter();
 }
 
+// ≡ → View → Grid: shown unless switched off (kept in this browser). Signs snap
+// to it when dragged either way (snapToGrid).
+var gridShown = true;
+try { gridShown = localStorage.getItem('hq_grid') !== 'hidden'; } catch (e) { /* storage off */ }
+function setGridShown(on) {
+    gridShown = on;
+    try { localStorage.setItem('hq_grid', on ? 'shown' : 'hidden'); } catch (e) { /* storage off */ }
+    document.getElementById('gridBtn').setAttribute('aria-checked', String(on));
+    drawGrid();
+}
+
 function drawGrid() {
     const GRID_SIZE = 20;
     const zoom = canvas.getZoom();
@@ -215,6 +226,7 @@ function drawGrid() {
 
     // Clear existing grid, if necessary
     canvas.setBackgroundImage(null, canvas.renderAll.bind(canvas));
+    if (!gridShown) return;
 
     // Create grid path
     let pathString = '';
@@ -227,9 +239,9 @@ function drawGrid() {
         pathString += `M ${dims.left} ${y} L ${dims.right} ${y} `;
     }
 
-    // Create the grid path as a background object
+    // Create the grid path as a background object (light lines; dark on white)
     const gridPath = new fabric.Path(pathString, {
-        stroke: 'rgba(200, 200, 200, 0.06)',
+        stroke: canvas.backgroundColor === '#ffffff' ? 'rgba(0, 0, 0, 0.06)' : 'rgba(200, 200, 200, 0.06)',
         strokeWidth: 1,
         selectable: false,
         evented: false,
@@ -243,15 +255,27 @@ function drawGrid() {
 drawGrid();
 
 // =============================================================================
-// Page-size guide — a toggleable US-Letter frame drawn on the canvas so the
-// user can compose within a printable region (PDF export fits to Letter). The
-// button cycles off → portrait → landscape. The frame is excluded from every
+// Page-size guide — a toggleable page frame drawn on the canvas so the user can
+// compose within a printable region. The Page menu shows it (portrait or
+// landscape) and picks the paper, US Letter or A4, which every PDF export uses,
+// guide or not; the choice is kept in this browser. The frame is excluded from every
 // export: flagged `_pageGuide` (skipped by getContentBounds + the PDF text
 // layer), `excludeFromExport:true` (SVG/JSON), and hidden in withGridHidden
 // (raster). Uses 96 DPI to match the export px→pt assumption (72/96).
 // =============================================================================
 var PAGE_GUIDE_DPI = 96;
 var pageGuideState = 'off';   // 'off' | 'p' | 'l'
+const PAGE_PAPERS = {         // portrait, in PDF points (1/72 inch)
+    letter: { name: 'US Letter', size: [612, 792] },
+    a4: { name: 'A4', size: [595.28, 841.89] },
+};
+var pagePaper = 'letter';
+try { if (localStorage.getItem('pagePaper') in PAGE_PAPERS) pagePaper = localStorage.getItem('pagePaper'); } catch (e) { /* storage off */ }
+// The paper in points: [width, height].
+function pagePaperPoints(landscape) {
+    const [w, h] = PAGE_PAPERS[pagePaper].size;
+    return landscape ? [h, w] : [w, h];
+}
 var pageGuideObj = null;
 // Breathing room (grid squares of 20px) the dashed "compose here" box is pulled
 // in past the printable margin so signs never clip in the exported PDF. The inset
@@ -266,9 +290,8 @@ var pageGuideObj = null;
 var PAGE_GUIDE_SAFE_INSET = 40;          // top & left      (2 grid squares)
 var PAGE_GUIDE_SAFE_INSET_BR = 40;       // bottom & right  (2 grid squares)
 
-function _letterFrameDims(orientation) {
-    const wIn = orientation === 'l' ? 11 : 8.5;
-    const hIn = orientation === 'l' ? 8.5 : 11;
+function _pageFrameDims(orientation) {
+    const [wIn, hIn] = pagePaperPoints(orientation === 'l').map(pt => pt / 72);
     const m = 0.5, D = PAGE_GUIDE_DPI;   // 0.5" printable margin
     return {
         pageW: wIn * D, pageH: hIn * D, margin: m * D,
@@ -277,7 +300,7 @@ function _letterFrameDims(orientation) {
 }
 
 function _buildPageGuide(orientation) {
-    const d = _letterFrameDims(orientation);
+    const d = _pageFrameDims(orientation);
     const common = {
         fill: 'transparent', selectable: false, evented: false,
         strokeUniform: true, objectCaching: false
@@ -330,21 +353,26 @@ function setPageGuide(state) {
     _updatePageGuideBtn();
 }
 
-function cyclePageGuide() {
-    setPageGuide(pageGuideState === 'off' ? 'p' : pageGuideState === 'p' ? 'l' : 'off');
+function setPagePaper(paper) {
+    pagePaper = paper;
+    try { localStorage.setItem('pagePaper', paper); } catch (e) { /* storage off */ }
+    setPageGuide(pageGuideState);   // redraw the frame, if it is showing
+    showCanvasToast(`Paper for the page frame and PDFs: ${PAGE_PAPERS[paper].name}`);
 }
 
 function _updatePageGuideBtn() {
     const btn = document.getElementById('pageGuideBtn');
     if (!btn) return;
-    btn.textContent = pageGuideState === 'p' ? 'Page ▯'
-                    : pageGuideState === 'l' ? 'Page ▭' : 'Page';
+    btn.textContent = pageGuideState === 'p' ? 'Page ▯ ▴'
+                    : pageGuideState === 'l' ? 'Page ▭ ▴' : 'Page ▴';
     btn.classList.toggle('active', pageGuideState !== 'off');
-    btn.title = 'Page guide (US-Letter): ' + (
-        pageGuideState === 'off' ? 'hidden — click for portrait'
-      : pageGuideState === 'p'   ? 'portrait — click for landscape'
-      :                            'landscape — click to hide');
+    document.querySelectorAll('#pageMenu [role="menuitemradio"]').forEach(b => {
+        const on = b.dataset.guide === pageGuideState || b.dataset.paper === pagePaper;
+        b.setAttribute('aria-checked', String(on));
+        b.dataset.icon = on ? '✓' : '';
+    });
 }
+_updatePageGuideBtn();
 
 // Hide the full-canvas brand watermark on the first interaction so it doesn't
 // clutter the workspace. It still appears in PNG/PDF exports (stamped in

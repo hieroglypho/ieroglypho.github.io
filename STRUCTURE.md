@@ -121,7 +121,7 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       JSesh file, or a `.gly` dropped on the canvas). `initJSeshImport()` is called from
       editor-init's dispatcher.
    6d. `shortcuts.js` — every keyboard shortcut in one list; builds the quick card (? key /
-      ? button) and the Help table ("Editing & shortcuts"), and the right-click Arrange
+      ≡ menu) and the Help table ("Editing & shortcuts"), and the right-click Arrange
       submenu's key labels. Add or change a shortcut here only.
    7. `editor-init.js` — `initMainMenu`, DOM event wiring, background image,
       the single `DOMContentLoaded` dispatcher, color popup, layout/resize/keydown

@@ -1,5 +1,5 @@
 // The editor's keyboard shortcuts, in one list. Two views are built from it:
-// the quick card (? key or the ? toolbar button, editor-init.js) shows `short`,
+// the quick card (? key or ≡ → Keyboard shortcuts, editor-init.js) shows `short`,
 // and the Help table (help-content.html, "Editing & shortcuts") shows `long`.
 // Add or change a shortcut here and both stay in step.
 //

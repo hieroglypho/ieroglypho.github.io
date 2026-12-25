@@ -95,7 +95,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=d5761b75">
+    <link rel="stylesheet" href="main.css?v=57fe52e2">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -204,20 +204,39 @@
             </div>
         </div>
         <div class="tool-group">
-            <button onclick="addCartouche()" title="Add a Cartouche">Cartouche</button>
-            <!-- Shapes: one button, the tools in a menu above it (initShapesMenu). -->
-            <div class="shapes-wrap">
-                <button id="shapesBtn" title="Lines, arrows, frames, hatching, brackets, freehand, speech bubble" aria-haspopup="true" aria-expanded="false">◯ Shapes ▴</button>
-                <div id="shapesMenu" class="save-menu hidden" role="menu">
+            <!-- Cartouche, with the other frames in the ▴ menu next to it. The menus open
+                 upwards (initToolMenus). -->
+            <div class="tool-menu split">
+                <button onclick="addCartouche()" title="Cartouche round the selected signs">Cartouche</button>
+                <button class="tool-menu-btn" title="Other frames: serekh, ḥwt, plain" aria-label="Other frames" aria-haspopup="true" aria-expanded="false">▴</button>
+                <div class="save-menu hidden" role="menu">
+                    <button data-icon="▥" onclick="addFrame('S')" title="Palace front, for a Horus name">Serekh</button>
+                    <button data-icon="◱" onclick="addFrame('H')" title="Enclosure with a doorway">Ḥwt</button>
+                    <button data-icon="▭" onclick="addFrame('F')">Plain frame</button>
+                </div>
+            </div>
+            <div class="tool-menu">
+                <button class="tool-menu-btn" title="Brackets, hatching, lost signs, line numbers" aria-haspopup="true" aria-expanded="false">Editorial ▴</button>
+                <div class="save-menu hidden" role="menu">
+                    <button data-icon="[ ]" onclick="addBrackets('vanished')" title="Signs now lost, restored by the editor">Lost</button>
+                    <button data-icon="⸢ ⸣" onclick="addBrackets('half')" title="Signs only partly preserved">Partly preserved</button>
+                    <button data-icon="⟦ ⟧" onclick="addBrackets('erased')" title="Signs erased in ancient times">Erased</button>
+                    <button data-icon="⟨ ⟩" onclick="addBrackets('editorial')" title="Signs the scribe left out, added by the editor">Added by the editor</button>
+                    <button data-icon="{ }" onclick="addBrackets('superfluous')" title="Signs the scribe wrote by mistake">Superfluous</button>
+                    <hr class="save-menu-sep">
+                    <button data-icon="▨" onclick="addHatch()" title="Hatching over damaged signs">Hatched area</button>
+                    <button data-icon="⬚" onclick="addLostSigns()" title="An empty box where signs are missing">Gap box</button>
+                    <hr class="save-menu-sep">
+                    <button data-icon="12" onclick="addLineNumbers()" title="Numbers each selected line; select one sign to number just that spot">Line number</button>
+                </div>
+            </div>
+            <div class="tool-menu">
+                <button class="tool-menu-btn" title="Line, arrow, rectangle, freehand" aria-haspopup="true" aria-expanded="false">Draw ▴</button>
+                <div class="save-menu hidden" role="menu">
                     <button data-icon="──" onclick="addLine()">Line</button>
                     <button data-icon="→" onclick="addArrow()">Arrow</button>
                     <button data-icon="▭" onclick="addCustomRect()">Rectangle</button>
-                    <button data-icon="◯" onclick="addCircle()">Circle</button>
-                    <button data-icon="▨" onclick="addHatch()" title="For damaged or lost parts of a text">Hatched area</button>
-                    <button data-icon="[ ]" onclick="addSquareBracket()" title="Lost signs: drag each bracket to enclose them">Bracket pair [ ]</button>
-                    <button data-icon="⸢ ⸣" onclick="addHalfBrackets()" title="Partly preserved signs: drag each half bracket over them">Half brackets ⸢ ⸣</button>
                     <button data-icon="✎" onclick="addPencilLine()">Freehand line</button>
-                    <button data-icon="💬" onclick="addSpeechBubble()">Speech bubble</button>
                 </div>
             </div>
             <button id="pageGuideBtn" onclick="cyclePageGuide()" title="Page guide (US-Letter): hidden — click for portrait">Page</button>
@@ -328,7 +347,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=d122d802" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=306b0a1c" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -634,20 +653,20 @@
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="shape-classes.js?v=5c6407cd"></script>
         <script defer src="editor-core.js?v=c948a0f3"></script>
-        <script defer src="canvas-interactions.js?v=ab1c2063"></script>
+        <script defer src="canvas-interactions.js?v=6029dc54"></script>
         <script defer src="share-format.js?v=48aad6e6"></script>
         <script defer src="workspace.js?v=5453c848"></script>
         <script defer src="export.js?v=1cfa4d10"></script>
         <script defer src="pdf-export.js?v=d9aefab1"></script>
-        <script defer src="drawing-tools.js?v=21726f96"></script>
+        <script defer src="drawing-tools.js?v=8c22ce42"></script>
         <script defer src="text-style.js?v=db02bee2"></script>
         <script defer src="glyph-input.js?v=0cdd7dd1"></script>
-        <script defer src="mdc-layout.js?v=183a28d9"></script>
+        <script defer src="mdc-layout.js?v=932110b3"></script>
         <script defer src="photo-trace.js?v=1f59b9da"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=d0bdb626"></script>
         <script defer src="shortcuts.js?v=8378c334"></script>
-        <script defer src="editor-init.js?v=4bb8fa75"></script>
+        <script defer src="editor-init.js?v=a857a6a2"></script>
         <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="sign-search.js?v=0578d4c8"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>

@@ -1001,7 +1001,7 @@ a.tla-link:focus-visible {
 /* The button groups take no box of their own, so when the toolbar is too
    narrow its buttons wrap one by one, like words, instead of each group
    breaking onto its own row (≡ alone, Photo alone…). The menus that must open
-   above their own button keep a wrapper (.workspace-actions, .shapes-wrap). */
+   above their own button keep a wrapper (.workspace-actions, .tool-menu). */
 #tools > .tool-group,
 #tools > .slider-controls {
     display: contents;
@@ -2038,11 +2038,14 @@ time {
 }
 .shortcut-foot { margin: 14px 0 0; font-size: 12px; color: #999; }
 
-/* Shapes button: its menu opens upwards like the file menu. */
-.shapes-wrap { position: relative; display: inline-flex; }
-#tools .shapes-wrap .save-menu { min-width: 180px; }
-#tools .shapes-wrap .save-menu button { justify-content: flex-start; }
-#tools .shapes-wrap .save-menu button::before { width: 1.6em; }
+/* Tool menus (frames, Editorial, Draw): they open upwards like the file menu. */
+.tool-menu { position: relative; display: inline-flex; }
+#tools .tool-menu .save-menu { min-width: 180px; }
+#tools .tool-menu .save-menu button { justify-content: flex-start; }
+#tools .tool-menu .save-menu button::before { width: 2em; white-space: nowrap; }
+/* Cartouche + its ▴ read as one button in two parts. */
+#tools .tool-menu.split > button:first-child { border-radius: 4px 0 0 4px; }
+#tools .tool-menu.split > .tool-menu-btn { border-radius: 0 4px 4px 0; margin-left: -1px; padding: 0 7px; min-width: 0; }
 
 /* Brief confirmation toast for clipboard copy etc. */
 #canvasToast {

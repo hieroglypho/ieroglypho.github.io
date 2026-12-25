@@ -34,6 +34,23 @@ re-run it after editing editor assets, before committing._
 
 ## Fixed
 
+### BUG-28 — two lines set close together copied as one stacked line (fixed 2026-12-25)
+Rows moved by hand closer than about 0.3 of the sign size came out of →MdC (and
+the Unicode copy) as stacks: `D58:D58-O4:O4`. `mdcSplitRows` now also starts a
+new line where both rows hold a sign at least 1.1 × the sign size tall. Close
+rows of low signs only still read as stacks: they look the same.
+
+### BUG-27 — Ctrl+Z right after Cartouche raised an error while drawing (fixed 2026-12-25)
+The undone ring was still part of the multi-selection, and Fabric could not draw
+its border (`drawBordersInGroup … getZoom`). `removeObjectById` now ends the
+selection before removing one of its members.
+
+### BUG-26 — →MdC squeezed a phrase with a frame or brackets into one quadrat (fixed 2026-12-25)
+A cartouche or bracket pair close to its neighbours on both sides came out as
+`A1*<-…->*B1`, which reads back as ONE side-by-side group, scaled down to a
+quadrat. `mdcFromTree` only wrote `-` when the mark was directly one side of the
+cut, not when more signs followed it. `isMark` now looks along the whole row.
+
 ### BUG-25 — →MdC of a long text could be MdC the editor itself can't read (fixed 2026-12-25)
 Of 205 JSesh texts imported and copied whole, 83 gave a string that `parseMdCTree` rejects
 ("unbalanced parens"), so pasting it back fell to the flat layout. (1) A cadrat break inside a group

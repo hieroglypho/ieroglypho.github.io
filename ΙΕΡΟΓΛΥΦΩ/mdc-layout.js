@@ -107,7 +107,7 @@ const MDC_LACUNA_STROKE = '#888';            // lacuna gap border (dashed)
 const MDC_LACUNA_SMALL = 0.6;                // '?' box edge as a fraction of MDC_BASE
 
 // Tier 5 — editorial brackets -------------------------------------------------
-// A bracket pair (variant: erased/superfluous/vanished/scribal/editorial) wraps
+// A bracket pair (variant: erased/superfluous/vanished/scribal/editorial/half) wraps
 // a laid-out span and draws a distinct line mark on each side. Parallels Tier 3
 // enclosures but lighter: just the two side marks, no full frame.
 const MDC_BRK_ARM = 9;     // arm length / mark column width at scale 1
@@ -340,7 +340,7 @@ function tokenizeMdC(input, opts = {}) {
     // Index over code points (not UTF-16 units) so glyph surrogate pairs stay
     // intact while we still get look-ahead for '!!' / '__' / space runs.
     const chars = [...input];
-    let i = 0;
+    let i = 0, halfOpen = 0;
     while (i < chars.length) {
         const ch = chars[i];
         if (ch === '(' || ch === ')' || ch === '-' || ch === ':' || ch === '*') {
@@ -400,6 +400,17 @@ function tokenizeMdC(input, opts = {}) {
             if (c === 'b') { curShade = true; i += 2; }
             else if (c === 'e') { curShade = false; i += 2; }
             else { tokens.push({ type: 'shadebox' }); i++; }
+        } else if (ch === '[' && chars[i + 1] === '?' && chars[i + 2] && !'?]'.includes(chars[i + 2])) {
+            // Half brackets '[?-…-?]' (partly preserved). '[?]' is still a lacuna.
+            flushWord();
+            tokens.push({ type: 'op', op: 'brkOpen', variant: 'half' });
+            halfOpen++;
+            i += 2;
+        } else if (halfOpen && ch === '?' && chars[i + 1] === ']') {
+            flushWord();
+            tokens.push({ type: 'op', op: 'brkClose', variant: 'half' });
+            halfOpen--;
+            i += 2;
         } else if (ch === '?') {
             // Lacuna: '?' small gap, '??' large gap.
             flushWord();
@@ -818,7 +829,7 @@ function buildEnclosureFrame(variant, x, y, w, h) {
 // vertically over [Ytop, Ytop+H]. `vx` is the outer (vertical) edge and `ax` the
 // inner arm tip toward the enclosed glyphs, so the same formulae mirror for both
 // sides. Variants: erased = double square, superfluous = curly brace, vanished =
-// dashed square, scribal = corner ticks, editorial = angle.
+// dashed square, scribal = corner ticks, editorial = angle, half = top corners.
 function buildBracketMark(variant, side, X, Ytop, H, arm) {
     const Y = Ytop, B = Ytop + H;
     const vx = side === 'left' ? X : X + arm;   // outer / vertical edge
@@ -833,6 +844,9 @@ function buildBracketMark(variant, side, X, Ytop, H, arm) {
             d = `M ${ax} ${Y} L ${vx} ${Y} L ${vx} ${Y + t} M ${vx} ${B - t} L ${vx} ${B} L ${ax} ${B}`;
             break;
         }
+        case 'half':        // top corners ⸢ ⸣; the last M keeps the mark's box as tall as the signs
+            d = `M ${ax} ${Y} L ${vx} ${Y} L ${vx} ${Y + H * 0.4} M ${vx} ${B}`;
+            break;
         case 'erased': {    // double square ⟦ ⟧ (outer bracket + inner vertical)
             const io = (ax - vx) * 0.35;
             d = `M ${ax} ${Y} L ${vx} ${Y} L ${vx} ${B} L ${ax} ${B} M ${vx + io} ${Y} L ${vx + io} ${B}`;
@@ -891,17 +905,24 @@ function addMdCAuxObject(obj) {
     return obj;
 }
 
+// One line number, its bottom left corner at (x, bottom). Also made by the
+// editor's Editorial → Line number (addLineNumbers).
+function buildLineLabel(text, x, bottom) {
+    const t = new fabric.IText(text, {
+        left: x, top: bottom, fontSize: MDC_LABEL_SIZE,
+        fontFamily: 'Arial, sans-serif', fill: '#333', originX: 'left', originY: 'bottom',
+    });
+    t.mdcLineNumber = true;   // read back by →MdC (mdcLabelSigns)
+    return t;
+}
+
 // Draw a row's line numbers above it, each starting where its sign starts (or
 // after the number before it, when that one is long). Plain text objects: the
 // exports that read signs (MdC, Unicode, Gardiner bar) pass over them.
 function addMdCRowLabels(rowTop) {
     let free = -Infinity;
     for (const { text, x } of _mdcRowLabels) {
-        const t = new fabric.IText(text, {
-            left: Math.max(x, free), top: rowTop - MDC_LABEL_GAP, fontSize: MDC_LABEL_SIZE,
-            fontFamily: 'Arial, sans-serif', fill: '#333', originX: 'left', originY: 'bottom',
-        });
-        t.mdcLineNumber = true;   // read back by →MdC (mdcLabelSigns)
+        const t = buildLineLabel(text, Math.max(x, free), rowTop - MDC_LABEL_GAP);
         addMdCAuxObject(t);
         free = t.left + t.width + MDC_LABEL_GAP;
     }
@@ -1167,7 +1188,7 @@ const MDC_ENC_OPEN = { C: '<', S: '<S', H: '<H', F: '<F' };
 const MDC_ENC_CLOSE = { C: '>', S: '>S', H: '>H', F: '>F' };
 const MDC_BRK_TOKENS = {
     erased: ['[[', ']]'], superfluous: ['[{', '}]'], vanished: ['["', '"]'],
-    scribal: ["['", "']"], editorial: ['[&', '&]'],
+    scribal: ["['", "']"], editorial: ['[&', '&]'], half: ['[?', '?]'],
 };
 // Unicode: opening sign + BEGIN control … END control + closing sign. The
 // walled controls go with the fortified wall (O36C/O36D); the serekh has no
@@ -1182,6 +1203,7 @@ const UNI_ENC = {
 const UNI_BRK = {
     erased: ['\u27E6', '\u27E7'], superfluous: ['{', '}'], vanished: ['[', ']'],
     scribal: ['\u2E22', '\u2E23'], editorial: ['\u27E8', '\u27E9'],
+    half: ['\u2E22', '\u2E23'],
 };
 
 // The enclosure variant ('C', 'S', 'H', 'F') an object's frame draws, or
@@ -1347,8 +1369,9 @@ function mdcFromTree(t, nested = false) {
         const op = nested ? '*' : '-';
         return { str: t.seq.map(code).join(op), rank: MDC_OP_RANK[op] };
     }
-    // Next to a sign on the line, brackets or an enclosure are a cadrat of their own.
-    const isMark = n => n.leaf && !!n.leaf._exp;
+    // On the line, brackets or an enclosure are a cadrat of their own, also when
+    // more signs follow them (BUG-26: in a '*' group they shrank to one quadrat).
+    const isMark = n => n.leaf ? !!n.leaf._exp : !n.seq && n.op !== ':' && (isMark(n.a) || isMark(n.b));
     const op = nested ? (t.op === '-' ? '*' : t.op)
         : t.op === '*' && (isMark(t.a) || isMark(t.b)) ? '-' : t.op;
     const rank = MDC_OP_RANK[op];
@@ -1376,18 +1399,35 @@ function mdcFromBoxes(boxes, avgW, avgH, rtl = false, size = 0) {
 // MDC_ROW_MIN_H for rows of flat signs), so typed rows always break. Signs
 // moved by hand closer than that read as a stack, which looks the same. Without `signSize`, the
 // original line-box rule (gap ≥ 0.9·avgH) applies — word-finder.js uses that.
+//
+// Rows set closer than that by hand are still two lines when both hold a sign of
+// MDC_ROW_TALL × size or more: signs that tall don't share a stack (BUG-28).
+const MDC_ROW_TALL = 1.1;
 function mdcSplitRows(boxes, avgH, signSize) {
     const sorted = [...boxes].sort((a, b) => a.top - b.top);
     const rows = [];
     let cur = [];
     let runMax = -Infinity, rowL = Infinity, rowR = -Infinity;
-    const isBreak = (gap) => {
+    // The tallest single sign of each band (signs whose heights overlap), also
+    // inside frames and brackets.
+    const signH = b => b.obj && b.obj._exp ? Math.max(0, ...(b.obj.members || []).map(signH)) : b.height;
+    const bandTall = new Map();
+    let band = null, bandEnd = -Infinity;
+    if (signSize) for (const b of sorted) {
+        if (!band || b.top >= bandEnd) { band = { tall: 0, above: band }; bandEnd = -Infinity; }
+        band.tall = Math.max(band.tall, signH(b));
+        bandEnd = Math.max(bandEnd, b.top + b.height);
+        bandTall.set(b, band);
+    }
+    const isBreak = (gap, b) => {
         if (!signSize) return gap >= avgH * 0.9;
+        const { tall, above } = bandTall.get(b);
+        if (gap >= 0 && above && Math.min(tall, above.tall) >= signSize * MDC_ROW_TALL) return true;
         if (gap < signSize * 0.3) return false;
         return gap >= signSize * 0.5 || (rowR - rowL) > signSize * 2.3;
     };
     for (const b of sorted) {
-        if (cur.length && isBreak(b.top - runMax)) {
+        if (cur.length && isBreak(b.top - runMax, b)) {
             rows.push(cur); cur = []; runMax = -Infinity; rowL = Infinity; rowR = -Infinity;
         }
         cur.push(b);

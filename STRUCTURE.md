@@ -86,8 +86,11 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       character (`pdfFontChain`). A thickened sign's fill and outline are written as one
       text run (fill + outline mode), so copied text has it once.
    5. `drawing-tools.js` — the search/filter dropdown wiring + shape tools
-      (`addCartouche`, `addLine`, `addArrow`, `addCustomRect`, `addCircle`, `addHatch`,
-      `addSquareBracket`, `addHalfBrackets`, `addPencilLine`, `addSpeechBubble`). New
+      in three toolbar menus (`initToolMenus`, editor-init.js): frames (`addCartouche`,
+      `addFrame('S'|'H'|'F')`), Editorial (`addBrackets(variant)`, `addHatch`, `addLostSigns`,
+      `addLineNumbers`; these fit the selection, `markContent` / `finishMarks`) and Draw
+      (`addLine`, `addArrow`, `addCustomRect`, `addPencilLine`). Circle and Speech bubble were
+      removed on 2026-12-25; old files with them still open. New
       shapes land in the view (`shapeSpawnPoint`), selected, black 2 px, strokeUniform.
       Three own Fabric classes (defined in `shape-classes.js`), saved by type: `fabric.Arrow` ('arrow', head sized on
       screen), `fabric.Hatch` ('hatch') and `fabric.Cartouche` ('cartouche', round

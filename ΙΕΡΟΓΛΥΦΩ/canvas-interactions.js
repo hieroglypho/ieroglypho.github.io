@@ -620,6 +620,8 @@ function revertAction(action) {
 
 function removeObjectById(id) {
     const obj = canvas.getObjects().find(o => o.id === id);
+    // A removed object left in a multi-selection broke the next drawing (BUG-27).
+    if (obj && obj.group) canvas.discardActiveObject();
     if (obj) canvas.remove(obj);
     const nameSpan = document.getElementById(`name-${id}`);
     if (nameSpan) nameSpan.remove();

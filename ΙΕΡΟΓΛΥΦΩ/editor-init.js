@@ -35,17 +35,24 @@ document.getElementById('helpOverlay').addEventListener('click', function (e) {
     }
 });
 
-// Shapes button: the six drawing tools in one menu above the toolbar. A
-// choice adds the shape and closes the menu; a click elsewhere or Esc closes it.
-(function initShapesMenu() {
-    const btn = document.getElementById('shapesBtn');
-    const menu = document.getElementById('shapesMenu');
-    if (!btn || !menu) return;
-    const set = (open) => { menu.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
-    btn.addEventListener('click', (e) => { e.stopPropagation(); set(menu.classList.contains('hidden')); });
-    menu.addEventListener('click', (e) => { if (e.target.closest('button')) set(false); });
-    document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== btn) set(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+// The toolbar's tool menus (.tool-menu: frames, Editorial, Draw), each opening
+// above its button. A choice runs the tool and closes the menu; a click
+// elsewhere or Esc closes it (Esc then keeps the selection the tool would use).
+(function initToolMenus() {
+    document.querySelectorAll('#tools .tool-menu').forEach((wrap) => {
+        const btn = wrap.querySelector('.tool-menu-btn'), menu = wrap.querySelector('.save-menu');
+        const isOpen = () => !menu.classList.contains('hidden');
+        const set = (open) => { menu.classList.toggle('hidden', !open); btn.setAttribute('aria-expanded', String(open)); };
+        btn.addEventListener('click', () => set(!isOpen()));
+        menu.addEventListener('click', (e) => { if (e.target.closest('button')) set(false); });
+        // Capture: some buttons (≡, 🎨) stop their click from getting this far.
+        document.addEventListener('click', (e) => { if (!menu.contains(e.target) && e.target !== btn) set(false); }, true);
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || !isOpen()) return;
+            e.stopPropagation();
+            set(false);
+        });
+    });
 })();
 
 // Shortcut card: ? key, the ? toolbar button, or right-click → Arrange →

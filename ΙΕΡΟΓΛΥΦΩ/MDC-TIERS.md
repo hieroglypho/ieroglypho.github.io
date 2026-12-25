@@ -118,7 +118,8 @@ side (Leiden conventions). Parallels Tier 3 enclosures but lighter — just the 
 side marks, no full frame. Encoding (open / close): erased `[[` `]]`, superfluous
 `[{` `}]`, vanished `["` `"]`, scribal `['` `']`, editorial `[&` `&]`. The
 tokenizer reads the second char of `[…` to pick the variant and matches the
-close codes by their first char (`]}"'&` followed by `]`); a **bare `[`** with no
+close codes by their first char (`]}"'&` followed by `]`); since 2026-12-25 also half
+brackets `[?-…-?]` (partly preserved; `[?]` is still a lacuna); a **bare `[`** with no
 variant char falls back to a cadrat break (the toolbar `[ ]` drawing tool is the
 separate, manual annotation — unrelated to this typed markup). `parseAtom`
 collects the span into `{type:'brackets',variant,children}` (tolerating a

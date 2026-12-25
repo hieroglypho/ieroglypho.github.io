@@ -28,7 +28,7 @@ sentences.forEach(sentence => {
     dropdownContent.appendChild(link);
 });
 // =============================================================================
-// Drawing tools (cartouche, circle, line, arrow, bracket, rect, pencil, bubble)
+// Drawing tools (frames, editorial marks, line, arrow, rectangle, freehand)
 // =============================================================================
 function generateUniqueId() {
     return Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
@@ -41,119 +41,114 @@ function nextToolOffset(step = 25, wrap = 10) {
     return { dx: idx * step, dy: idx * step };
 }
 
-// =============================================================================
-// Cartouche
-// =============================================================================
-// The cartouche shape itself (fabric.Cartouche, cartoucheBarSpace,
-// roundRectCmds) is in shape-classes.js, shared with the phone page.
-
-// A ring of this kind: the new type, the old Cartouche-button group, or an MdC
-// cartouche frame (read the same way as the exports do).
-function isCartoucheRing(o) {
-    if (!o) return false;
-    if (o.type === 'cartouche') return true;
-    return typeof enclosureVariantOf === 'function' && enclosureVariantOf(o) === 'C';
+// The middle size of a set of signs or texts, on the canvas.
+function typicalTextSize(objs) {
+    const sizes = objs.map(o => (o.fontSize || 60) * Math.abs(o.scaleY || 1)).sort((a, b) => a - b);
+    return sizes[Math.floor(sizes.length / 2)] || 60;
+}
+// The box round several boxes.
+function unionBox(boxes) {
+    const left = Math.min(...boxes.map(b => b.left)), top = Math.min(...boxes.map(b => b.top));
+    return {
+        left, top,
+        width: Math.max(...boxes.map(b => b.left + b.width)) - left,
+        height: Math.max(...boxes.map(b => b.top + b.height)) - top,
+    };
 }
 
-// The Cartouche button.
-// With signs selected, a ring fitted round their ink: a row gets its tie bar at
-// the END of the name (right for left to right, left for right to left — most
-// signs facing right; signsReadRtl), a column across the bottom. The ring and
-// its signs are grouped, so they move together (Alt+drag moves one sign;
-// Ctrl+Shift+G separates them). With a cartouche in the selection too, that
-// ring is refitted round the selected signs (say, after adding one) instead of
-// a second ring being made. With nothing selected, a free ring in the middle of
-// the view, sized for the "Size of dropped signs" setting, its bar on the right
-// unless the 𓂀… dialog's "Right to left" box is ticked.
-function addCartouche() {
-    const picked = canvas.getActiveObjects ? canvas.getActiveObjects().slice() : [];
-    const isSign = o => !isCartoucheRing(o) && typeof UNI_SIGN_RE !== 'undefined'
-        && ((o.text || '').match(UNI_SIGN_RE) || []).length;
-    let rings = picked.filter(isCartoucheRing);
+// =============================================================================
+// Frames: the Cartouche button and the ▴ menu next to it
+// =============================================================================
+// The cartouche shape itself (fabric.Cartouche, cartoucheBarSpace,
+// roundRectCmds) is in shape-classes.js, shared with the phone page. The serekh,
+// ḥwt and plain frame are the ones MdC draws (buildEnclosureFrame), so every
+// frame made here is also copied by →MdC and as Unicode.
+
+// With signs selected, a frame fitted round their ink. A cartouche round a row
+// gets its tie bar at the END of the name (right for left to right, left for
+// right to left — most signs facing right; signsReadRtl), a column across the
+// bottom. The frame and its signs are grouped, so they move together (Alt+drag
+// moves one sign; Ctrl+Shift+G separates them). With a frame of the same kind in
+// the selection too, that frame is refitted round the selected signs (say, after
+// adding one) instead of a second being made. With nothing selected, a free
+// frame in the middle of the view, sized for the "Size of dropped signs"
+// setting, facing left to right unless the 𓂀… dialog's "Right to left" box is
+// ticked.
+const FRAME_NAMES = { C: 'cartouche', S: 'serekh', H: 'ḥwt', F: 'frame' };
+function addCartouche() { return addFrame('C'); }
+function addFrame(variant) {
+    const picked = canvas.getActiveObjects().slice();
+    const isFrame = o => enclosureVariantOf(o) === variant;
+    const isSign = o => !enclosureVariantOf(o) && ((o.text || '').match(UNI_SIGN_RE) || []).length > 0;
+    const holds = (frame, sign) => {
+        const f = canvasBoundingRect(frame), s = signInkBox(sign);
+        const x = s.left + s.width / 2, y = s.top + s.height / 2;
+        return x > f.left && x < f.left + f.width && y > f.top && y < f.top + f.height;
+    };
+    let frames = picked.filter(isFrame);
     const signs = picked.filter(isSign);
-    // A click on a sign selects only that sign, so a ring grouped with any
-    // selected sign counts as selected: one sign of the name plus a new one
-    // refits the ring round the whole name and the new sign.
-    if (!rings.length && signs.length) {
+    // A click on a sign selects only that sign, so the frame it stands in (and
+    // is grouped with) counts as selected: one sign of the name plus a new one
+    // refits the frame round the whole name and the new sign.
+    if (!frames.length && signs.length) {
         const linked = new Set();
-        signs.forEach(o => getBlockSiblings(o).forEach(s => { if (isCartoucheRing(s)) linked.add(s); }));
-        rings = [...linked];
+        signs.forEach(o => getBlockSiblings(o).forEach(s => { if (isFrame(s) && holds(s, o)) linked.add(s); }));
+        frames = [...linked];
     }
-    if (rings.length > 1) { showCanvasToast('Select one cartouche with its signs to refit it'); return null; }
-    if (rings.length && !signs.length) { showCanvasToast('Select the cartouche together with its signs to refit it'); return null; }
-    // Refitting: every sign already grouped with the ring stays inside it.
-    if (rings.length) getBlockSiblings(rings[0]).forEach(s => { if (isSign(s) && !signs.includes(s)) signs.push(s); });
+    const name = FRAME_NAMES[variant];
+    if (frames.length > 1) { showCanvasToast(`Select one ${name} with its signs to refit it`); return null; }
+    if (frames.length && !signs.length) { showCanvasToast(`Select the ${name} together with its signs to refit it`); return null; }
+    const old = frames[0];
+    // Refitting: the signs inside the frame stay inside it.
+    if (old) getBlockSiblings(old).forEach(s => { if (isSign(s) && !signs.includes(s) && holds(old, s)) signs.push(s); });
+    // A serekh, ḥwt or plain frame also goes round the cartouches and brackets selected with the signs.
+    const marks = variant === 'C' || !signs.length ? []
+        : picked.filter(o => o !== old && (enclosureVariantOf(o) || o.mdcBracket));
     canvas.discardActiveObject();   // positions below are canvas-absolute
 
-    const sw = SHAPE_WIDTH, bar = cartoucheBarSpace(sw);
-    let rtl, vertical = false, size, box;   // box: the ring's loop, canvas coords
-    if (signs.length && typeof signInkBox === 'function') {
-        rtl = typeof signsReadRtl === 'function' && signsReadRtl(signs);
-        const boxes = signs.map(signInkBox);
-        const x0 = Math.min(...boxes.map(b => b.left)), x1 = Math.max(...boxes.map(b => b.left + b.width));
-        const y0 = Math.min(...boxes.map(b => b.top)), y1 = Math.max(...boxes.map(b => b.top + b.height));
-        const sizes = signs.map(o => (o.fontSize || 60) * Math.abs(o.scaleY || 1)).sort((a, b) => a - b);
-        size = sizes[Math.floor(sizes.length / 2)];
-        vertical = signs.length > 1 && (y1 - y0) > 1.4 * (x1 - x0);
-        // The same air on every side, plus room at the two round ends.
-        const pad = size * 0.2;
-        if (vertical) {
-            const w = (x1 - x0) + 2 * pad, end = pad + w * 0.22;
-            box = { x: x0 - pad, y: y0 - end, w, h: (y1 - y0) + 2 * end };
-        } else {
-            const h = (y1 - y0) + 2 * pad, end = pad + h * 0.22;
-            box = { x: x0 - end, y: y0 - pad, w: (x1 - x0) + 2 * end, h };
-        }
+    let rtl, size, ink = null;
+    if (signs.length) {
+        rtl = signsReadRtl(signs);
+        size = typicalTextSize(signs);
+        ink = unionBox(signs.map(signInkBox).concat(marks.map(canvasBoundingRect)));
     } else {
         rtl = !!document.getElementById('glyphRtl')?.checked;
-        size = typeof paletteDropSize === 'function' ? paletteDropSize() : 60;
-        const at = shapeSpawnPoint(), w = size * 4.4, h = size * 1.4;
-        box = { x: at.x - w / 2, y: at.y - h / 2, w, h };
+        size = paletteDropSize();
     }
-    const cartBar = vertical ? 'bottom' : rtl ? 'left' : 'right';
-    // The bar sits beyond the loop, so the whole object grows on that side.
-    const full = { ...box };
-    if (cartBar === 'bottom') full.h += bar.total;
-    else if (cartBar === 'left') { full.x -= bar.total; full.w += bar.total; }
-    else full.w += bar.total;
-    const ring = new fabric.Cartouche({
-        ...SHAPE_LOOK, width: full.w, height: full.h, cartBar,
-        left: full.x + full.w / 2, top: full.y + full.h / 2,
-    });
-    ring.id = generateUniqueId();
-    // A refitted ring keeps the old one's colour and thickness.
-    const old = rings[0];
+    const frame = variant === 'C' ? makeCartouche(ink, size, rtl, signs.length) : makeMdCFrame(variant, ink, size, rtl);
+    frame.id = generateUniqueId();
+    // A refitted frame keeps the old one's colour, a cartouche its thickness too.
     if (old) {
         const line = old._objects ? old._objects.find(hasLine) : old;
-        if (line && hasLine(line)) ring.set({ stroke: line.stroke });
-        if (old.type === 'cartouche') ring.set({ strokeWidth: old.strokeWidth, strokeDashArray: old.strokeDashArray });
+        if (line && hasLine(line)) setObjectColour(frame, line.stroke);
+        if (old.type === 'cartouche') frame.set({ strokeWidth: old.strokeWidth, strokeDashArray: old.strokeDashArray });
     }
 
     const actions = [];
-    // In place of the old ring, at its depth; a new one goes just behind the
+    // In place of the old frame, at its depth; a new one goes just behind the
     // lowest selected sign, so clicks on the signs still reach them.
     const objs = canvas.getObjects();
-    const depth = old ? objs.indexOf(old)
-        : signs.length ? Math.min(...signs.map(o => objs.indexOf(o)).filter(i => i >= 0)) : -1;
+    const depth = old ? objs.indexOf(old) : lowestDepth(signs.concat(marks));
     if (old) {
         actions.push({ type: 'delete', id: old.id, object: old.toJSON(UNDO_PROPS) });
         removeObjectById(old.id);
     }
-    canvas.add(ring);
-    if (Number.isFinite(depth) && depth >= 0) canvas.moveTo(ring, depth);
-    actions.push({ type: 'add', object: ring.toJSON(UNDO_PROPS), id: ring.id });
+    canvas.add(frame);
+    if (depth >= 0) canvas.moveTo(frame, depth);
+    actions.push({ type: 'add', object: frame.toJSON(UNDO_PROPS), id: frame.id });
 
-    // Group the ring with its signs (and whatever those are linked to: the
+    // Group the frame with its signs (and whatever those are linked to: the
     // other rows of a three-line block, an MdC frame's contents). Signs that
-    // already share one group take the ring into it.
-    let members = [ring];
+    // already share one group take the frame into it.
+    let members = [frame];
     if (signs.length) {
-        const keys = new Set(signs.map(o => o.groupId || null));
+        const inside = signs.concat(marks);
+        const keys = new Set(inside.map(o => o.groupId || null));
         const shared = keys.size === 1 && [...keys][0];
-        const linked = new Set(signs);
-        signs.forEach(o => getBlockSiblings(o).forEach(s => { if (s !== old) linked.add(s); }));
+        const linked = new Set(inside);
+        inside.forEach(o => getBlockSiblings(o).forEach(s => { if (s !== old) linked.add(s); }));
         const groupId = shared || `grp_${Date.now()}_${Math.floor(Math.random() * 9999)}`;
-        const toLink = shared ? [ring] : [ring, ...linked];
+        const toLink = shared ? [frame] : [frame, ...linked];
         actions.push({ type: 'link', changes: toLink.map(o => ({ id: o.id, groupId: o.groupId || null })) });
         toLink.forEach(o => { o.groupId = groupId; });
         members = canvas.getObjects().filter(o => o.groupId === groupId);
@@ -161,10 +156,268 @@ function addCartouche() {
     recordBatch(actions);
     canvasModified = true;
     selectObjects(members);
-    return ring;
+    return frame;
 }
+// The position of the lowest of these objects in the drawing order (-1: none).
+function lowestDepth(objs) {
+    const all = canvas.getObjects();
+    const at = objs.map(o => all.indexOf(o)).filter(i => i >= 0);
+    return at.length ? Math.min(...at) : -1;
+}
+// A cartouche round `ink`, or a free one (ink = null).
+function makeCartouche(ink, size, rtl, count) {
+    let vertical = false, box;   // box: the ring's loop, canvas coords
+    if (ink) {
+        vertical = count > 1 && ink.height > 1.4 * ink.width;
+        // The same air on every side, plus room at the two round ends.
+        const pad = size * 0.2;
+        if (vertical) {
+            const w = ink.width + 2 * pad, end = pad + w * 0.22;
+            box = { x: ink.left - pad, y: ink.top - end, w, h: ink.height + 2 * end };
+        } else {
+            const h = ink.height + 2 * pad, end = pad + h * 0.22;
+            box = { x: ink.left - end, y: ink.top - pad, w: ink.width + 2 * end, h };
+        }
+    } else {
+        const at = shapeSpawnPoint(), w = size * 4.4, h = size * 1.4;
+        box = { x: at.x - w / 2, y: at.y - h / 2, w, h };
+    }
+    const cartBar = vertical ? 'bottom' : rtl ? 'left' : 'right';
+    // The bar sits beyond the loop, so the whole object grows on that side.
+    const bar = cartoucheBarSpace(SHAPE_WIDTH);
+    if (cartBar === 'bottom') box.h += bar.total;
+    else if (cartBar === 'left') { box.x -= bar.total; box.w += bar.total; }
+    else box.w += bar.total;
+    return new fabric.Cartouche({
+        ...SHAPE_LOOK, width: box.w, height: box.h, cartBar,
+        left: box.x + box.w / 2, top: box.y + box.h / 2,
+    });
+}
+// A serekh ('S'), ḥwt ('H') or plain frame ('F') round `ink`, or a free one. It
+// is built at MdC's base size and scaled with the signs, as a typed one is.
+const FREE_FRAME_SIZE = { S: [2.2, 2.6], H: [2.6, 2], F: [4.4, 1.5] };   // width, height ÷ sign size
+function makeMdCFrame(variant, ink, size, rtl) {
+    const k = size / MDC_BASE;
+    let x, y, w, h;
+    if (ink) {
+        const pad = MDC_ENC_PAD * k;
+        x = ink.left - pad; y = ink.top - pad;
+        w = ink.width + 2 * pad;
+        h = ink.height + 2 * pad + (variant === 'S' ? MDC_SEREKH_PANEL * k : 0);
+    } else {
+        const at = shapeSpawnPoint();
+        [w, h] = FREE_FRAME_SIZE[variant].map(n => n * size);
+        x = at.x - w / 2; y = at.y - h / 2;
+    }
+    const frame = buildEnclosureFrame(variant, 0, 0, w / k, h / k);
+    frame.set({ left: x + w / 2, top: y + h / 2, scaleX: k, scaleY: k, flipX: rtl });
+    frame.mdcEnclosure = variant;   // read back by the exports (enclosureVariantOf)
+    frame.setCoords();
+    return frame;
+}
+
 // =============================================================================
-// Shapes (the Shapes menu)
+// Editorial marks (the Editorial menu)
+// =============================================================================
+// Brackets and hatching fit the selected signs (or texts): brackets enclose them
+// from the first row to the last, hatching covers each row. The same mark
+// already in the selection is replaced, so it can be refitted. They are not
+// grouped with the signs, but both stay selected. With no signs selected they
+// land in the middle of the view, to be dragged into place.
+
+// What a mark goes round: { boxes, size, rtl, objs }, or null without any text.
+function markContent(isSameMark) {
+    const picked = canvas.getActiveObjects().slice();
+    const old = picked.filter(isSameMark);
+    const objs = picked.filter(o => !old.includes(o) && !o._pageGuide && !o.mdcLineNumber
+        && (typeof o.text === 'string' || enclosureVariantOf(o) || o.mdcBracket));
+    const texts = objs.filter(o => typeof o.text === 'string' && o.text.trim());
+    if (!texts.length) return null;
+    canvas.discardActiveObject();   // positions below are canvas-absolute
+    return {
+        objs, old, size: typicalTextSize(texts), rtl: signsReadRtl(texts),
+        boxes: objs.map(o => o.type === 'text' ? signInkBox(o) : { obj: o, ...canvasBoundingRect(o) }),
+    };
+}
+// The rows of a mark's contents, top to bottom, each as one box.
+function markRows(c) {
+    const avgH = c.boxes.reduce((s, b) => s + b.height, 0) / c.boxes.length;
+    return mdcSplitRows(c.boxes, avgH, c.size).map(unionBox);
+}
+// Add the marks made for `c`, in place of the old ones, as one undo step.
+function finishMarks(marks, c, behind) {
+    const actions = [];
+    const line = c.old.find(hasLine);
+    c.old.forEach(o => {
+        actions.push({ type: 'delete', id: o.id, object: o.toJSON(UNDO_PROPS) });
+        removeObjectById(o.id);
+    });
+    const depth = behind ? lowestDepth(c.objs) : -1;
+    marks.forEach(o => {
+        o.id = generateUniqueId();
+        if (line) o.set({ stroke: line.stroke, strokeWidth: line.strokeWidth, strokeDashArray: line.strokeDashArray });
+        canvas.add(o);
+        if (depth >= 0) canvas.moveTo(o, depth);
+        actions.push({ type: 'add', object: o.toJSON(UNDO_PROPS), id: o.id });
+    });
+    recordBatch(actions);
+    canvasModified = true;
+    selectObjects(c.objs.concat(marks));
+    return marks;
+}
+
+// A bracket pair, as two separate marks. The variants are the MdC engine's
+// (buildBracketMark), so →MdC and the Unicode copy include them: 'vanished' [ ]
+// lost, 'half' ⸢ ⸣ partly preserved, 'erased' ⟦ ⟧, 'superfluous' { },
+// 'editorial' ⟨ ⟩.
+function addBrackets(variant) {
+    const c = markContent(o => o.mdcBracket === variant);
+    let first, last, k;
+    if (c) {
+        const rows = markRows(c);
+        first = rows[0]; last = rows[rows.length - 1];
+        k = c.size / MDC_BASE;
+    } else {
+        const at = shapeSpawnPoint(), size = paletteDropSize();
+        first = last = { left: at.x - size, top: at.y - size * 0.55, width: size * 2, height: size * 1.1 };
+        k = size / MDC_BASE;
+    }
+    const rtl = c ? c.rtl : !!document.getElementById('glyphRtl')?.checked;
+    // Arm and gap together stay under MDC_CADRAT_GAP, clear of the next sign.
+    const arm = 6 * k, gap = 2 * k, up = 6 * k, down = MDC_BRK_VPAD_BOT * k;
+    const make = (row, opens) => {
+        const side = opens !== rtl ? 'left' : 'right';   // a right-to-left passage opens on the right
+        const x = side === 'left' ? row.left - gap - arm : row.left + row.width + gap;
+        const mark = buildBracketMark(variant, side, x, row.top - up, row.height + up + down, arm);
+        mark.set({ strokeUniform: true, strokeDashArray: null });
+        mark.mdcBracketSide = opens ? 'left' : 'right';   // 'left' = opening, for the exports
+        return mark;
+    };
+    const pair = [make(first, true), make(last, false)];
+    return c ? finishMarks(pair, c, false) : finishShapes(pair);
+}
+
+// Hatching for damaged signs, behind them so that they can still be clicked.
+function addHatch() {
+    const look = { ...SHAPE_LOOK, strokeWidth: 1 };
+    const c = markContent(o => o.type === 'hatch');
+    if (!c) {
+        const at = shapeSpawnPoint();
+        return finishShapes([new fabric.Hatch({ ...look, width: 120, height: 80, left: at.x, top: at.y })]);
+    }
+    const pad = c.size * 0.04;   // stops below a line number (MDC_LABEL_GAP)
+    return finishMarks(markRows(c).map(r => new fabric.Hatch({
+        ...look, width: r.width + 2 * pad, height: r.height + 2 * pad,
+        left: r.left + r.width / 2, top: r.top + r.height / 2,
+    })), c, true);
+}
+
+// A gap for signs that are lost altogether: MdC's lacuna box, one sign wide.
+function addLostSigns() {
+    const at = shapeSpawnPoint(), size = paletteDropSize();
+    const box = buildLacunaBox(at.x - size / 2, at.y - size / 2, size, size);
+    box.set({ strokeUniform: true });
+    return finishShapes([box]);
+}
+
+// The lines among the selected signs, for numbering. mdcSplitRows (the copies'
+// rule) takes lines set close together for one stack; here a clean gap between
+// two bands of signs also starts a new line when it is wider than a stack's own
+// gap (MDC_GAP, 0.1 of the sign size), or when both bands hold a sign too tall to
+// share a stack. (Thresholds measured on 188 JSesh texts, five lines at a time:
+// 7 wrong counts in 2,168, against 11 with mdcSplitRows.)
+function linesToNumber(boxes, size, gapMin = 0.2, tallMin = 1.1) {
+    const sorted = boxes.slice().sort((a, b) => a.top - b.top);
+    const lines = [];
+    let line = null, bottom = -Infinity;
+    // Bands first: signs whose heights overlap.
+    const bands = [];
+    for (const b of sorted) {
+        if (!bands.length || b.top >= bottom) { bands.push({ boxes: [], top: b.top, bottom: b.top, tall: 0 }); bottom = -Infinity; }
+        const band = bands[bands.length - 1];
+        band.boxes.push(b);
+        bottom = band.bottom = Math.max(band.bottom, b.top + b.height);
+        band.tall = Math.max(band.tall, b.height);
+    }
+    let prev = null;
+    for (const band of bands) {
+        const apart = !prev || band.top - prev.bottom >= size * gapMin
+            || Math.min(band.tall, prev.tall) >= size * tallMin;
+        if (apart) lines.push(line = []);
+        line.push(...band.boxes);
+        prev = band;
+    }
+    return lines;
+}
+
+// A line number above the first selected sign of each line, counting on from the
+// highest number on the canvas. A line that has its number keeps it. Where a
+// selected line has no room above it, the numbers stand beside the lines, before
+// their first sign (all of them, so they form one column). The numbers are the same as MdC's '|12-' (→MdC writes them back).
+function addLineNumbers() {
+    const signs = canvas.getActiveObjects().filter(o => o.type === 'text' && UNI_HAS_SIGN.test(o.text || ''));
+    if (!signs.length) { showCanvasToast('Select a sign (or several lines) to number'); return null; }
+    canvas.discardActiveObject();   // positions below are canvas-absolute
+    const all = canvas.getObjects();
+    const labels = all.filter(o => o.mdcLineNumber);
+    const labelBoxes = labels.map(canvasBoundingRect);
+    const every = all.filter(o => o.type === 'text' && UNI_HAS_SIGN.test(o.text || '')).map(signInkBox);
+    const size = typicalTextSize(signs), rtl = signsReadRtl(signs), k = size / MDC_BASE;
+
+    let n = labels.reduce((m, o) => Math.max(m, parseInt(o.text, 10) || 0), 0);
+    const todo = [];   // { text, above, beside }: the two places a number can stand
+    for (const row of linesToNumber(signs.map(signInkBox), size)) {
+        const start = b => rtl ? -(b.left + b.width) : b.left;
+        const box = row.reduce((a, b) => start(b) < start(a) ? b : a);
+        // Clear of the signs stacked above it and of its tall neighbours.
+        const bottom = box.top + box.height, mid = box.left + box.width / 2;
+        const top = every.reduce((t, b) => {
+            const y = b.top + b.height / 2;
+            return y < bottom && y > bottom - size && Math.abs(b.left + b.width / 2 - mid) < size * 1.5
+                ? Math.min(t, b.top) : t;
+        }, box.top);
+        // Numbered already: a number just above one of these signs.
+        const line = unionBox(row);
+        if (labelBoxes.some(l => {
+            const x = l.left + l.width / 2, y = l.top + l.height / 2;
+            const beside = rtl ? x - line.left - line.width : line.left - x;   // > 0: before the line
+            return beside > -line.width - size * 0.3 && beside < size * 0.3
+                && y < Math.max(top, line.top) && y > Math.min(top, line.top) - size * 0.5
+                || beside > 0 && beside < size && y > line.top && y < line.top + line.height;
+        })) continue;
+        const text = String(++n), probe = buildLineLabel(text, 0, 0);
+        const w = probe.width * k, h = probe.height * k, gap = MDC_LABEL_GAP * k;
+        todo.push({
+            text,
+            above: { left: rtl ? box.left + box.width - w : box.left, top: top - gap - h, width: w, height: h },
+            beside: { left: rtl ? line.left + line.width + 2 * gap : line.left - 2 * gap - w,
+                top: line.top + (line.height - h) / 2, width: w, height: h },
+        });
+    }
+    const hits = (a, b) => a.left < b.left + b.width && b.left < a.left + a.width
+        && a.top < b.top + b.height && b.top < a.top + a.height;
+    const free = r => !every.some(b => hits(r, b)) && !labelBoxes.some(b => hits(r, b));
+    const aboveFits = todo.every(t => free(t.above));
+    const besideFits = !aboveFits && todo.every(t => free(t.beside));
+    const added = todo.map(t => {
+        const r = aboveFits ? t.above : besideFits ? t.beside
+            : free(t.above) || !free(t.beside) ? t.above : t.beside;
+        const label = buildLineLabel(t.text, r.left, r.top + r.height);
+        label.set({ scaleX: k, scaleY: k });
+        return label;
+    });
+    if (!added.length) {
+        selectObjects(signs);
+        showCanvasToast('Already numbered (double-click a number to change it)');
+        return null;
+    }
+    finishShapes(added);
+    showCanvasToast(added.length > 1 ? `${added.length} lines numbered` : `Line ${n} — double-click the number to change it`);
+    return added;
+}
+
+// =============================================================================
+// Shapes (the Draw menu)
 // =============================================================================
 // Every shape lands in the middle of what is on screen (stepping a little for
 // each new one), is selected at once, and shares one look: black, 2 px. Lines
@@ -207,46 +460,6 @@ function addCustomRect() {
     const at = shapeSpawnPoint();
     return finishShapes([new fabric.Rect({ ...SHAPE_LOOK, width: 200, height: 100, left: at.x, top: at.y })]);
 }
-function addCircle() {
-    const at = shapeSpawnPoint();
-    return finishShapes([new fabric.Circle({ ...SHAPE_LOOK, radius: 50, left: at.x, top: at.y })]);
-}
-function addHatch() {
-    const at = shapeSpawnPoint();
-    return finishShapes([new fabric.Hatch({ ...SHAPE_LOOK, strokeWidth: 1, width: 120, height: 80, left: at.x, top: at.y })]);
-}
-
-// Bracket pairs, facing inward, as two separate objects so each can be dragged
-// to enclose signs of any width (Leiden conventions: [ ] lost, ⸢ ⸣ partly
-// preserved). Each bracket is one polyline; stretching it taller keeps its
-// arms and its thickness. Height = the "Size of dropped signs".
-function bracketPoints(kind, side, h) {
-    const arm = Math.max(6, h * 0.15) * (side === 'close' ? -1 : 1);
-    return kind === 'half'
-        ? [{ x: arm, y: -h / 2 }, { x: 0, y: -h / 2 }, { x: 0, y: -h * 0.1 }]   // ⸢ ⸣: the top corners
-        : [{ x: arm, y: -h / 2 }, { x: 0, y: -h / 2 }, { x: 0, y: h / 2 }, { x: arm, y: h / 2 }];
-}
-function addBracketPair(kind) {
-    const at = shapeSpawnPoint();
-    const h = Math.max(40, (typeof paletteDropSize === 'function' ? paletteDropSize() : 60) * 1.4);
-    const gap = h * 1.6;
-    const make = (side, x) => new fabric.Polyline(bracketPoints(kind, side, h), {
-        ...SHAPE_LOOK, strokeLineJoin: 'miter', left: x, top: at.y,
-        // Both brackets keep the same vertical box, so a ⸢ and its ⸣ align.
-        originY: 'top',
-    });
-    const open = make('open', at.x - gap / 2), close = make('close', at.x + gap / 2);
-    return finishShapes([open, close]);
-}
-function addSquareBracket() { return addBracketPair('square'); }
-function addHalfBrackets() { return addBracketPair('half'); }
-
-function addSpeechBubble() {
-    const at = shapeSpawnPoint();
-    const path = 'M 0 -50 A 50 50 0 1 1 0 50 L 0 50 L -30 70 L -10 50 A 50 50 0 1 1 0 -50 Z';
-    return finishShapes([new fabric.Path(path, { ...SHAPE_LOOK, left: at.x, top: at.y, scaleX: 1.5, scaleY: 1.5 })]);
-}
-
 // Freehand pencil: one stroke, then back to normal editing. Clicking the pencil
 // button again or pressing Esc cancels before drawing. Only one stroke handler
 // is ever attached, so a double click can't record the stroke twice.
@@ -293,7 +506,7 @@ function addPencilLine() {
 // thickness and solid / dashed / dotted, and for signs a line thickness in %
 // (setSignLine, below). Changes show at once; closing the
 // panel records them as one undo step ('style', canvas-interactions.js).
-// Frames that the exports read as MdC (MdC enclosures, brackets, the old
+// Frames that the exports read as MdC (MdC enclosures, typed brackets, the old
 // two-part cartouches) take only the colour: their thickness and dashes carry
 // meaning, or their parts differ (an old cartouche's thick tie bar).
 const SHAPE_WIDTHS = [1, 2, 3, 5, 8];
@@ -301,8 +514,8 @@ const SHAPE_DASHES = { solid: null, dashed: [8, 5], dotted: [1.5, 4] };
 
 function isStyleFrame(o) {
     if (o.type === 'cartouche') return false;   // its bar follows the line by itself
-    return !!(o.mdcEnclosure || o.mdcBracket || o.enclosureId ||
-        (typeof enclosureVariantOf === 'function' && enclosureVariantOf(o)));
+    if (o.mdcBracket) return !o.strokeUniform;  // brackets from the Editorial menu take any line
+    return !!(o.enclosureId || enclosureVariantOf(o));
 }
 function hasLine(o) { return !!o.stroke && o.stroke !== 'transparent' && o.stroke !== 'none'; }
 function isSolidColour(c) {

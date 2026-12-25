@@ -1383,8 +1383,10 @@ function objInkExtent(obj) {
     const fs = obj.fontSize || 40, boxH = obj.height || fs;
     const base = fs * (obj._fontSizeMult || 1.13) * (1 - (obj._fontSizeFraction || 0.222));
     const k = fs / 100;
-    const topFrac = (base - m.actualBoundingBoxAscent * k) / boxH;
-    const botFrac = (isHiero ? base + m.actualBoundingBoxDescent * k : base) / boxH;
+    // A thickened sign (setSignLine): its outline is in the box and in the ink.
+    const line = obj.stroke ? obj.strokeWidth || 0 : 0;
+    const topFrac = (base - m.actualBoundingBoxAscent * k) / (boxH + line);
+    const botFrac = ((isHiero ? base + m.actualBoundingBoxDescent * k : base) + line) / (boxH + line);
     return {
         left: box.left, right: box.right,
         top: box.top + topFrac * b.height,

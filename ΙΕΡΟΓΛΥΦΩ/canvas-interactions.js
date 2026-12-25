@@ -660,7 +660,7 @@ function modifyActionIds(action) {
 // One object's state for a modify step. Text objects also carry their size
 // (so "Set size" round-trips through undo/redo) and their words and style (so
 // an edit in the TEXT dialog does).
-const MODIFY_TEXT_PROPS = ['text', 'fontFamily', 'fontWeight', 'fontStyle', 'fill', 'textAlign'];
+const MODIFY_TEXT_PROPS = ['text', 'fontFamily', 'fontWeight', 'fontStyle', 'fill', 'stroke', 'textAlign'];
 function modifySnapshotOf(o) {
     const snap = {
         id: o.id, left: o.left, top: o.top, scaleX: o.scaleX, scaleY: o.scaleY,

@@ -499,9 +499,33 @@ class PdfPainter {
             if (!(hs > 0.5 && hs < 2)) hs = 1;
             // Text space is y up; on the canvas glyphs grow up = −y.
             const tm = pdfMul(this._ctm, [hs, 0, 0, -1, x + off, y]);
+            // A thickened sign is filled, then stroked: turn the fill just written
+            // into fill + outline, so the text is in the PDF once (copy, search).
+            if (mode === 'stroke') {
+                const sig = JSON.stringify([run.text, run.key, tm.map(n => +n.toFixed(4))]);
+                const hit = (this._filled || []).find(h => h.sig === sig && h.page === this.page);
+                if (hit) {
+                    if (!this.textOnly) {
+                        const joins = { miter: 0, round: 1, bevel: 2 };
+                        const at = this.page.getContentStream().operators.indexOf(hit.begin);
+                        if (at >= 0) this.page.getContentStream().operators.splice(at + 1, 0,
+                            PDFLib.setTextRenderingMode(PDFLib.TextRenderingMode.FillAndOutline),
+                            PDFLib.setStrokingRgbColor(color.r, color.g, color.b),
+                            PDFLib.setLineJoin(joins[st.lineJoin] || 0),
+                            PDFLib.setLineWidth(st.lineWidth * Math.sqrt(Math.abs(this._ctm[0] * this._ctm[3] - this._ctm[1] * this._ctm[2]))));
+                    }
+                    this._filled.splice(this._filled.indexOf(hit), 1);
+                    continue;
+                }
+            }
             const ops = [PDFLib.pushGraphicsState()];
             if (!this.textOnly) ops.push(...this._alphaOp(alpha));
-            ops.push(PDFLib.beginText(), PDFLib.setFontAndSize(this._fontKey(run.key), px),
+            const begin = PDFLib.beginText();
+            if (mode === 'fill') {
+                this._filled = (this._filled || []).slice(-20);
+                this._filled.push({ sig: JSON.stringify([run.text, run.key, tm.map(n => +n.toFixed(4))]), page: this.page, begin });
+            }
+            ops.push(begin, PDFLib.setFontAndSize(this._fontKey(run.key), px),
                      PDFLib.setTextMatrix(...tm));
             if (this.textOnly) ops.push(PDFLib.setTextRenderingMode(PDFLib.TextRenderingMode.Invisible));
             else if (mode === 'stroke') {

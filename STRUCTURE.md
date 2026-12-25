@@ -92,7 +92,8 @@ Entry point: **`index.html`** — public URL `hieroglyphica.org/ΙΕΡΟΓΛΥΦ
       ends, bar 'right' / 'left' / 'bottom' in `cartBar`, mdcEnclosure 'C'; also drawn
       by MdC `<…>` via buildEnclosureFrame). `addCartouche` fits the ring to the
       selected signs' ink, groups it with them (groupId), and refits the ring grouped with any selected sign. Right-click → Colour & line… panel
-      (`openShapeStylePanel`; undo type 'style'); MdC frames take colour only.
+      (`openShapeStylePanel`; undo type 'style'); MdC frames take colour only. Signs: `setSignLine` (outline in the
+      sign's colour) for the panel's Sign lines − / + and right-click → Match line thickness (`matchSignLines`).
    5b. `text-style.js` — the TEXT dialog's style row (Serif = Gentium Plus / Sans = Noto
       Sans, bold, italic, line alignment, colour; `applyTextStyle`, last style kept in
       localStorage) and "Type transliteration" (MdC letters → Leiden as typed). Loads the

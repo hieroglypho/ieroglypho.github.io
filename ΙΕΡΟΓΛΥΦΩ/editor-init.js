@@ -441,6 +441,16 @@ function initCanvasContextMenu() {
                 if (typeof openShapeStylePanel === 'function') openShapeStylePanel(objs, ctxClient.x, ctxClient.y);
                 break;
             }
+            case 'match-lines': {
+                // The selection, else the clicked sign's whole group.
+                let objs = canvas.getActiveObjects();
+                if (objs.length < 2) {
+                    const t = objs[0] || ctxTarget;
+                    objs = t && t.groupId ? canvas.getObjects().filter(o => o.groupId === t.groupId) : t ? [t] : [];
+                }
+                matchSignLines(objs);
+                break;
+            }
             case 'unicode': {
                 // The selection, else the whole canvas (not just the clicked sign).
                 const active = canvas.getActiveObjects ? canvas.getActiveObjects() : [];

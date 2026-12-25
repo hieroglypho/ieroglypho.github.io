@@ -88,6 +88,7 @@ function textStyleOf(o) {
 }
 function applyTextStyle(o, st) {
     const props = { fill: st.fill };
+    if (o.stroke) props.stroke = st.fill;   // a thickened sign's outline (setSignLine)
     if (!isSignTextObject(o)) {
         if (st.family) props.fontFamily = TEXT_FONTS[st.family].stack;
         props.fontWeight = st.bold ? 'bold' : 'normal';

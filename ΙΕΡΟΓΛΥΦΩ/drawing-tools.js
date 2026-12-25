@@ -290,7 +290,8 @@ function addPencilLine() {
 // =============================================================================
 // One small panel for the selection: a colour for everything (text and signs
 // take it as their colour, shapes as their line colour), and for shapes a
-// thickness and solid / dashed / dotted. Changes show at once; closing the
+// thickness and solid / dashed / dotted, and for signs a line thickness in %
+// (setSignLine, below). Changes show at once; closing the
 // panel records them as one undo step ('style', canvas-interactions.js).
 // Frames that the exports read as MdC (MdC enclosures, brackets, the old
 // two-part cartouches) take only the colour: their thickness and dashes carry
@@ -319,6 +320,7 @@ function styleSnapshotOf(o) {
     const pick = x => ({
         fill: x.fill, stroke: x.stroke, strokeWidth: x.strokeWidth,
         strokeDashArray: x.strokeDashArray ? x.strokeDashArray.slice() : null,
+        ...(typeof x.text === 'string' ? { strokeLineJoin: x.strokeLineJoin } : {}),
     });
     const s = { id: o.id, ...pick(o) };
     if (o._objects) s.kids = o._objects.map(pick);
@@ -328,14 +330,14 @@ function applyStyleSnapshot(s) {
     const o = canvas.getObjects().find(x => x.id === s.id);
     if (!o) return;
     const { kids, id, ...own } = s;
-    o.set(own);
+    if (typeof o.text === 'string') keepCentre(o, () => o.set(own)); else o.set(own);
     if (kids && o._objects) o._objects.forEach((k, i) => { if (kids[i]) k.set(kids[i]); });
     o.dirty = true;
 }
 
 function setObjectColour(o, c) {
     const paint = x => {
-        if (typeof x.text === 'string') { x.set('fill', c); return; }
+        if (typeof x.text === 'string') { x.set('fill', c); if (hasLine(x)) x.set('stroke', c); return; }
         if (hasLine(x)) x.set('stroke', c);
         // Filled marks without a line (an old arrow's head) follow the colour;
         // translucent washes (MdC shading) keep theirs.
@@ -361,6 +363,68 @@ function setObjectDash(o, dash) {
     if (o._objects) o._objects.forEach(set); else set(o);
     o.dirty = true;
 }
+// ---- Line thickness of signs ----
+// A sign is a font character, so its lines grow and shrink with it. A smaller
+// sign can be given an outline in its own colour, which thickens its lines;
+// nothing can make them thinner than the font draws them. The outline is a
+// share of the sign, so it scales with it.
+const SIGN_LINE_STEP = 0.25, SIGN_LINE_MAX = 4;   // the panel's − / +: 100% … 400%
+const SIGN_MATCH_MAX = 2;                         // Match stops at double: more blots detailed signs
+
+function isSignObject(o) { return typeof o.text === 'string' && /[\u{13000}-\u{143FF}]/u.test(o.text); }
+function signsIn(objs) {
+    return (objs || []).flatMap(o => (o._objects ? signsIn(o._objects) : isSignObject(o) ? [o] : []));
+}
+// The fonts' own line, in the sign's units: about 4 px at size 200 in Noto,
+// 5.8 in the Extended-A fonts (tools/thinfont.py).
+function signFontLine(o) {
+    return (o.fontSize || 60) * (/[\u{13460}-\u{143FF}]/u.test(o.text) ? 0.029 : 0.02);
+}
+function signLineRatio(o) { return hasLine(o) ? 1 + o.strokeWidth / signFontLine(o) : 1; }
+function signScale(o) {
+    const s = o.getObjectScaling();   // with its group's or selection's
+    return Math.sqrt(Math.abs(s.scaleX * s.scaleY)) || 1;
+}
+// Fabric counts the outline in the object's box: hold the sign in place.
+function keepCentre(o, change) {
+    const c = o.getCenterPoint();
+    change();
+    o.setPositionByOrigin(c, 'center', 'center');
+    o.setCoords();
+    o.dirty = true;
+    if (o.group) o.group.dirty = true;
+}
+function setSignLine(o, ratio) {
+    const extra = (Math.max(1, Math.min(SIGN_LINE_MAX, ratio)) - 1) * signFontLine(o);
+    keepCentre(o, () => o.set(extra > 0.001
+        ? { stroke: o.fill, strokeWidth: extra, strokeLineJoin: 'round' }
+        : { stroke: null, strokeWidth: 1, strokeLineJoin: 'miter' }));
+}
+// Right-click → Match line thickness: the smaller signs' lines are thickened
+// towards the line of the biggest sign, which stays as it is.
+function matchSignLines(objs) {
+    objs = objs || [];
+    const signs = signsIn(objs);
+    const say = t => { if (typeof showToast === 'function') showToast(t); };
+    if (signs.length < 2) { say('Select the small signs together with a bigger one first.'); return; }
+    const plain = o => signFontLine(o) * signScale(o);
+    const biggest = signs.reduce((a, b) => (plain(b) > plain(a) ? b : a));
+    const target = plain(biggest) * signLineRatio(biggest);
+    const before = objs.map(styleSnapshotOf);
+    let capped = 0;
+    signs.forEach(o => {
+        if (o === biggest) return;
+        const want = target / plain(o);
+        if (want > SIGN_MATCH_MAX + 0.01) capped++;
+        setSignLine(o, Math.min(SIGN_MATCH_MAX, want));
+    });
+    const changed = before.filter((b, i) => JSON.stringify(b) !== JSON.stringify(styleSnapshotOf(objs[i])));
+    if (changed.length) pushUndo({ type: 'style', objects: changed });
+    canvas.requestRenderAll();
+    if (capped) say('Thickened up to double, so details stay clear. For more: Colour & line… → Sign lines +');
+    else if (!changed.length) say('These lines already match.');
+}
+
 // What the panel shows for the selection: the first object's values.
 function currentShapeStyle(objs) {
     const first = objs.find(o => !(typeof o.text === 'string')) || objs[0];
@@ -388,6 +452,7 @@ function openShapeStylePanel(objs, clientX, clientY) {
     const onlyText = objs.every(o => typeof o.text === 'string' || isStyleFrame(o));
     panel.querySelectorAll('[data-sw], [data-dash]').forEach(b => { b.disabled = onlyText; });
     panel.querySelector('.ssp-count').textContent = objs.length > 1 ? `${objs.length} items` : '';
+    panel.querySelector('.ssp-signs').hidden = !signsIn(objs).length;
     renderShapeStylePanel(currentShapeStyle(objs));
     panel.hidden = false;
     const r = panel.getBoundingClientRect();
@@ -402,6 +467,13 @@ function renderShapeStylePanel(st) {
     panel.querySelectorAll('[data-sw]').forEach(b => b.classList.toggle('on', +b.dataset.sw === st.width));
     panel.querySelectorAll('[data-dash]').forEach(b => b.classList.toggle('on', b.dataset.dash === st.dash));
     panel.querySelector('#shapeColourPick').value = st.colour;
+    const ratios = signsIn(shapeStyleSession ? shapeStyleSession.objs : []).map(signLineRatio);
+    if (!ratios.length) return;
+    const lo = Math.round(Math.min(...ratios) * 100), hi = Math.round(Math.max(...ratios) * 100);
+    panel.querySelector('.ssp-sign-value').textContent = lo === hi ? `${lo}%` : `${lo}–${hi}%`;
+    // aria-disabled, not disabled: a disabled button would drop the keyboard focus.
+    panel.querySelector('[data-sign-line="-1"]').setAttribute('aria-disabled', hi <= 100);
+    panel.querySelector('[data-sign-line="1"]').setAttribute('aria-disabled', lo >= SIGN_LINE_MAX * 100);
 }
 function closeShapeStylePanel() {
     const panel = document.getElementById('shapeStylePanel');
@@ -432,6 +504,11 @@ function applyShapeStyle(fn) {
         else if (b.dataset.sw) applyShapeStyle(o => { setObjectWidth(o, +b.dataset.sw);
             const d = currentShapeStyle([o]).dash; if (d !== 'solid') setObjectDash(o, SHAPE_DASHES[d]); });
         else if (b.dataset.dash) applyShapeStyle(o => setObjectDash(o, SHAPE_DASHES[b.dataset.dash]));
+        else if (b.dataset.signLine) applyShapeStyle(o => signsIn([o]).forEach(x => {
+            // To the next whole step, so a matched 187% goes to 200%.
+            const n = signLineRatio(x) / SIGN_LINE_STEP;
+            setSignLine(x, (+b.dataset.signLine > 0 ? Math.floor(n + 1.01) : Math.ceil(n - 1.01)) * SIGN_LINE_STEP);
+        }));
         else if (b.classList.contains('ssp-close')) closeShapeStylePanel();
     });
     const pick = panel.querySelector('#shapeColourPick');

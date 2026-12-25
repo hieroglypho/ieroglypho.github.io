@@ -1385,6 +1385,10 @@ a.tla-link:focus-visible {
     align-items: center;
     gap: 4px;
 }
+.ssp-signs[hidden] { display: none; }
+.ssp-label { margin-right: auto; }
+.ssp-sign-value { min-width: 48px; text-align: center; }
+.ssp-signs .ts-btn[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .ssp-w { width: 30px; padding: 0; }
 .ssp-w span { display: block; width: 18px; background: currentColor; border-radius: 1px; }
 .ssp-d { padding: 0 6px; }

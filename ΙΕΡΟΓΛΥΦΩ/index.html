@@ -95,7 +95,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Egyptian+Hieroglyphs&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="main.css?v=d0b3c98d">
+    <link rel="stylesheet" href="main.css?v=d5761b75">
 
     <!-- 3rd party Scripts -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.2.4/fabric.min.js"></script>
@@ -294,7 +294,8 @@
         <button data-action="identify">𓂀 What does this say?</button>
         <button data-action="inspect">𓏞 Inspect / Convert</button>
         <button data-action="resize">𓂁 Set size…</button>
-        <button data-action="style" title="Colour of signs, text and shapes; thickness and dashes of shapes">🖌 Colour &amp; line…</button>
+        <button data-action="style" title="Colour of signs, text and shapes; line thickness of signs and shapes; dashes of shapes">🖌 Colour &amp; line…</button>
+        <button data-action="match-lines" title="Thicken the lines of the smaller selected signs to match the biggest one">〰 Match line thickness</button>
         <div class="ctx-sub" id="ctxArrange">
             <button class="ctx-sub-open" type="button">⇔ Arrange<span class="ctx-key">▸</span></button>
             <div class="canvas-ctx-menu ctx-submenu">
@@ -327,7 +328,7 @@
 
     <!-- Help overlay (body-level so it sits above #tools and the MdC widget) -->
     <div class="help-overlay" id="helpOverlay">
-        <iframe src="help-content.html?v=147348f1" class="help-content-frame" id="helpContent"></iframe>
+        <iframe src="help-content.html?v=9f1e58b8" class="help-content-frame" id="helpContent"></iframe>
     </div>
 
     <!-- Shortcut card (? key / ? button): built from shortcuts.js -->
@@ -350,6 +351,12 @@
             <button type="button" class="ts-btn ts-swatch" data-sc="#b3261e" style="--sw:#b3261e" title="Red" aria-label="Red"></button>
             <button type="button" class="ts-btn ts-swatch" data-sc="#1f4e9c" style="--sw:#1f4e9c" title="Blue" aria-label="Blue"></button>
             <input type="color" id="shapeColourPick" class="ts-pick" value="#000000" title="Other colour" aria-label="Other colour">
+        </div>
+        <div class="ssp-row ssp-signs" role="group" aria-label="Sign lines">
+            <span class="ssp-label">Sign lines</span>
+            <button type="button" class="ts-btn" data-sign-line="-1" title="Thinner, down to the sign's own line (100%)" aria-label="Thinner sign lines">−</button>
+            <span class="ssp-sign-value" aria-live="polite">100%</span>
+            <button type="button" class="ts-btn" data-sign-line="1" title="Thicker" aria-label="Thicker sign lines">+</button>
         </div>
         <div class="ssp-row" role="group" aria-label="Thickness">
             <button type="button" class="ts-btn ssp-w" data-sw="1" title="1 px" aria-label="1 px"><span style="height:1px"></span></button>
@@ -627,20 +634,20 @@
         <!-- Editor core, split from the former script.js. Order is load-bearing; classic scripts (not modules) so onclick= handlers stay global. See STRUCTURE.md. -->
         <script defer src="shape-classes.js?v=5c6407cd"></script>
         <script defer src="editor-core.js?v=c948a0f3"></script>
-        <script defer src="canvas-interactions.js?v=48386665"></script>
+        <script defer src="canvas-interactions.js?v=ab1c2063"></script>
         <script defer src="share-format.js?v=48aad6e6"></script>
         <script defer src="workspace.js?v=5453c848"></script>
         <script defer src="export.js?v=84a07ae1"></script>
-        <script defer src="pdf-export.js?v=3257fdc2"></script>
-        <script defer src="drawing-tools.js?v=2ea152ec"></script>
-        <script defer src="text-style.js?v=a824ee93"></script>
+        <script defer src="pdf-export.js?v=d9aefab1"></script>
+        <script defer src="drawing-tools.js?v=21726f96"></script>
+        <script defer src="text-style.js?v=db02bee2"></script>
         <script defer src="glyph-input.js?v=bcb7355b"></script>
-        <script defer src="mdc-layout.js?v=63c5f726"></script>
+        <script defer src="mdc-layout.js?v=6fc9ef71"></script>
         <script defer src="photo-trace.js?v=1f59b9da"></script>
         <script defer src="jsesh-codes.js?v=4cbe549b"></script>
         <script defer src="jsesh-import.js?v=a5150182"></script>
         <script defer src="shortcuts.js?v=8378c334"></script>
-        <script defer src="editor-init.js?v=ce458671"></script>
+        <script defer src="editor-init.js?v=83c80747"></script>
         <script defer src="gardiner-bar.js?v=d495c696"></script>
         <script defer src="sign-search.js?v=0578d4c8"></script>
         <script defer src="dictionary-search.js?v=fc465011"></script>

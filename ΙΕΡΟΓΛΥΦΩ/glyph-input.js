@@ -326,12 +326,12 @@ async function addGlyphsFromDialog() {
 
     // MdC spatial operators (':' stack, '*' juxtapose, parentheses) arrange
     // glyphs in 2D, and the Tier 2–5 markup (breaks '!', enclosures '<>',
-    // colour '$', shading '#', lacunae '?', editorial brackets '[ ] { } & " \'')
+    // colour '$', shading '#', lacunae '?', line numbers '|1-', editorial brackets '[ ] { } & " \'')
     // can't be rendered by a single linear text run either. Route to the
     // individual-sign layout engine whenever the user picks that mode OR the
     // input contains any such markup — so e.g. "(M17:X1)*N35" or "[[A1-B1]]"
     // lays out correctly even if "Single text run" happens to be selected.
-    const hasSpatialMdC = /[:*()!<>$#?[\]{}&"']/.test(raw) || /[\u{13430}-\u{1345F}]/u.test(raw);
+    const hasSpatialMdC = /[:*()!<>$#?[\]{}&"'|]/.test(raw) || /[\u{13430}-\u{1345F}]/u.test(raw);
     // Right to left is a layout of individual signs (a text run stays as typed).
     const rtl = !!document.getElementById('glyphRtl')?.checked;
     try { localStorage.setItem('glyphRtl', rtl ? '1' : '0'); } catch (_) { }

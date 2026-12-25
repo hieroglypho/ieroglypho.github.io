@@ -19,7 +19,8 @@
  *   • text lines (+l … +s, +b, +i, +t): kept as one text block above the signs
  *   • a code with no Unicode sign: a dashed box, listed in the report
  *   • %zone[…]( … ): its contents, as ordinary lines; dir=rl is kept
- *   • dropped: line numbers (|31), tab stops, the file's layout settings
+ *   • line numbers (|31): small text above the sign they stand before
+ *   • dropped: tab stops, the file's layout settings
  *
  * Classic <script defer>; shares globals with the other editor scripts.
  *
@@ -119,6 +120,8 @@ const JS_ENC_VARIANT = { c: 'C', s: 'S', h: 'H', f: 'F', g: 'F' };
 //   {k:'missing', name}   a code with no sign
 //   {k:'blank', size}  {k:'shadebox'}
 //   {k:'op', v:':'|'*'|'lig'}  {k:'lp'} {k:'rp'}
+// A sign, missing, blank or shadebox item has `label` when a line number stands
+// before it.
 //   {k:'open'|'close', kind:'enc'|'brk', v}   {k:'break', v:'!'|'!!'}
 function jseshLex(src, info) {
     const items = [];
@@ -131,13 +134,20 @@ function jseshLex(src, info) {
         if (line) info.texts.push(line);
         lineText = [];
     };
-    const push = (t) => { items.push(t); justSign = t.k === 'sign' || t.k === 'missing'; };
+    // A line number waits for the next sign; when its line ends with no sign in
+    // it, the next number takes its place.
+    let label = '', labelStale = false;
+    const push = (t) => {
+        if (t.k === 'break') labelStale = true;
+        else if (label && ['sign', 'missing', 'blank', 'shadebox'].includes(t.k)) { t.label = label; label = ''; info.labels++; }
+        items.push(t); justSign = t.k === 'sign' || t.k === 'missing';
+    };
     // Shading written after a sign shades that sign; after a group, every sign in it.
     const shadeLast = () => {
         const t = items[items.length - 1];
         if (!t) return;
         if (t.k === 'sign') { t.shade = true; return; }
-        if (t.k === 'blank') { items[items.length - 1] = { k: 'shadebox' }; return; }
+        if (t.k === 'blank') { items[items.length - 1] = { k: 'shadebox', label: t.label }; return; }
         if (t.k === 'rp') {
             let depth = 0;
             for (let j = items.length - 1; j >= 0; j--) {
@@ -167,7 +177,11 @@ function jseshLex(src, info) {
             continue;
         }
         if (c2 === '+s') { i += 2; continue; }
-        if ((m = jsMatch(JS_RULES.textSuper, src, i))) { i += m.length; continue; }   // line numbers
+        if ((m = jsMatch(JS_RULES.textSuper, src, i))) {   // a line number
+            const text = m.slice(1).replace(/\\-/g, '-').replace(/\s+/g, ' ').trim();
+            if (text) { label = label && !labelStale ? label + ' ' + text : text; labelStale = false; }
+            i += m.length; continue;
+        }
         if ((m = jsMatch(JS_RULES.pageEnd, src, i))) { flushText(); push({ k: 'break', v: '!!' }); i += m.length; continue; }
         if ((m = jsMatch(JS_RULES.lineEnd, src, i))) { flushText(); push({ k: 'break', v: '!' }); i += m.length; continue; }
         if ((m = jsMatch(JS_RULES.tabStop, src, i))) { i += m.length; continue; }
@@ -368,6 +382,7 @@ function jseshWriteMdC(items) {
     const dropTrailingOp = () => {
         if (last === 'op') { out = out.replace(/[:*]$/, ''); last = 'operand'; }
     };
+    const writeLabel = t => { if (t.label) out += '|' + t.label.replace(/-/g, '\\-') + '-'; };
     const beforeOperand = () => {
         if (last === 'operand') {
             const p = parens.length > baseParens() ? parens[parens.length - 1] : null;
@@ -407,6 +422,7 @@ function jseshWriteMdC(items) {
         switch (t.k) {
             case 'sign': {
                 beforeOperand();
+                writeLabel(t);
                 setInk(t);
                 const mods = (t.mirror ? '\\' : '') + (t.rot ? '\\R' + t.rot : '') + (t.size ? '\\' + t.size : '');
                 const parts = t.chars.map(ch => ch + mods);
@@ -415,11 +431,11 @@ function jseshWriteMdC(items) {
                 break;
             }
             case 'missing':
-                beforeOperand(); out += '?'; last = 'operand'; break;
+                beforeOperand(); writeLabel(t); out += '?'; last = 'operand'; break;
             case 'blank':
-                beforeOperand(); out += t.size === 'full' ? '..' : '.'; last = 'operand'; break;
+                beforeOperand(); writeLabel(t); out += t.size === 'full' ? '..' : '.'; last = 'operand'; break;
             case 'shadebox':
-                beforeOperand(); out += '#'; last = 'operand'; break;
+                beforeOperand(); writeLabel(t); out += '#'; last = 'operand'; break;
             case 'op':
                 if (last === 'operand') { out += t.v === 'lig' ? '*' : t.v; last = 'op'; }
                 break;
@@ -480,7 +496,7 @@ function jseshWriteMdC(items) {
 // rtl, vertical }. The first zone that gives a direction or columns decides over
 // the file's own settings.
 function jseshToMdC(src) {
-    const info = { texts: [], props: {}, zones: [], missing: new Map(), signs: 0 };
+    const info = { texts: [], props: {}, zones: [], missing: new Map(), signs: 0, labels: 0 };
     const items = jseshLex(String(src || '').replace(/\r\n?/g, '\n'), info);
     jseshResolveLigatures(items);
     const zoneDir = info.zones.find(z => z.dir);

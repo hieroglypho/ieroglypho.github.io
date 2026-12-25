@@ -90,6 +90,8 @@ const MDC_ENC_PAD = 14;         // inner padding: sides + gap below content (to 
 const MDC_ENC_PAD_TOP = 30;     // inner padding above content (generous: figure stands, sky above)
 const MDC_SEREKH_PANEL = 14;    // height of the serekh's (simplified) paneled facade strip
 const MDC_CART_TIE = 10;        // room for the tie bar at the end of a cartouche
+const MDC_LABEL_SIZE = 13;      // line numbers ('|12-'): text size at scale 1
+const MDC_LABEL_GAP = 4;        // between a line number and the top of its row
 const MDC_CART_END = 18;        // more room at each end of a cartouche: its ends are round
 
 // Tier 4 — flags / toggles ----------------------------------------------------
@@ -345,6 +347,17 @@ function tokenizeMdC(input, opts = {}) {
             flushWord();
             tokens.push({ type: 'op', op: ch });
             i++;
+        } else if (ch === '|') {
+            // Line number: '|12-' … up to the next '-' ('\\-' is a dash in it).
+            flushWord();
+            let text = '';
+            for (i++; i < chars.length && chars[i] !== '-'; i++) {
+                if (chars[i] === '\\' && chars[i + 1] === '-') i++;
+                text += chars[i];
+            }
+            i++;                                     // the '-' that ends it
+            text = text.replace(/\s+/g, ' ').trim();
+            if (text) tokens.push({ type: 'label', text });
         } else if (ch === '!') {
             flushWord();
             if (chars[i + 1] === '!') { tokens.push({ type: 'op', op: '!!' }); i += 2; }
@@ -420,7 +433,29 @@ function tokenizeMdC(input, opts = {}) {
         }
     }
     flushWord();
-    return tokens;
+    return attachMdCLabels(tokens);
+}
+
+// A line number belongs to the next sign (or blank, lacuna, shaded area),
+// wherever that is: also inside a cartouche, brackets or a group. A number whose
+// line ends with nothing in it gives way to the next one; one with no sign
+// after it is dropped.
+function attachMdCLabels(tokens) {
+    if (!tokens.some(t => t.type === 'label')) return tokens;
+    const LEAVES = ['glyph', 'lacuna', 'shadebox', 'space'];
+    const out = [];
+    let label = '', stale = false;
+    for (const t of tokens) {
+        if (t.type === 'label') {
+            label = label && !stale ? label + ' ' + t.text : t.text;
+            stale = false;
+            continue;
+        }
+        if (t.type === 'op' && (t.op === '!' || t.op === '!!')) stale = true;
+        if (label && LEAVES.includes(t.type)) { t.label = label; label = ''; }
+        out.push(t);
+    }
+    return out;
 }
 
 // Recursive-descent parse into:
@@ -482,12 +517,12 @@ function parseMdCTree(tokens) {
             eat();
             return { type: 'brackets', variant, children };
         }
-        if (t && t.type === 'lacuna') { eat(); return { type: 'lacuna', size: t.size }; }
-        if (t && t.type === 'shadebox') { eat(); return { type: 'shadebox' }; }
-        if (t && t.type === 'space') { eat(); return { type: 'space', size: t.size }; }
+        if (t && t.type === 'lacuna') { eat(); return { type: 'lacuna', size: t.size, label: t.label }; }
+        if (t && t.type === 'shadebox') { eat(); return { type: 'shadebox', label: t.label }; }
+        if (t && t.type === 'space') { eat(); return { type: 'space', size: t.size, label: t.label }; }
         if (t && t.type === 'glyph') {
             eat();
-            return { type: 'glyph', entry: t.entry, color: t.color, shade: t.shade, mirror: t.mirror, rot: t.rot, size: t.size };
+            return { type: 'glyph', entry: t.entry, color: t.color, shade: t.shade, mirror: t.mirror, rot: t.rot, size: t.size, label: t.label };
         }
         throw new Error('unexpected token');
     }
@@ -626,7 +661,9 @@ function measureMdCNode(node) {
 // Render a measured node. (x, y) is the top-left of the node's box; the whole
 // subtree is drawn at the given uniform `scale`. Children pack along the
 // operator axis and centre on the cross axis.
+let _mdcRowLabels = [];   // line numbers met while placing a row: {text, x}
 function placeMdCNode(node, x, y, scale) {
+    if (node.label) _mdcRowLabels.push({ text: node.label, x });
     const boxW = node.w * scale;
     const boxH = node.h * scale;
 
@@ -852,6 +889,22 @@ function addMdCAuxObject(obj) {
     return obj;
 }
 
+// Draw a row's line numbers above it, each starting where its sign starts (or
+// after the number before it, when that one is long). Plain text objects: the
+// exports that read signs (MdC, Unicode, Gardiner bar) pass over them.
+function addMdCRowLabels(rowTop) {
+    let free = -Infinity;
+    for (const { text, x } of _mdcRowLabels) {
+        const t = new fabric.IText(text, {
+            left: Math.max(x, free), top: rowTop - MDC_LABEL_GAP, fontSize: MDC_LABEL_SIZE,
+            fontFamily: 'Arial, sans-serif', fill: '#333', originX: 'left', originY: 'bottom',
+        });
+        addMdCAuxObject(t);
+        free = t.left + t.width + MDC_LABEL_GAP;
+    }
+    _mdcRowLabels = [];
+}
+
 // Add an enclosure frame to the canvas. Kept as a named wrapper for the
 // enclosure call site; delegates to the shared aux-object adder.
 function addEnclosureFrame(obj) {
@@ -932,6 +985,7 @@ function layoutMdCRow(items, opts = {}) {
 
     const firstNew = canvas.getObjects().length;   // canvas.add appends: the new objects are the tail
     let first = true;
+    _mdcRowLabels = [];
     for (const r of rows) {
         if (!r.cells.length) {                       // an empty row: just the break's space
             if (!first) top += r.extra;
@@ -941,6 +995,7 @@ function layoutMdCRow(items, opts = {}) {
         for (const { item, x } of r.cells) {
             placeMdCNode(item.node, x, baselineY - item.block.h, item.block.scale);   // bottom edge on baseline
         }
+        addMdCRowLabels(baselineY - Math.max(r.h, MDC_ROW_MIN_H));
         top = baselineY + MDC_LINE_VGAP;
         first = false;
     }
@@ -978,7 +1033,7 @@ function mirrorLaidOutBlock(objs, left, right) {
     };
     for (const o of objs) {
         const target = left + right - midX(o);
-        o.set('flipX', !o.flipX);
+        if (o.type !== 'i-text') o.set('flipX', !o.flipX);   // a line number moves but still reads left to right
         if (o.angle) o.set('angle', (360 - o.angle) % 360);
         o.setCoords();
         o.set('left', o.left + target - midX(o));

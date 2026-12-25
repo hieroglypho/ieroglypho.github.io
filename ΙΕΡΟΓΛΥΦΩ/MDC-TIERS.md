@@ -295,4 +295,11 @@ easy to find (palette UX, not an engine).
   "no Unicode sign" report. `tools/test-jsesh-import.mjs [folder]` checks both, and any folder of
   `.gly` files: 208 of 208 texts with signs pass, 1,180 codes in 364,673 signs have no sign.
   Still simplified: most ligatures side by side, exact positions `{{x,y,size}}`, `%insert`,
-  partial shading, line numbers.
+  partial shading.
+- **2026-12-25** — **Line numbers.** JSesh's `|12-` (any text up to the next `-`; `\-` for a
+  dash) is read by `tokenizeMdC`, so it works in the 𓂀… dialog, the phone composer and JSesh
+  import. The number is attached to the next sign, also inside a cartouche, brackets or a group
+  (`attachMdCLabels`), and drawn as a small text object above the row (`addMdCRowLabels`); right
+  to left it moves with its sign but is not mirrored. A number whose line has no sign gives way
+  to the next. All 7,092 that stand before a sign in the 209 JSesh texts are placed. →MdC and
+  the Unicode copy leave the numbers out.

@@ -8,11 +8,7 @@ commit ref.
 
 ## Open
 
-### BUG-25 — →MdC of a long text can be MdC the editor itself can't read (found 2026-12-25)
-Copying a whole imported JSesh text with →MdC gave a string that `parseMdCTree` rejects in
-20 of 33 texts tried ("unbalanced parens"), so pasting it back falls to the flat layout. Two causes in
-`mdcFromTree`: a `-` inside a group (`D45:(D21-Z7)`; the parser only takes `:` and `*`
-there), and a bracket mark caught inside a group (`([[-V28)*X1-A2-]]`). Older than the line numbers.
+_(none open)_
 
 ---
 
@@ -37,6 +33,16 @@ re-run it after editing editor assets, before committing._
 ---
 
 ## Fixed
+
+### BUG-25 — →MdC of a long text could be MdC the editor itself can't read (fixed 2026-12-25)
+Of 205 JSesh texts imported and copied whole, 83 gave a string that `parseMdCTree` rejects
+("unbalanced parens"), so pasting it back fell to the flat layout. (1) A cadrat break inside a group
+(`D45:(D21-Z7)`): `mdcFromTree` now writes `*` there, and the parser accepts `-` in a group, as
+JSesh does. (2) A bracket mark caught inside a group (`([[-V28)*X1-A2-]]`): `exportBoxesWithMarks`
+now pairs the marks (`pairBracketMarks`) and treats a pair as one box around its signs, like an
+enclosure; frames and pairs nest. →MdC leaves out a mark without its partner. All 205
+now read back with every sign. The Unicode copy gains too: brackets inside a cartouche or a stack
+go around the right signs.
 
 ### BUG-24 — Extended-A signs were empty boxes in saved SVGs (fixed 2026-12-24)
 Seen in Chromium on a computer with Noto Sans Egyptian Hieroglyphs installed: the SVG

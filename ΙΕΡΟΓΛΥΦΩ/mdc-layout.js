@@ -475,10 +475,12 @@ function parseMdCTree(tokens) {
         const t = peek();
         if (isOp(t, '(')) {
             eat();
-            const inner = parseStack();
+            // JSesh allows '-' in a group, as '*' but looser: (a:b-c) = (a:b)*c.
+            const parts = [parseStack()];
+            while (isOp(peek(), '-')) { eat(); if (!startsAtom(peek())) break; parts.push(parseStack()); }
             if (!isOp(peek(), ')')) throw new Error('unbalanced parens');
             eat();
-            return inner;
+            return parts.length === 1 ? parts[0] : { type: 'h', children: parts };
         }
         if (isOp(t, 'encOpen')) {
             const variant = t.variant;
@@ -1134,7 +1136,11 @@ function mdcCodeFor(obj) {
         const inner = mdcFromBoxes(obj.members, c.avgW, c.avgH, c.rtl, c.size).str;
         return `${MDC_ENC_OPEN[obj.variant]}-${inner}-${MDC_ENC_CLOSE[obj.variant]}`;
     }
-    if (obj._exp === 'brk') return MDC_BRK_TOKENS[obj.variant][obj.open ? 0 : 1];
+    if (obj._exp === 'pair') {
+        const c = obj.ctx, [open, close] = MDC_BRK_TOKENS[obj.variant];
+        if (!obj.members.length) return open + close;
+        return `${open}-${mdcFromBoxes(obj.members, c.avgW, c.avgH, c.rtl, c.size).str}-${close}`;
+    }
     // The first code that reads back as this same sign: the palette's Gardiner
     // code, the stored key, then the JSesh code. A code must be letters and
     // digits only: the Extended-A catalogue codes (A-08-008) contain '-', which
@@ -1155,9 +1161,8 @@ function mdcCodeFor(obj) {
 // A cartouche (or serekh, ḥwt, fortified wall) frame stands in for the signs
 // inside it: the layout sees one box, and the leaf writes the frame's markup
 // around the contents ('<-…->' in MdC; the enclosure controls in Unicode).
-// Each bracket mark is a box of its own, written as its opening or closing
-// token. Before this, the exports dropped frames and marks, so a copied royal
-// name came back without its cartouche.
+// A pair of bracket marks is one box in the same way. Before this, the exports
+// dropped frames and marks, so a copied royal name came back without its cartouche.
 const MDC_ENC_OPEN = { C: '<', S: '<S', H: '<H', F: '<F' };
 const MDC_ENC_CLOSE = { C: '>', S: '>S', H: '>H', F: '>F' };
 const MDC_BRK_TOKENS = {
@@ -1197,33 +1202,59 @@ function enclosureVariantOf(o) {
     return o.type === 'rect' && o.enclosureId && o.fill === 'transparent' && !o.strokeDashArray ? 'F' : null;
 }
 
-// The boxes the export lays out: the sign boxes, except that the signs inside
-// an enclosure frame are replaced by one box for the frame, plus a box per
-// bracket mark. `ctx` ({avgW, avgH, rtl, size}) lays out a frame's contents.
+// Opening and closing bracket marks that belong together: same kind, level with
+// each other, the closing one further along the line; nearest pairs first.
+function pairBracketMarks(marks, rtl) {
+    const pairs = [];
+    const boxes = marks.map(o => ({ o, r: canvasBoundingRect(o), open: o.mdcBracketSide !== 'right' }));
+    for (const a of boxes) {
+        if (!a.open) continue;
+        for (const b of boxes) {
+            if (b.open || b.o.mdcBracket !== a.o.mdcBracket) continue;
+            const d = rtl ? a.r.left - (b.r.left + b.r.width) : b.r.left - (a.r.left + a.r.width);
+            const level = Math.min(a.r.top + a.r.height, b.r.top + b.r.height) - Math.max(a.r.top, b.r.top);
+            if (d >= 0 && level >= 0.6 * Math.min(a.r.height, b.r.height)) pairs.push({ a, b, d });
+        }
+    }
+    pairs.sort((p, q) => p.d - q.d);
+    const used = new Set(), out = [];
+    for (const { a, b } of pairs) {
+        if (used.has(a.o) || used.has(b.o)) continue;
+        used.add(a.o); used.add(b.o);
+        const left = Math.min(a.r.left, b.r.left), top = Math.min(a.r.top, b.r.top);
+        out.push({ kind: 'pair', v: a.o.mdcBracket, r: {
+            left, top,
+            width: Math.max(a.r.left + a.r.width, b.r.left + b.r.width) - left,
+            height: Math.max(a.r.top + a.r.height, b.r.top + b.r.height) - top,
+        } });
+    }
+    return { pairs: out, loose: boxes.filter(m => !used.has(m.o)) };
+}
+
+// The boxes the export lays out: the sign boxes, except that whatever is inside
+// an enclosure frame or a pair of bracket marks is replaced by one box for the
+// frame or pair (which can hold others). A bracket mark without its partner is a
+// box of its own. `ctx` ({avgW, avgH, rtl, size}) lays out the contents.
 function exportBoxesWithMarks(objs, signBoxes, ctx) {
-    const frames = objs.map(o => ({ o, v: enclosureVariantOf(o) })).filter(f => f.v)
-        .map(f => ({ ...f, r: canvasBoundingRect(f.o) }))
-        .sort((a, b) => a.r.width * a.r.height - b.r.width * b.r.height);   // innermost first
     const marks = objs.filter(o => o && o.mdcBracket && MDC_BRK_TOKENS[o.mdcBracket] && !o._pageGuide);
-    if (!frames.length && !marks.length) return signBoxes;
+    const { pairs, loose } = pairBracketMarks(marks, ctx.rtl);
+    const frames = objs.map(o => ({ o, v: enclosureVariantOf(o) })).filter(f => f.v)
+        .map(f => ({ kind: 'enc', v: f.v, r: canvasBoundingRect(f.o) }))
+        .concat(pairs)
+        .sort((a, b) => a.r.width * a.r.height - b.r.width * b.r.height);   // innermost first
     let free = signBoxes;
-    const out = [];
-    for (const { v, r } of frames) {
+    for (const { kind, v, r } of frames) {
         const inside = b => {
             const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
             return cx > r.left && cx < r.left + r.width && cy > r.top && cy < r.top + r.height;
         };
         const members = free.filter(inside);
-        if (!members.length) continue;               // an empty frame has nothing to write
+        if (!members.length && kind === 'enc') continue;   // an empty frame has nothing to write
         free = free.filter(b => !inside(b));
-        out.push({ obj: { _exp: 'enc', variant: v, members, ctx }, left: r.left, top: r.top, width: r.width, height: r.height });
+        free.push({ obj: { _exp: kind, variant: v, members, ctx }, left: r.left, top: r.top, width: r.width, height: r.height });
     }
-    for (const m of marks) {
-        const r = canvasBoundingRect(m);
-        out.push({ obj: { _exp: 'brk', variant: m.mdcBracket, open: m.mdcBracketSide !== 'right' },
-            left: r.left, top: r.top, width: r.width, height: r.height });
-    }
-    return free.concat(out);
+    return free.concat(loose.map(({ o, r, open }) => ({ obj: { _exp: 'brk', variant: o.mdcBracket, open },
+        left: r.left, top: r.top, width: r.width, height: r.height })));
 }
 
 // The widest separation along an axis: the neighbouring pair (ordered by start
@@ -1307,15 +1338,21 @@ function mdcCadratGapMin(size) {
 
 // Layout tree → { str, rank } in MdC.
 let _mdcExportLabels = new Map();   // sign object → line number, during mdcStringForObjs
-function mdcFromTree(t) {
+// `nested`: inside a group. A cadrat break can't exist there, so it is written
+// '*' (BUG-25: '(D21-Z7)' could not be read back).
+function mdcFromTree(t, nested = false) {
     const code = o => (_mdcExportLabels.has(o) ? `|${_mdcExportLabels.get(o).replace(/-/g, '\\-')}-` : '') + mdcCodeFor(o);
     if (t.leaf) return { str: code(t.leaf), rank: MDC_LEAF_RANK };
-    if (t.seq) return { str: t.seq.map(code).join('-'), rank: MDC_OP_RANK['-'] };
-    // A bracket mark or an enclosure is never part of a quadrat.
+    if (t.seq) {
+        const op = nested ? '*' : '-';
+        return { str: t.seq.map(code).join(op), rank: MDC_OP_RANK[op] };
+    }
+    // Next to a sign on the line, brackets or an enclosure are a cadrat of their own.
     const isMark = n => n.leaf && !!n.leaf._exp;
-    const op = t.op === '*' && (isMark(t.a) || isMark(t.b)) ? '-' : t.op;
+    const op = nested ? (t.op === '-' ? '*' : t.op)
+        : t.op === '*' && (isMark(t.a) || isMark(t.b)) ? '-' : t.op;
     const rank = MDC_OP_RANK[op];
-    const a = mdcFromTree(t.a), c = mdcFromTree(t.b);
+    const a = mdcFromTree(t.a, op !== '-'), c = mdcFromTree(t.b, op !== '-');
     // Parenthesize an operand only when it binds looser than the joining
     // operator (e.g. a stack inside a juxtaposition: A*(B:C)).
     const wrap = part => part.rank < rank ? `(${part.str})` : part.str;
@@ -1487,7 +1524,7 @@ function signInkBox(o) {
 function mdcLabelSigns(objs, rows, rtl, size) {
     const out = new Map();
     const start = b => rtl ? b.left + b.width : b.left;
-    const leaves = b => b.obj._exp === 'enc' ? b.obj.members.flatMap(leaves) : b.obj._exp ? [] : [b];
+    const leaves = b => b.obj.members ? b.obj.members.flatMap(leaves) : b.obj._exp ? [] : [b];
     const pairs = [];
     for (const o of objs) {
         if (!o || !o.mdcLineNumber) continue;
@@ -1519,7 +1556,8 @@ function mdcStringForObjs(objs) {
     const size = mdcSignSize(signBoxes);
     const boxes = exportBoxesWithMarks(objs, signBoxes, { avgW, avgH, rtl, size });
     // Rows first (line breaks), then guillotine each row into cadrats.
-    const rows = mdcSplitRows(boxes, avgH, size);
+    // A bracket mark whose partner is not there would make the MdC unreadable.
+    const rows = mdcSplitRows(boxes.filter(b => b.obj._exp !== 'brk'), avgH, size);
     _mdcExportLabels = mdcLabelSigns(objs, rows, rtl, size);
     try {
         return rows.map(row => mdcFromBoxes(row, avgW, avgH, rtl, size).str).join(' ! ');
@@ -1551,6 +1589,12 @@ function uniSignsOf(obj, rtl = false) {
         const c = obj.ctx;
         const inner = uniFromTree(mdcLayoutTree(obj.members, c.avgW, c.avgH, c.rtl, c.size), false, c.rtl).str;
         const [open, close] = UNI_ENC[obj.variant];
+        return [open + inner + close];
+    }
+    if (obj._exp === 'pair') {
+        const c = obj.ctx, [open, close] = UNI_BRK[obj.variant];
+        const inner = obj.members.length
+            ? uniFromTree(mdcLayoutTree(obj.members, c.avgW, c.avgH, c.rtl, c.size), false, c.rtl).str : '';
         return [open + inner + close];
     }
     if (obj._exp === 'brk') return [UNI_BRK[obj.variant][obj.open ? 0 : 1]];
@@ -1619,7 +1663,7 @@ function signsInReadingOrder(objs) {
     if (!L) return [];
     const out = [];
     const leaf = o => {
-        if (o._exp === 'enc') walk(mdcLayoutTree(o.members, o.ctx.avgW, o.ctx.avgH, o.ctx.rtl, o.ctx.size));
+        if (o.members) { if (o.members.length) walk(mdcLayoutTree(o.members, o.ctx.avgW, o.ctx.avgH, o.ctx.rtl, o.ctx.size)); }
         else if (!o._exp) out.push(o);
     };
     const walk = t => { if (t.leaf) leaf(t.leaf); else if (t.seq) t.seq.forEach(leaf); else { walk(t.a); walk(t.b); } };

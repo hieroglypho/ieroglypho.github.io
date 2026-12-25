@@ -82,6 +82,9 @@ check('… with a dash or spaces', numbers('|vo  1\\-2-i'), ['vo 1-2']);
 check('… in a cartouche, brackets and a group', numbers('<-ra-|7-ms->-[[-|8-i-]]-(|9-t:n)*w'), ['7', '8', '9']);
 check('… on a line with no signs', numbers('|1-+lnote+s-!|2-i'), ['2']);
 check('… add no quadrats', shape('|1-i-|2-w'), [2, 2, null]);
+const parsed = mdc => { try { return parseMdCTree(tokenizeMdC(mdc)).children.length; } catch (e) { return e.message; } };
+check('typed MdC: a dash inside a group', [parsed('D45:(D21-Z7)-N25'), parsed('(M12-M12:X1-M12)*A1'), parsed('(A1-)')], [2, 1, 1]);
+check('typed MdC: an open group is still an error', parsed('(A1-D21'), 'unbalanced parens');
 check('cartouche', shape('<-ra-ms-s->'), [3, 1, null]);
 console.log(failed ? `${failed} built-in case(s) failed` : 'built-in cases: all pass');
 
